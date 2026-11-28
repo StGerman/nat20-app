@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Swift lint and format check (docs/system-design.md §5.5): SwiftLint --strict plays clippy's part,
+# Swift lint and format check (docs/quality-gates.md): SwiftLint --strict plays clippy's part,
 # swift-format lint --strict plays `cargo fmt --check`. Run from the repository root:
 #   ci/lint.sh            check
 #   ci/lint.sh --fix      apply swift-format and SwiftLint's autocorrect, then check

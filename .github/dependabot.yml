@@ -1,0 +1,29 @@
+# Weekly update PRs, as in nat20-table (its CLAUDE.md Rule 9, decision 0024). CI is the gate.
+# Cooldown: 3 days after a patch release, 7 after a minor or major one; Actions wait 7 for any
+# release. Security updates skip it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Package.resolved is committed and CI resolves with --force-resolved-versions, as --locked.
+  - package-ecosystem: swift
+    directories: ["/Packages/*"]
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+      semver-major-days: 7
+      semver-minor-days: 7
+      semver-patch-days: 3
