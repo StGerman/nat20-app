@@ -1,0 +1,54 @@
+# Sign in with ChatGPT on a real iPhone: a throwaway spike (Stas, 2026-11-28). No Xcode project is
+# committed: `xcodegen generate` writes it from this file.
+name: SignInSpike
+options:
+  bundleIdPrefix: dev.nat20
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+# Signing for a real phone: Signing.xcconfig, and your own team in Local.xcconfig (not committed).
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  SignInSpike:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Sign-in spike
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # The callback comes back over plain HTTP to 127.0.0.1:1455, inside this app.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.nat20.signinspike
+        TARGETED_DEVICE_FAMILY: "1"
+    scheme:
+      testTargets:
+        - SignInSpikeTests
+  # What can be checked without an account (Tests/SignInTests.swift), in the simulator.
+  SignInSpikeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: SignInSpike
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.nat20.signinspike.tests
+        GENERATE_INFOPLIST_FILE: YES

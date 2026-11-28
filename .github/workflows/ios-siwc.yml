@@ -1,0 +1,64 @@
+# The iPhone sign-in spike (ios/SignInSpike): builds it for a real iPhone with no signing, and runs
+# its unit tests in the simulator. The sign-in itself needs a ChatGPT account and a phone: that run is
+# Stas's. No model, no account, no secrets here.
+name: ios-siwc
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/ios-siwc.yml
+      - ios/SignInSpike/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-siwc-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    # The Xcode 27 image (a preview label), as nat20-table's shell jobs use: what Stas's iPhone runs.
+    name: ios (device build, simulator tests)
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios/SignInSpike
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Xcode project, from project.yml
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+      - name: Build for a real iPhone, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild -project SignInSpike.xcodeproj -scheme SignInSpike -configuration Debug \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build-device.log | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)' || true
+          grep -q 'BUILD SUCCEEDED' build-device.log
+      - name: Unit tests in the simulator
+        run: |
+          set -o pipefail
+          DEVICE="$(ci/device.sh)"
+          xcrun simctl boot "$DEVICE" 2>/dev/null || true
+          xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+          xcodebuild -project SignInSpike.xcodeproj -scheme SignInSpike -configuration Debug \
+            -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath build-sim \
+            -resultBundlePath tests.xcresult test 2>&1 | tee test.log \
+            | grep -E 'error:|Test Case .* (passed|failed)|Executed|TEST (SUCCEEDED|FAILED)' || true
+          grep -q 'TEST SUCCEEDED' test.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-siwc
+          path: |
+            ios/SignInSpike/build-device.log
+            ios/SignInSpike/test.log
+            ios/SignInSpike/tests.xcresult
+          retention-days: 7
