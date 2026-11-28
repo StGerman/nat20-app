@@ -103,6 +103,9 @@ final class Spike: ObservableObject {
                 do {
                     query = try await loopback.callback(timeout: 600)
                 } catch {
+                    // Close the sheet with the listener, or it stays up on a page whose callback is gone.
+                    session?.cancel()
+                    session = nil
                     loopback.stop()
                     record("3 callback reached the app", false, "\(error)")
                     return
@@ -215,9 +218,12 @@ final class Spike: ObservableObject {
             let asked = Date()
             background = UIApplication.shared.beginBackgroundTask(withName: "sign-in") {
                 // iOS calls this on the main thread when the time is up, and wants the task ended
-                // before it returns. The listener goes when the app is suspended.
+                // before it returns. The wait ends here too, so the attempt finishes when the app is
+                // back instead of holding the buttons until the ten-minute deadline.
                 MainActor.assumeIsolated {
                     self.record("background time ran out", false, "after \(Int(Date().timeIntervalSince(asked))) s in Safari")
+                    loopback.fail(LoopbackError.backgroundTimeUp)
+                    loopback.stop()
                     self.endBackground()
                 }
             }

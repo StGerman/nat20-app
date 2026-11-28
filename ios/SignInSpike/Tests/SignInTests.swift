@@ -1,3 +1,4 @@
+import Network
 import XCTest
 @testable import SignInSpike
 
@@ -96,6 +97,22 @@ final class LoopbackAnswerTests: XCTestCase {
         XCTAssertEqual(Loopback.answer("", expected: "S").0, "400 Bad Request")
         XCTAssertNil(Loopback.answer(request("/favicon.ico"), expected: "S").2)
     }
+
+    func testARequestCutShortIsNotACallback() {
+        // No end to the request line: the query may be truncated, so it never ends the wait.
+        let cut = Loopback.answer("GET /auth/callback?code=ab&state=S", expected: "S")
+        XCTAssertEqual(cut.0, "400 Bad Request")
+        XCTAssertNil(cut.2)
+        let noVersion = Loopback.answer("GET /auth/callback?code=ab&state=S\r\n\r\n", expected: "S")
+        XCTAssertEqual(noVersion.0, "400 Bad Request")
+        XCTAssertNil(noVersion.2)
+    }
+
+    func testTheHeadIsCompleteOnlyAfterTheBlankLine() {
+        XCTAssertFalse(Loopback.headComplete(Data("GET /auth/callback?code=abc&st".utf8)))
+        XCTAssertFalse(Loopback.headComplete(Data("GET /auth/callback?code=abc&state=S HTTP/1.1\r\nHost: x\r\n".utf8)))
+        XCTAssertTrue(Loopback.headComplete(Data(request("/auth/callback?code=abc&state=S").utf8)))
+    }
 }
 
 /// A real listener on 127.0.0.1:1455 inside the test host, reached over URLSession.
@@ -121,6 +138,76 @@ final class LoopbackLiveTests: XCTestCase {
 
         let query = try await wait
         XCTAssertEqual(query["code"], "abc")
+    }
+
+    /// Sends `parts` on one TCP connection, with a pause between them, and returns the whole answer.
+    private func send(_ parts: [String]) async throws -> String {
+        let connection = NWConnection(host: "127.0.0.1", port: 1455, using: .tcp)
+        defer { connection.cancel() }
+        try await withCheckedThrowingContinuation { (ready: CheckedContinuation<Void, Error>) in
+            connection.stateUpdateHandler = { state in
+                switch state {
+                case .ready:
+                    connection.stateUpdateHandler = nil
+                    ready.resume()
+                case .failed(let error), .waiting(let error):
+                    connection.stateUpdateHandler = nil
+                    ready.resume(throwing: error)
+                default:
+                    break
+                }
+            }
+            connection.start(queue: DispatchQueue(label: "dev.nat20.signinspike.tests.client"))
+        }
+        for (index, part) in parts.enumerated() {
+            if index > 0 { try await Task.sleep(nanoseconds: 300_000_000) }
+            try await withCheckedThrowingContinuation { (sent: CheckedContinuation<Void, Error>) in
+                connection.send(content: Data(part.utf8), completion: .contentProcessed { error in
+                    if let error { sent.resume(throwing: error) } else { sent.resume() }
+                })
+            }
+        }
+        var answer = Data()
+        while true {
+            let (data, over): (Data?, Bool) = await withCheckedContinuation { got in
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
+                    got.resume(returning: (data, isComplete || error != nil))
+                }
+            }
+            if let data { answer.append(data) }
+            if over || data == nil { break }
+        }
+        return String(decoding: answer, as: UTF8.self)
+    }
+
+    func testACallbackSplitAcrossPacketsIsReadWhole() async throws {
+        let loopback = Loopback(expecting: "S")
+        try await loopback.start()
+        defer { loopback.stop() }
+        async let wait = loopback.callback(timeout: 20)
+
+        let answer = try await send([
+            "GET /auth/callback?code=abc&st",
+            "ate=S HTTP/1.1\r\nHost: 127.0.0.1:1455\r\n",
+            "\r\n",
+        ])
+        XCTAssertTrue(answer.hasPrefix("HTTP/1.1 200 OK"), answer)
+        XCTAssertTrue(answer.contains("Signed in"))
+
+        let query = try await wait
+        XCTAssertEqual(query["code"], "abc")
+        XCTAssertEqual(query["state"], "S")
+    }
+
+    func testABackgroundTimeoutEndsTheWait() async {
+        let loopback = Loopback(expecting: "S")
+        loopback.fail(LoopbackError.backgroundTimeUp)
+        do {
+            _ = try await loopback.callback(timeout: 5)
+            XCTFail("the wait should have ended")
+        } catch {
+            XCTAssertEqual("\(error)", LoopbackError.backgroundTimeUp.description)
+        }
     }
 
     func testTheWaitTimesOut() async {

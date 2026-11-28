@@ -6,6 +6,7 @@ enum LoopbackError: Error, CustomStringConvertible {
     case sheet(String)
     case timedOut
     case closed
+    case backgroundTimeUp
 
     var description: String {
         switch self {
@@ -13,6 +14,7 @@ enum LoopbackError: Error, CustomStringConvertible {
         case .sheet(let why): return "the sign-in sheet did not open: \(why)"
         case .timedOut: return "no callback in time"
         case .closed: return "the sign-in sheet was closed before the callback"
+        case .backgroundTimeUp: return "iOS's background time ran out before the callback"
         }
     }
 }
@@ -100,27 +102,54 @@ final class Loopback {
         continuation?.resume(with: outcome)
     }
 
+    /// A request is read until its head ends; one that reaches this size is answered as it stands.
+    static let limit = 16 * 1024
+
+    /// Whether the bytes so far hold a whole request head: the request line and the headers.
+    static func headComplete(_ data: Data) -> Bool {
+        data.range(of: Data("\r\n\r\n".utf8)) != nil
+    }
+
     private func serve(_ connection: NWConnection) {
         connection.start(queue: queue)
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, _, _ in
-            guard let self else {
+        read(connection, Data())
+    }
+
+    /// Reads until the request head is complete, the browser stops sending, or the request reaches
+    /// `limit`, so a callback split over several receives is answered whole.
+    private func read(_ connection: NWConnection, _ sofar: Data) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: Self.limit - sofar.count) { [weak self] data, _, isComplete, error in
+            guard let self, error == nil else {
                 connection.cancel()
                 return
             }
-            let request = String(decoding: data ?? Data(), as: UTF8.self)
-            let (status, page, found) = Self.answer(request, expected: self.expected)
-            let body = Data(page.utf8)
-            let head = "HTTP/1.1 \(status)\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
-            connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
-            if let found { self.finish(.success(found)) }
+            var request = sofar
+            if let data { request.append(data) }
+            if Self.headComplete(request) || isComplete || request.count >= Self.limit {
+                self.reply(to: request, on: connection)
+            } else {
+                self.read(connection, request)
+            }
         }
     }
 
-    /// What one request line gets: the status, the page, and the query when it is this sign-in's callback.
+    private func reply(to data: Data, on connection: NWConnection) {
+        let request = String(decoding: data, as: UTF8.self)
+        let (status, page, found) = Self.answer(request, expected: expected)
+        let body = Data(page.utf8)
+        let head = "HTTP/1.1 \(status)\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
+        connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
+        if let found { finish(.success(found)) }
+    }
+
+    /// What one request gets: the status, the page, and the query when it is this sign-in's callback.
+    /// Only a whole request line counts, so a request cut short never hands over a truncated query.
     static func answer(_ request: String, expected: String) -> (String, String, [String: String]?) {
-        let first = request.components(separatedBy: "\r\n").first ?? ""
-        let parts = first.split(separator: " ")
-        guard parts.count >= 2, let url = URLComponents(string: "http://127.0.0.1\(parts[1])") else {
+        guard let end = request.range(of: "\r\n") else {
+            return ("400 Bad Request", page("This is not a sign-in."), nil)
+        }
+        let parts = request[..<end.lowerBound].split(separator: " ")
+        guard parts.count == 3, parts[2].hasPrefix("HTTP/"), let url = URLComponents(string: "http://127.0.0.1\(parts[1])") else {
             return ("400 Bad Request", page("This is not a sign-in."), nil)
         }
         guard url.path == "/auth/callback" else { return ("404 Not Found", page("Nothing here."), nil) }
