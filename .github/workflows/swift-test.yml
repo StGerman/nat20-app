@@ -1,0 +1,33 @@
+# Swift package tests (docs/system-design.md §6): ci/test.sh runs `swift test` in every package under
+# Packages/, warnings as errors. Fakes only: no model, no account, no secrets here.
+name: swift-test
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/swift-test.yml
+      - ci/test.sh
+      - Packages/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: swift-test
+    # The Xcode 27 image, as ios-siwc and swift-lint use: TableKit targets iOS 26 and macOS 26.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: swift --version
+      - name: swift test
+        run: ci/test.sh
