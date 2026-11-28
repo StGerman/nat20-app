@@ -13,7 +13,7 @@ struct FinePrintApp: App {
         WindowGroup {
             Group {
                 if let table {
-                    // A new link is a new table: a new screen, with its own relay.
+                    // A new link is a new table: a new screen, with its own page and relay.
                     TableScreen(link: table, account: account) { self.table = nil }.id(table.text)
                 } else {
                     ConnectScreen(account: account, kept: TableLink(kept)) { link in sit(at: link) }

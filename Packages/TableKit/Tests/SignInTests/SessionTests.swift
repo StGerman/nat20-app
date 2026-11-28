@@ -126,7 +126,11 @@ private func grant(_ access: String, refresh: String? = nil, expires: Int = 3600
     @Test func callersDuringARefreshShareIt() async throws {
         let store = MemoryStore([.clientId: "oaiapp_1", .refresh: "R1"])
         let signIn = session(store)
-        FakeTokenEndpoint.answer = { _ in grant("A1", refresh: "R2") }
+        // The endpoint answers slowly, so the second caller arrives while the first refresh is in flight.
+        FakeTokenEndpoint.answer = { _ in
+            Thread.sleep(forTimeInterval: 0.2)
+            return grant("A1", refresh: "R2")
+        }
         async let first = signIn.refresh()
         async let second = signIn.refresh()
         let tokens = try await [first, second]

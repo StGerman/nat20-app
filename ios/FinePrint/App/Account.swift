@@ -20,7 +20,14 @@ final class Account {
 
     init(session: SignInSession = SignInSession(store: KeychainStore())) {
         self.session = session
-        status = KeychainStore().get(.refresh) == nil ? .signedOut : .signedIn
+        status = .signedOut
+        Task { await check() }
+    }
+
+    /// Reads the sign-in from the session: after a refused refresh it signed out on its own.
+    func check() async {
+        guard status != .signingIn else { return }
+        status = await session.isSignedIn ? .signedIn : .signedOut
     }
 
     func signIn() {
@@ -63,9 +70,8 @@ final class Account {
         // The callback comes over the loopback, so the scheme is one nothing opens; the app closes the
         // sheet itself once the code is in. A sheet the player closed first ends the wait.
         let sheet = ASWebAuthenticationSession(url: url, callbackURLScheme: "fineprint-signin") { _, error in
-            if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
-                loopback.end("the sign-in sheet was closed")
-            }
+            // Closed by the player, or never shown: either way the wait ends now.
+            if let error { loopback.end("the sign-in sheet ended: \(error.localizedDescription)") }
         }
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
             loopback.end("no window to show the sheet over")

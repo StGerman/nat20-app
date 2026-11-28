@@ -57,7 +57,8 @@ public struct TokenClient: Sendable {
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-        if (400..<500).contains(status) {
+        // Only a refused grant signs out; a 408, a 429 or any other 4xx is tried again later.
+        if status == 400 || status == 401 {
             throw TokenError.refused(status: status, error: body["error"] as? String ?? "")
         }
         guard status == 200, let access = body["access_token"] as? String else {

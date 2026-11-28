@@ -51,18 +51,36 @@ public final class Loopback: Sendable {
         }
         state.withLock { $0.listener = listener }
         listener.newConnectionHandler = { [weak self] connection in self?.serve(connection) }
+        do {
+            try await ready(listener)
+        } catch {
+            stop()
+            throw error
+        }
+    }
+
+    /// Waits for the listener to be ready. A listener that waits (the port is taken), fails or is
+    /// cancelled throws; one that fails after it was ready ends the callback's wait at once.
+    private func ready(_ listener: NWListener) async throws {
+        let answered = Mutex(false)
         try await withCheckedThrowingContinuation { (ready: CheckedContinuation<Void, Error>) in
-            // The handler runs on `queue` and answers once: it removes itself before it resumes.
-            listener.stateUpdateHandler = { update in
+            listener.stateUpdateHandler = { [weak self] update in
+                let failure: LoopbackError?
                 switch update {
-                case .ready:
-                    listener.stateUpdateHandler = nil
+                case .ready: failure = nil
+                case .waiting(let error), .failed(let error): failure = .listener("\(error)")
+                case .cancelled: failure = .listener("cancelled")
+                default: return
+                }
+                let first = answered.withLock { done in
+                    defer { done = true }
+                    return !done
+                }
+                if let failure {
+                    if first { ready.resume(throwing: failure) }
+                    self?.finish(.failure(failure))
+                } else if first {
                     ready.resume()
-                case .failed(let error):
-                    listener.stateUpdateHandler = nil
-                    ready.resume(throwing: LoopbackError.listener("\(error)"))
-                default:
-                    break
                 }
             }
             listener.start(queue: queue)
@@ -133,7 +151,9 @@ public final class Loopback: Sendable {
     }
 
     private func reply(to data: Data, on connection: NWConnection) {
-        let answer = LoopbackAnswer(String(bytes: data, encoding: .utf8) ?? "", expected: expected)
+        // Only the request line matters: a header with other bytes never spoils it.
+        let line = data.range(of: Data("\r\n".utf8)).map { data[..<$0.upperBound] } ?? data
+        let answer = LoopbackAnswer(String(bytes: line, encoding: .utf8) ?? "", expected: expected)
         connection.send(content: answer.response, completion: .contentProcessed { _ in connection.cancel() })
         if let query = answer.query { finish(.success(query)) }
     }

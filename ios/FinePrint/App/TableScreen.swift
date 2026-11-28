@@ -39,14 +39,21 @@ struct TableScreen: View {
             carrier.phase(.active)
         }
         .onDisappear { carrier.stop() }
+        .onChange(of: carrier.state) { _, now in
+            // The phone found itself signed out (a refused refresh): the account says so too.
+            if now == .signedOut { Task { await account.check() } }
+        }
         .onChange(of: account.status) { _, now in
             if now == .signedIn { carrier.signedIn() }
         }
         .onChange(of: phase) { _, now in
             carrier.phase(now)
-            // Back from the lock screen: a page iOS dropped while away is loaded again; one that is
-            // still there has already resumed its own socket.
-            if now == .active, page.url == nil { page.load(URLRequest(url: link.pageURL)) }
+            // Back from the lock screen: a page whose web process iOS ended while away is loaded
+            // again; one that still answers has already resumed its own socket.
+            guard now == .active else { return }
+            Task {
+                if (try? await page.callJavaScript("return document.readyState")) == nil { page.load(URLRequest(url: link.pageURL)) }
+            }
         }
     }
 
