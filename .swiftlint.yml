@@ -1,0 +1,69 @@
+# SwiftLint plays clippy's part for the Swift client (Stas, 2026-11-28; docs/quality-gates.md).
+# ci/lint.sh runs it with --strict, so a warning fails like `clippy -- -D warnings`: each limit
+# below is one number, the warning, and there is no softer level.
+
+# The client has no Swift yet in the first PRs; an empty tree is clean, not an error.
+allow_zero_lintable_files: true
+
+included:
+  - Packages
+  - ios
+excluded:
+  - ios/SignInSpike # the throwaway spike, removed when the app's sign-in lands (§5.6)
+  - "**/.build"
+  - "**/build"
+  - "**/*.xcodeproj"
+
+# Limits, as clippy's too_many_arguments and too_many_lines are, a little tighter for Swift.
+file_length:
+  warning: 300 # Stas, 2026-11-28
+  ignore_comment_only_lines: true
+function_parameter_count:
+  warning: 5 # Stas, 2026-11-28
+  ignores_default_parameters: false
+function_body_length:
+  warning: 40 # Stas, 2026-11-28
+type_body_length:
+  warning: 300
+cyclomatic_complexity:
+  warning: 12
+  ignores_case_statements: true
+line_length:
+  warning: 140
+  ignores_urls: true
+  ignores_comments: false
+nesting:
+  type_level: 2
+  function_level: 3
+large_tuple:
+  warning: 3
+identifier_name:
+  min_length: 2
+  excluded: [id, ok, to, at, x, y]
+
+# Opt-in rules that catch real bugs rather than taste.
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - unowned_variable_capture
+  - fatal_error_message
+  - empty_count
+  - first_where
+  - contains_over_first_not_nil
+  - discouraged_optional_boolean
+  - weak_delegate
+  - yoda_condition
+  - superfluous_disable_command
+
+# A `swiftlint:disable` says why on the same line.
+custom_rules:
+  disable_needs_reason:
+    name: "A disable says why"
+    regex: "swiftlint:disable(:next|:this)?\\s+[a-z_ ]+$"
+    match_kinds: [comment]
+    message: "Say why on the same line: // swiftlint:disable:next rule_name - because …"
+    severity: warning
+
+# Formatting is swift-format's, which puts trailing commas in multi-line literals.
+disabled_rules:
+  - trailing_comma
