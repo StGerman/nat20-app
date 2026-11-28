@@ -1,6 +1,7 @@
 import Relay
 import SwiftUI
 import TableLink
+import UIKit
 import WebKit
 
 /// The table: its page, served by the table on the Mac, in one WebView. The page holds the seat
@@ -23,7 +24,12 @@ struct TableScreen: View {
             screen
                 .onAppear { sitDown(insets: geometry.safeAreaInsets) }
         }
-        .onDisappear { carrier?.stop() }
+        // At the table the phone does not lock by itself: a locked phone pauses the table.
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            carrier?.stop()
+        }
         .onChange(of: carrier?.state) { _, now in
             // The phone found itself signed out (a refused refresh): the account says so too.
             if now == .signedOut { Task { await account.check() } }
