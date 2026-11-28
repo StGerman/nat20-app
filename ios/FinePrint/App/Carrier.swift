@@ -25,7 +25,11 @@ final class Carrier {
         let (states, report) = AsyncStream<RelayClient.State>.makeStream()
         client = RelayClient(url: url, runner: CallRunner(tokens: account.session), onState: { report.yield($0) })
         Task { [weak self] in
-            for await state in states { self?.state = state }
+            for await state in states {
+                // Trying again after a drop is still no table, for the player: no banner that comes and goes.
+                if state == .connecting, self?.state == .offline { continue }
+                self?.state = state
+            }
         }
     }
 

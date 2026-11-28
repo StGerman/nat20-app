@@ -27,6 +27,8 @@ public actor RelayClient {
     private var draining = false
     /// Refused or replaced: this client never connects again; a new link makes a new client.
     private var ended = false
+    /// Bumped by every `start` and `stop`: a loop that is no longer current touches nothing.
+    private var generation = 0
 
     public init(
         url: URL, runner: CallRunner, connect: @escaping @Sendable (URL) -> RelaySocket = { WebSocketConnection($0) },
@@ -42,11 +44,14 @@ public actor RelayClient {
     public func start() {
         draining = false
         guard loop == nil, !ended else { return }
-        loop = Task { await self.run() }
+        generation += 1
+        let current = generation
+        loop = Task { await self.run(current) }
     }
 
     /// Lets the socket go and stops coming back; calls in flight are cancelled.
     public func stop() {
+        generation += 1
         loop?.cancel()
         loop = nil
         socket?.close()
@@ -66,16 +71,19 @@ public actor RelayClient {
         while !Task.isCancelled, let running = calls.values.first { await running.task.value }
     }
 
-    private func run() async {
+    private func run(_ current: Int) async {
         var delay: Duration = .seconds(1)
-        while !Task.isCancelled {
+        while current == generation {
             onState(.connecting)
             let socket = connect(url)
             self.socket = socket
             let welcomed = await session(on: socket)
+            let code = await socket.closed()
+            socket.close()
+            // A loop that `stop` or a new `start` replaced leaves the calls and the state to the new one.
+            guard current == generation else { return }
             cancelCalls()
-            guard !Task.isCancelled else { return }
-            switch await socket.closed() {
+            switch code {
             case RelayWire.closeRefused: return end(.refused)
             case RelayWire.closeReplaced: return end(.replaced)
             default: onState(.offline)
@@ -128,7 +136,8 @@ public actor RelayClient {
     /// Runs one call and answers it, unless the table cancelled it meanwhile.
     private func serve(_ id: String, _ mark: UUID, _ body: Data, on socket: RelaySocket) async {
         let end = await runner.run(body: body) { payload in
-            try? await socket.send(DeviceMessage.event(id: id, data: payload).frame)
+            // A socket that cannot take an event is dead: closing it ends the session, which cancels its calls.
+            do { try await socket.send(DeviceMessage.event(id: id, data: payload).frame) } catch { socket.close() }
         }
         defer { if calls[id]?.mark == mark { calls[id] = nil } }
         guard !Task.isCancelled else { return }

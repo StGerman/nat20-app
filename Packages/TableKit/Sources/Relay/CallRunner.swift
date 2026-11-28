@@ -6,6 +6,8 @@ public protocol TokenSource: Sendable {
     func accessToken() async throws -> String
     /// A new token now, as after a 401.
     func refresh() async throws -> String
+    /// Whether a sign-in is kept: a token that failed for want of a network leaves it.
+    var isSignedIn: Bool { get async }
 }
 
 /// One call the table handed over (CON-35): POSTs the body as it is with the device's token, and
@@ -41,12 +43,17 @@ public struct CallRunner: Sendable {
     /// Runs the call; `send` gets each payload as it comes. A 401 refreshes once and tries again
     /// before anything was streamed; a second 401, or a refresh that fails, ends signed out.
     public func run(body: Data, send: @Sendable (String) async -> Void) async -> End {
-        guard let token = try? await tokens.accessToken() else { return End(status: 401, code: nil, signedOut: true) }
+        guard let token = try? await tokens.accessToken() else { return await noToken() }
         let first = await post(body, token: token, send: send)
         guard first.status == 401 else { return first }
-        guard let fresh = try? await tokens.refresh() else { return End(status: 401, code: first.code, signedOut: true) }
+        guard let fresh = try? await tokens.refresh() else { return await noToken() }
         let second = await post(body, token: fresh, send: send)
         return second.status == 401 ? End(status: 401, code: second.code, signedOut: true) : second
+    }
+
+    /// No token: signed out when the sign-in is gone, or no answer (tried again) when only the network failed.
+    private func noToken() async -> End {
+        await tokens.isSignedIn ? End(status: 0, code: nil, signedOut: false) : End(status: 401, code: nil, signedOut: true)
     }
 
     private func post(_ body: Data, token: String, send: @Sendable (String) async -> Void) async -> End {

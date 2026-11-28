@@ -56,6 +56,8 @@ final class FakeResponses: URLProtocol, @unchecked Sendable {
 
 struct Tokens: TokenSource {
     var refreshWorks = true
+    var signedIn = false
+    var isSignedIn: Bool { signedIn }
     func accessToken() async throws -> String { "old" }
     func refresh() async throws -> String {
         guard refreshWorks else { throw URLError(.userAuthenticationRequired) }
@@ -106,6 +108,12 @@ extension UsesFakeResponses {
             FakeResponses.answer = { _, _ in (401, "{}") }
             let end = await runner(Tokens(refreshWorks: false)).run(body: Data("{}".utf8)) { _ in }
             #expect(end == CallRunner.End(status: 401, code: nil, signedOut: true))
+        }
+
+        @Test func aRefreshWithNoAnswerKeepsTheSignInAndIsNoAnswer() async {
+            FakeResponses.answer = { _, _ in (401, "{}") }
+            let end = await runner(Tokens(refreshWorks: false, signedIn: true)).run(body: Data("{}".utf8)) { _ in }
+            #expect(end == CallRunner.End(status: 0, code: nil, signedOut: false))
         }
 
         @Test func theLimitComesBackWithItsCode() async {
