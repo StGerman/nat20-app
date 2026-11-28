@@ -41,4 +41,4 @@ jobs:
           unzip -q "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
           "$RUNNER_TEMP/swiftlint/swiftlint" version
       - name: Lint and format
-        run: SWIFTLINT="$RUNNER_TEMP/swiftlint/swiftlint" ci/lint.sh
+        run: SWIFTLINT="$RUNNER_TEMP/swiftlint/swiftlint" SWIFTLINT_REPORTER=github-actions-logging ci/lint.sh
