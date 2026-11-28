@@ -101,7 +101,7 @@ Rules:
 
 - One relay per table. A second one takes the place of the first, as a second window does on the seat wire (`CLOSE_REPLACED`).
 - Calls may overlap (the suggester runs beside the others), and they are told apart by `id`.
-- **Drop in the middle of a call:** the server holds the turn and waits for a relay (proposed: 15 minutes, still counted against the run's time limit). It resends every call that has no `done`, with the same id and body, and drops what the first attempt streamed. A second drop on the same call, or no relay within the wait, is `offline`, as `stopsTheRun` does today (`loop.ts:288`). A per-purpose timeout counts from the latest send.
+- **Drop in the middle of a call:** the server holds the turn and waits for a relay (proposed: 15 minutes, still counted against the run's time limit). It resends every call that has no `done` and was not cancelled, with the same id and body, and drops what the first attempt streamed. A second drop on the same call, or no relay within the wait, is `offline`, as `stopsTheRun` does today (`loop.ts:288`). A per-purpose timeout counts from the latest send.
 - **401** is handled on the device: refresh, retry once, then `done 401`.
 - When the app is about to leave the screen, the device asks iOS for background time, finishes the calls in flight, then lets the socket go.
 - The wire never carries a token, a plan name or a usage figure. Usage comes from the response's own `usage`, as it does now.
