@@ -97,7 +97,8 @@ public final class Loopback: Sendable {
 
     /// The callback's query items, once a request with this sign-in's `state` arrives.
     public func callback(timeout: Duration) async throws -> [String: String] {
-        let seconds = Double(timeout.components.seconds)
+        let parts = timeout.components
+        let seconds = Double(parts.seconds) + Double(parts.attoseconds) / 1e18
         queue.asyncAfter(deadline: .now() + seconds) { [weak self] in self?.finish(.failure(LoopbackError.timedOut)) }
         return try await withCheckedThrowingContinuation { continuation in
             let ready: Result<[String: String], Error>? = state.withLock { state in

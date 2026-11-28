@@ -35,6 +35,8 @@ private let relay = "fedcba9876543210fedcba9876543210"
     "fineprint://table?host=1.2.3.4&port=80&token=\(seat)zz",
     "fineprint://table?host=evil.com/x&port=80&token=\(seat)",
     "fineprint://table?port=80&token=\(seat)",
+    "fineprint://table?host=..&port=80&token=\(seat)",
+    "fineprint://table?host=-a-&port=80&token=\(seat)",
 ])
 func refusesWhatIsNotATablesLink(_ text: String) {
     #expect(TableLink(text) == nil)

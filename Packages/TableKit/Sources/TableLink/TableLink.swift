@@ -72,9 +72,14 @@ public struct TableLink: Equatable, Sendable {
         return parts
     }
 
-    /// An IPv4 address or a host name: letters, digits, dots and hyphens only, so nothing can ride in it.
+    /// An IPv4 address or a host name: dot-separated labels of letters, digits and inner hyphens, so
+    /// nothing can ride in it and a URL can always be made from it.
     private static func isHost(_ host: String) -> Bool {
-        !host.isEmpty && host.count <= 253 && host.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }
+        guard !host.isEmpty, host.count <= 253 else { return false }
+        return host.split(separator: ".", omittingEmptySubsequences: false).allSatisfy { label in
+            (1...63).contains(label.count) && label.first != "-" && label.last != "-"
+                && label.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+        }
     }
 
     /// The table's tokens are hex.

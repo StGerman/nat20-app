@@ -137,4 +137,27 @@ private func grant(_ access: String, refresh: String? = nil, expires: Int = 3600
         #expect(tokens == ["A1", "A1"])
         #expect(FakeTokenEndpoint.heard.count == 1, "one rotated refresh token is spent once")
     }
+
+    @Test func aSignOutDuringARefreshKeepsNothingItBrings() async throws {
+        let store = MemoryStore([.clientId: "oaiapp_1", .refresh: "R1"])
+        let signIn = session(store)
+        FakeTokenEndpoint.answer = { _ in
+            Thread.sleep(forTimeInterval: 0.2)
+            return grant("A1", refresh: "R2")
+        }
+        let refreshed = Task { try await signIn.refresh() }
+        try await Task.sleep(for: .milliseconds(50))
+        try await signIn.signOut()
+        await #expect(throws: SignInError.notSignedIn) { _ = try await refreshed.value }
+        #expect(store.get(.refresh) == nil)
+    }
+
+    @Test func aShortGrantIsNotRefreshedOnEveryCall() async throws {
+        let store = MemoryStore([.clientId: "oaiapp_1", .refresh: "R1"])
+        let signIn = session(store)
+        FakeTokenEndpoint.answer = { _ in grant("A1", refresh: "R2", expires: 300) }
+        _ = try await signIn.accessToken()
+        _ = try await signIn.accessToken()
+        #expect(FakeTokenEndpoint.heard.count == 1)
+    }
 }

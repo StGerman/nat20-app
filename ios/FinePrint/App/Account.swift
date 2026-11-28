@@ -26,8 +26,10 @@ final class Account {
 
     /// Reads the sign-in from the session: after a refused refresh it signed out on its own.
     func check() async {
+        let signedIn = await session.isSignedIn
+        // A sign-in that started meanwhile owns the status.
         guard status != .signingIn else { return }
-        status = await session.isSignedIn ? .signedIn : .signedOut
+        status = signedIn ? .signedIn : .signedOut
     }
 
     func signIn() {
@@ -45,7 +47,8 @@ final class Account {
     func signOut() {
         Task {
             try? await session.signOut()
-            status = .signedOut
+            // What the session holds now, not what was asked: a Keychain that refused keeps the sign-in.
+            await check()
         }
     }
 
