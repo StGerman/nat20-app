@@ -32,11 +32,15 @@ public struct TableLink: Equatable, Sendable {
         self.init(host: host, port: port, seatToken: token, relayToken: relay)
     }
 
-    /// The page, served by the table, with the seat token and nothing else.
+    /// The page, served by the table, with the seat token and nothing else; `app` tells the page that
+    /// the app's own «leave» button stands at its top left.
     public var pageURL: URL {
         var parts = base(scheme: "http")
         parts.path = "/index.html"
-        parts.queryItems = [URLQueryItem(name: "port", value: String(port)), URLQueryItem(name: "token", value: seatToken)]
+        parts.queryItems = [
+            URLQueryItem(name: "port", value: String(port)), URLQueryItem(name: "token", value: seatToken),
+            URLQueryItem(name: "app", value: "fineprint"),
+        ]
         return parts.url ?? URL(fileURLWithPath: "/")
     }
 

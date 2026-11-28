@@ -14,7 +14,7 @@ private let relay = "fedcba9876543210fedcba9876543210"
 
 @Test func thePageGetsTheSeatTokenOnly() throws {
     let link = try #require(TableLink(" fineprint://table?host=10.0.0.2&port=8080&token=\(seat)&relay=\(relay)\n"))
-    #expect(link.pageURL.absoluteString == "http://10.0.0.2:8080/index.html?port=8080&token=\(seat)")
+    #expect(link.pageURL.absoluteString == "http://10.0.0.2:8080/index.html?port=8080&token=\(seat)&app=fineprint")
     #expect(!link.pageURL.absoluteString.contains(relay))
     #expect(link.relayURL?.absoluteString == "ws://10.0.0.2:8080/relay?relay=\(relay)")
 }

@@ -13,26 +13,15 @@ struct TableScreen: View {
     @State private var carrier: Carrier?
 
     @State private var page = WebPage()
+    /// The page's address, with the screen's insets.
+    @State private var address: URL?
     @Environment(\.scenePhase) private var phase
     private let words = Words.current
 
     var body: some View {
-        NavigationStack {
-            WebView(page)
-                .ignoresSafeArea(edges: .bottom)
-                .safeAreaInset(edge: .top) { notice }
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(words.leave, systemImage: "chevron.backward") { leave() }
-                    }
-                }
-                .navigationBarTitleDisplayMode(.inline)
-        }
-        .onAppear {
-            page.load(URLRequest(url: link.pageURL))
-            let carrier = carrier ?? Carrier(link: link, account: account)
-            self.carrier = carrier
-            carrier.phase(.active)
+        GeometryReader { geometry in
+            screen
+                .onAppear { sitDown(insets: geometry.safeAreaInsets) }
         }
         .onDisappear { carrier?.stop() }
         .onChange(of: carrier?.state) { _, now in
@@ -58,6 +47,48 @@ struct TableScreen: View {
         }
     }
 
+    /// The page fills the whole screen and keeps its own controls out of the notch and the home bar
+    /// (the app passes their sizes, `top` and `bottom`); the app's one control, «leave», stands at the top
+    /// left, where the page's top bar makes room for it (`app=fineprint`), and a line under it when the
+    /// phone can't carry the table's calls.
+    private var screen: some View {
+        ZStack(alignment: .topLeading) {
+            WebView(page)
+                .ignoresSafeArea()
+            // The size of the page's own glass pills, at the height of its top bar.
+            Button(action: leave) {
+                Image(systemName: "chevron.backward")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 40, height: 40)
+                    .background(.ultraThinMaterial, in: Circle())
+                    .overlay(Circle().strokeBorder(.white.opacity(0.18)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(words.leave)
+            .padding(.leading, 16)
+            .padding(.top, 14)
+            notice
+                .padding(.horizontal, 16)
+                .padding(.top, 70)
+        }
+    }
+
+    /// Loads the page with the screen's insets, and starts carrying the table's calls.
+    private func sitDown(insets: EdgeInsets) {
+        var parts = URLComponents(url: link.pageURL, resolvingAgainstBaseURL: false)
+        parts?.queryItems?.append(contentsOf: [
+            URLQueryItem(name: "top", value: String(Int(insets.top.rounded()))),
+            URLQueryItem(name: "bottom", value: String(Int(insets.bottom.rounded()))),
+        ])
+        let address = parts?.url ?? link.pageURL
+        self.address = address
+        page.load(URLRequest(url: address))
+        let carrier = carrier ?? Carrier(link: link, account: account)
+        self.carrier = carrier
+        carrier.phase(.active)
+    }
+
     /// One line over the page when the phone cannot carry the table's calls; nothing when it can.
     @ViewBuilder private var notice: some View {
         if let carrier, carrier.carries, let line = line(carrier.state) {
@@ -69,7 +100,8 @@ struct TableScreen: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity)
-            .background(.yellow.opacity(0.25))
+            .background(.yellow.opacity(0.25), in: RoundedRectangle(cornerRadius: 16))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
         }
     }
 
@@ -88,6 +120,6 @@ struct TableScreen: View {
     private func reloadIfGone() async {
         let origin = "\(link.pageURL.scheme ?? "http")://\(link.host):\(link.port)"
         let here = try? await page.callJavaScript("return location.origin") as? String
-        if here != origin { page.load(URLRequest(url: link.pageURL)) }
+        if here != origin { page.load(URLRequest(url: address ?? link.pageURL)) }
     }
 }
