@@ -42,7 +42,7 @@ AGT-149 says it lands only after AGT-150's two Claude benches are recorded, beca
 
 ### 4.1 `ResponsesSession` (AGT-149)
 
-Files, each under 400 lines:
+Files, each under 300 lines:
 
 ```
 game/src/agents/responses/
@@ -198,7 +198,7 @@ Logic lives in the package, so `swift test` runs it on macOS in seconds and the 
 
 ### 5.2 Sign-in (AGT-148)
 
-From the spike, with the three fixes its review asked for: Keychain writes use `SecItemUpdate`, falling back to `SecItemAdd`, with each status checked; the loopback listener reads the request up to the first CRLF; `Loopback` is Swift 6 safe (an actor around the listener, sendable callbacks). The access token is refreshed when it has less than 5 minutes left, and on a 401. A failed refresh clears the Keychain item and shows the sign-in sheet. Sign-out revokes and clears.
+From the spike, with the three fixes its review asked for: Keychain writes use `SecItemUpdate`, falling back to `SecItemAdd`, with each status checked; the loopback listener reads the request up to the first CRLF; `Loopback` is Swift 6 safe (an actor around the listener, sendable callbacks). The access token is refreshed when it has less than 5 minutes left, and on a 401. A refused refresh clears the refresh token and shows the sign-in again; a refresh with no answer keeps it for the next try. Sign-out clears the refresh token on the device and keeps the host id (the flow has no revoke endpoint we have checked).
 
 ### 5.3 The relay (CON-35)
 
@@ -221,26 +221,13 @@ When the scene goes to the background, the client asks iOS for background time (
 SwiftLint plays clippy's part and `swift-format` plays rustfmt's:
 
 - **SwiftLint 0.65.1** (MIT), run with `--strict`, so every warning fails, as `clippy -- -D warnings` does. CI downloads the pinned release and checks its sha256; on the Mac, `brew install swiftlint`.
-- `.swiftlint.yml` limits (clippy's `too_many_arguments` is 7 and `too_many_lines` 100; ours are tighter for Swift):
-
-| Rule | Limit |
-|---|---|
-| `file_length` | 400 lines, comments not counted |
-| `function_parameter_count` | 5 |
-| `function_body_length` | 60 lines |
-| `type_body_length` | 300 lines |
-| `cyclomatic_complexity` | 12 |
-| `line_length` | 140 |
-| `nesting` | types 2, functions 3 |
-| `large_tuple` | 3 |
-
-  plus the opt-in rules that catch real bugs: `force_unwrapping`, `force_try`, `implicitly_unwrapped_optional`, `unowned_variable_capture`, `fatal_error_message`, `unused_declaration`, `unused_import`. A `swiftlint:disable` needs a comment that says why, on the same line.
-- **`swift-format`** from the Xcode toolchain (`xcrun swift-format lint --strict --recursive`), with `.swift-format` at the root: 4 spaces, line length 140.
-- `ci/lint.sh` runs both; the CI job `swift-lint` runs it on every PR that touches Swift, before the build.
+- `.swiftlint.yml` limits, as Stas set them on 2026-11-28 (clippy's `too_many_arguments` is 7 and `too_many_lines` 100; ours are tighter for Swift): a file of 300 lines (comment-only lines not counted), a function body of 40 lines, 5 parameters. The other limits, the opt-in rules and the CI job (`.github/workflows/ci.yml`: `swift-lint`, `swift-test`, and `ci-ok`, the one required check) are the lint thread's, in nat20-app #6 and its `docs/quality-gates.md`, which this file does not repeat.
+- Tests: Swift Testing only (`@Test`, `#expect`), no XCTest. `ci/test.sh` runs `swift test -Xswiftc -warnings-as-errors` in every package under `Packages/`, so the client builds with no warnings.
+- The app's device build and simulator run join `ci-ok`'s `needs:` when the app lands (PR 4).
 
 ### 5.6 The spike
 
-`ios/SignInSpike/` stays until the app's sign-in tests pass (step 4), then it is removed in the same PR, its tests moved into `Packages/TableKit/Tests/SignInTests/`.
+`ios/SignInSpike/` stays until the relay client (PR 7) has taken what its `Responses.swift` learned about the stream; it is removed in that PR, with its workflow. Its sign-in tests already live on, rewritten in Swift Testing, in `Packages/TableKit/Tests/SignInTests/`.
 
 ## 6. Tests, each at its lowest layer (decision 0080)
 
