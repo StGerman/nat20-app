@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Fine Print on variant 4a (Stas, 2026-11-28): the table server in nat20-table composes every model call, and the human's own device (iPhone or Mac app) signs in with ChatGPT and makes the call. This repo holds the spikes for it: the iPhone sign-in spike (`ios/SignInSpike/`) and the brief.
+Fine Print on variant 4a (Stas, 2026-11-28): the table server in nat20-table composes every model call, and the human's own device (iPhone or Mac app) signs in with ChatGPT and makes the call. This repo holds the Swift client, the iPhone first and then the Mac, kept apart from the old code in nat20-table, and its spikes: the iPhone sign-in spike (`ios/SignInSpike/`) and the brief.
 
 Read `docs/brief.md` first. It holds the goal, the fixed inputs from [StGerman/nat20-table](https://github.com/StGerman/nat20-table), the environment facts, the relay wire, the boundaries and the PR steps. When this file and the brief disagree, the brief wins and this file gets fixed.
 

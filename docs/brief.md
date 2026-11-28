@@ -1,6 +1,6 @@
 # Brief: Fine Print on variant 4a, the device carries the model call
 
-- **Status:** Spike brief, Proposed. Stas picked variant 4a on 2026-11-28 (card in the thread), after the iPhone sign-in spike passed (nat20-app #4). This file replaces the one-process brief (variant 2) that was here before.
+- **Status:** Spike brief, Proposed. Stas picked variant 4a on 2026-11-28 (card in the thread), after the iPhone sign-in spike passed (nat20-app #4), and answered the brief's four questions the same day: the iPhone first, the client in this repo with the legacy cleaned up, nat20-app #2 closed, and no limit on a locked phone. This file replaces the one-process brief (variant 2) that was here before.
 - **Reader:** an agent that starts with an empty context. Read this file first, then only what it points to.
 - **Repository:** [StGerman/nat20-app](https://github.com/StGerman/nat20-app), public, MIT. The table is [StGerman/nat20-table](https://github.com/StGerman/nat20-table), public, MIT, with content under CC-BY-4.0.
 
@@ -20,15 +20,15 @@ iPhone or Mac app (Swift)                          Table server (nat20-table, on
 | Whose turn, guards, retries, tools, prompts, the agent loop | server (`game/`, unchanged except the transport) |
 | The HTTPS call to OpenAI | device |
 | The ChatGPT token and its refresh | device (Keychain), never anywhere else |
-| The window and the page | device (SwiftUI shell over the page) |
+| The window and the page | device (the Swift app, the page in a `WebView`, served by the table) |
 
 ## 1. The goal
 
 **Spike exit.** Milestone 6's exit of *The Silent Mill*, scene 1 then scene 3 (`npm run play:exit`, about 35 minutes), played to its end, where:
 
 1. The table server runs on Stas's Mac with **no ChatGPT token**: none on disk, none in its environment, none in its logs.
-2. The **iPhone app** is the human's seat and the relay for every model call: the Narrator, the AI players, the describer and the suggester. The Mac app is not running. (Question 1 below: iPhone or Mac app for the exit.)
-3. Locking the phone for a minute in the middle of a scene pauses the table. Unlocking goes on from the same call. The run does not end as `offline`.
+2. The **iPhone app** is the human's seat and the relay for every model call: the Narrator, the AI players, the describer and the suggester. The Mac app is not running. Mobile first: the Mac is this client's second target (Stas, 2026-11-28).
+3. Locking the phone in the middle of a scene pauses the table for as long as it stays locked. Unlocking goes on from the same call. A locked phone never ends the game.
 4. The audit passes: every roll in the transcript is in the engine log (nat20-table Rule 4). There is no token in the run folder or on either wire.
 
 **Checked without a model (CI, every PR):**
@@ -36,7 +36,7 @@ iPhone or Mac app (Swift)                          Table server (nat20-table, on
 | Check | Lowest layer |
 |---|---|
 | `ResponsesSession` over `RelayTransport` passes AGT-149's rows against the fake Responses server through a fake device in TypeScript: `store:false`, full history, no call after `narrate` in `narrate` and `combat_over` wakes | test, no model |
-| A relay that drops in the middle of a call: the call is resent once on reconnect and the turn completes. A second drop, or no relay within the wait, stops the run as `offline` | test, no model |
+| A relay that drops in the middle of a call: the turn waits with no time limit, the call is resent when a relay is back, and the turn completes; a cancelled call is not resent | test, no model |
 | 401: the device refreshes and retries once. A failed refresh reaches the server as `done 401` and stops the seat with `login`. 429 stops with `usage_limit` and its card | Swift unit test with a local fake server, and a TS test |
 | The page can never get a relay message: the seat schema has no relay types, and `/relay` refuses the seat token, a browser `Origin`, and a socket that does not open with the relay `hello` | test, no model |
 | No `Bearer`, token or refresh token in the run folder, the server's logs or its environment | test, no model |
@@ -60,7 +60,8 @@ interface ResponsesTransport {
 
   Two implementations ship. `RelayTransport` sends over the relay wire. `FakeTransport` serves tests through `tests/responses/fake.mjs`. A third, `DirectTransport`, holds Stas's token on his Mac for benches and unattended all-AI runs (the `engine/siwc/spike.mjs` path). It is a developer tool and is never shipped.
 - **Seat wire v1** (`game/src/seat-wire/messages.ts`) and the page (`game/src/page/`), unchanged.
-- **The SwiftUI shell** (`shell/` in nat20-table, decision 0093): the page in one `WebView`, the socket in `Shared/Wire.swift`, iPhone and Mac targets, and the link pasted from `npm run play:demo -- --seat web --seat-lan`.
+- **The page** (`game/src/page/`) stays in nat20-table. The table server serves it, as it already does for the browser seat (`servePage()` in `driver.ts`), now on the home network too, and the app loads it from the link. That way no page is pinned across repos, and the page and the server always come from one build, so the seat wire's hash always matches. Native controls like the old shell's dock wait for the picture-book UI.
+- **The old shell** (`shell/` in nat20-table, decision 0093) is read for its lessons, not copied: one `WebView` per page, and the socket's pulse and resume in `Shared/Wire.swift`. It is removed (§5).
 - **The sign-in spike** (`ios/SignInSpike/` in this repo, nat20-app #4): PKCE S256, loopback listener on `127.0.0.1:1455` inside the app, the in-app sheet as default, Keychain, refresh. Its review lists three fixes for real use: write with `SecItemUpdate` and check the status; read the listener up to the first CRLF; make `Loopback` Swift 6 safe.
 - **Decisions:** 0016 (no client on the engine contract), 0080 (each exit row names its lowest test layer), 0083 (the engine rolls), 0090 and 0093 (seat wire, one SwiftUI shell), 0091 (players' own ChatGPT plan, no second provider), 0100 (the server apart from its windows). 0105 (Proposed, nat20-table) records 4a and replaces 0100's token half.
 - **Rules** from nat20-table's `CLAUDE.md`, word for word: 1, 3, 4, 7, 8 and 9.
@@ -80,7 +81,7 @@ interface ResponsesTransport {
 
 - iOS suspends an app seconds after it leaves the screen, and its sockets go with it. `beginBackgroundTask` buys about 30 s, which is enough to finish a call already in flight (2.5 to 3.6 s) and send its `done`.
 - A `WebPage` can be shown by one `WebView` at a time. Drawing it in two branches traps at launch (nat20-table, 2026-11-25).
-- Plain HTTP and WebSocket to `127.0.0.1` and the home network need `NSAllowsLocalNetworking`, which the shell already sets.
+- Plain HTTP and WebSocket to `127.0.0.1` and the home network need `NSAllowsLocalNetworking`, which the sign-in spike and the old shell set.
 
 **People:** Vera, the litmus persona (nat20-table `.claude/agents/vera.md`), reads every new line a player sees. The main audience is English speakers. The Narrator is «Рассказчик» in Russian.
 
@@ -107,17 +108,22 @@ Rules:
 
 - One relay per table. A second one takes the place of the first, as a second window does on the seat wire (`CLOSE_REPLACED`).
 - Calls may overlap (the suggester runs beside the others), and they are told apart by `id`.
-- **Drop in the middle of a call:** the server holds the turn and waits for a relay (proposed: 15 minutes, still counted against the run's time limit). It resends every call that has no `done` and was not cancelled, with the same id and body, and drops what the first attempt streamed. A second drop on the same call, or no relay within the wait, is `offline`, as `stopsTheRun` does today (`loop.ts:288`). A per-purpose timeout counts from the latest send.
+- **Drop in the middle of a call:** the server holds the turn and waits for a relay with **no time limit** (Stas, 2026-11-28: a locked phone is a pause, not an end). When a relay is back, the server resends every call that has no `done` and was not cancelled, with the same id and body, and drops what the first attempt streamed. A dropped relay is never `offline`. The game ends only by `quit`, by the server stopping, or by a `--time-limit-min` the run set (off by default). A per-purpose timeout counts from the latest send. While the table waits, the Mac stays awake (`keepAwake`, as it does now).
 - **401** is handled on the device: refresh, retry once, then `done 401`.
 - When the app is about to leave the screen, the device asks iOS for background time, finishes the calls in flight, then lets the socket go.
 - The wire never carries a token, a plan name or a usage figure. Usage comes from the response's own `usage`, as it does now.
 
-## 5. Where the code lives (Question 2)
+## 5. Where the code lives
 
-- **Recommended: the client stays in nat20-table's `shell/`.** Sign-in and the relay are added there. nat20-app keeps the spikes (the sign-in spike and this brief) and is archived once the exit passes. One PR per wire change, and the shell's CI, UI tour and pictures keep working. Variant 4a removes the reason for the new repo, which was moving the whole table into the app.
-- **Alternative: the client moves to nat20-app**, copied from `shell/` at the pin. `shell/` is then frozen and deleted after the exit. The repos are cleaner, but every seat or relay wire change becomes two PRs, and the page arrives through a cross-repo pin.
+**The Swift client lives here, in nat20-app:** the iPhone first, then the Mac (Stas, 2026-11-28: new code kept apart from old). It is new code, and nothing is copied from nat20-table's `shell/`. Every seat or relay wire change becomes two PRs, `table:` first, then `app:`. The relay wire's hash in `hello` catches a client built against another server.
 
-nat20-app #2 (`engine-ffi`, the engine as a library) is not needed under 4a. Close it, or keep it parked for an offline game later (Question 3).
+**Legacy that 4a replaces in nat20-table** goes in one `table:` cleanup PR, once this client has played the exit on the phone (step 8). That way the phone is never left without a client:
+
+- `shell/` and `.github/workflows/shell.yml`: the old SwiftUI shell.
+- `game/spike/glass-table/` and `.github/workflows/spike-glass-table.yml`: CON-20's harness, in which the Mac app starts the server and the server signs in.
+- Server-side sign-in in the shipped table. It stays only as `DirectTransport`, for benches on Stas's Mac.
+
+nat20-app #2 (`engine-ffi`) is closed (Stas, 2026-11-28).
 
 ## 6. Boundaries
 
@@ -137,23 +143,22 @@ One PR per step, each with its own test with no model (decision 0080). Branches 
 |---|---|---|---|
 | 1 | `table:` decision 0105, variant 4a | review only | reads it |
 | 2 | `table:` `ResponsesTransport` seam in AGT-149, with `FakeTransport` and `DirectTransport` | AGT-149's rows on a recorded stream | none |
-| 3 | `table:` relay wire and `RelayTransport`, a fake device in tests | the relay rows of §1 | none |
-| 4 | shell: sign-in from the spike, with the three fixes | the spike's tests, moved | signs in on the iPhone |
-| 5 | shell: the relay | Swift tests against a local fake server | one call through the phone |
-| 6 | `table:` pause and resend on a dropped relay; the player's lines for it, through Vera | drop tests | locks the phone mid-scene |
-| 7 | the exit, live | audit over the run folder | plays it |
+| 3 | `table:` relay wire and `RelayTransport` with a fake device in tests; the page served on the home network | the relay rows of §1 | none |
+| 4 | `app:` the iPhone client: sign-in from the spike with its three fixes, and the page from the link in a `WebView` | the spike's tests, moved; the page loads from a local server | signs in, sits at a table on `DirectTransport` |
+| 5 | `app:` the relay | Swift tests against a local fake server | one call through the phone |
+| 6 | `table:` wait and resend on a dropped relay; the player's lines for it, through Vera | drop tests | locks the phone mid-scene |
+| 7 | the exit, live, on the iPhone | audit over the run folder | plays it |
+| 8 | `table:` remove the legacy of §5 | CI green without it | none |
+| 9 | `app:` the Mac target | build and tests on macOS | one scene on the Mac |
 
-Step 2 waits on AGT-150's two Claude baseline benches, as AGT-149 says. Estimate: about six PRs after the decision, sizes S to M. Stas's time is about 1.5 hours: reviews, one exit run of about 35 minutes, and the lock test.
+Step 2 waits on AGT-150's two Claude baseline benches, as AGT-149 says. Estimate: about eight PRs after the decision, sizes S to M. Stas's time is about 2 hours: reviews, one exit run of about 35 minutes, the lock test, and one scene on the Mac.
 
-**Verdict.** The spike passes when step 7 passes and Stas says it plays like the table he knows. The rows that follow in nat20-table `tasks/sign-in-with-chatgpt/` (AGT-148 moves to the client, AGT-149 gains the seam, a new CON row for the relay wire, CON-20 and CON-21 rewritten) are written only after he accepts this brief and 0105.
+**Verdict.** The spike passes when step 7 passes and Stas says it plays like the table he knows. The rows that follow in nat20-table `tasks/sign-in-with-chatgpt/` (AGT-148 moves to the client, AGT-149 gains the seam, a new CON row for the relay wire, a cleanup row, CON-20 and CON-21 rewritten or closed) are written only after he accepts this brief and 0105.
 
-## Open questions for Stas
+## Open question for Stas
 
-1. Exit on the iPhone app (recommended: the phone without the Mac app is the reason for 4a, and the sign-in already works there) or on the Mac app (your iOS freeze)? The Swift code is shared, so the other platform is the window only.
-2. Does the client stay in nat20-table's `shell/` (recommended) or move here?
-3. Close nat20-app #2 (recommended) or keep it parked?
-4. Is the relay's 15-minute wait right, or should a locked phone end the game sooner?
+1. Close table #517 (CON-20's harness, which signs in on the server)? Recommended: under 4a, its sign-in is the legacy path of §5, and its window-close half belongs to the old shell.
 
 ## Reads
 
-- Lev (game designer), 2026-11-28, on the one-process brief this file replaces: 23 findings, quoted on nat20-app #1. Variant 4a drops most of them with the port: the oracle, the `Host` object and the bundle. The ones about the exit (scene 1 then scene 3) and about sleep (pause, then resend once) carry over into §1 and §4.
+- Lev (game designer), 2026-11-28, on the one-process brief this file replaces: 23 findings, quoted on nat20-app #1. Variant 4a drops most of them with the port: the oracle, the `Host` object and the bundle. The ones about the exit (scene 1 then scene 3) and about sleep (a pause and a resend) carry over into §1 and §4.
