@@ -1,0 +1,58 @@
+import Foundation
+
+/// Every line the app shows, in Russian or English by the phone's language. Each one goes to Vera
+/// before Stas (brief §6); the page's own lines come from the table.
+struct Words {
+    let appName: String
+    let linkPrompt: String
+    let linkPlaceholder: String
+    let paste: String
+    let sitDown: String
+    let notALink: String
+    let lastTable: String
+    let chatGPT: String
+    let signIn: String
+    let signedIn: String
+    let signOut: String
+    let signingIn: String
+    let signInFailed: String
+    let leave: String
+
+    /// The phone's first preferred language, not `Locale.current`: the app ships no localization
+    /// bundles, so `Locale.current` would always be English.
+    static let current: Words = Locale.preferredLanguages.first?.hasPrefix("ru") == true ? .russian : .english
+
+    static let russian = Words(
+        appName: "Мелкий шрифт",
+        linkPrompt: "Запустите игру на Mac. Она скопирует ссылку, и её можно вставить здесь.",
+        linkPlaceholder: "Ссылка на стол",
+        paste: "Вставить",
+        sitDown: "Сесть за стол",
+        notALink: "Это не ссылка на стол. Скопируйте её ещё раз на Mac.",
+        lastTable: "Прошлый стол",
+        chatGPT: "ChatGPT",
+        signIn: "Войти через ChatGPT",
+        signedIn: "Вход выполнен",
+        signOut: "Выйти",
+        signingIn: "Вход…",
+        signInFailed: "Войти не получилось. Попробуйте ещё раз.",
+        leave: "Встать из-за стола"
+    )
+
+    static let english = Words(
+        appName: "Fine Print",
+        linkPrompt: "Start the game on your Mac. It copies a link you can paste here.",
+        linkPlaceholder: "Link to the table",
+        paste: "Paste",
+        sitDown: "Sit at the table",
+        notALink: "That is not a link to a table. Copy it again on the Mac.",
+        lastTable: "Last table",
+        chatGPT: "ChatGPT",
+        signIn: "Sign in with ChatGPT",
+        signedIn: "Signed in",
+        signOut: "Sign out",
+        signingIn: "Signing in…",
+        signInFailed: "The sign-in did not work. Try again.",
+        leave: "Leave the table"
+    )
+}
