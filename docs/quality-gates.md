@@ -57,3 +57,13 @@ A new CI job joins `needs:` of `ci-ok` in the same PR, and gets a row above.
 Dependabot (`.github/dependabot.yml`) opens weekly PRs for GitHub Actions and Swift packages, after a
 cooldown of 3 days for a patch and 7 for a minor or major release; security updates skip it. Actions are
 pinned by commit SHA and SwiftLint by sha256. CI is the gate; Stas merges.
+
+## Language server (sourcekit-lsp)
+
+Not a gate, but the same diagnostics while writing. `sourcekit-lsp` ships with Xcode. Claude Code uses
+it through the official `swift-lsp` plugin, enabled for this repo in `.claude/settings.json`; install it
+once per Mac with `claude plugin install swift-lsp@claude-plugins-official --scope project`. Claude then
+sees compiler diagnostics after every edit and can jump to definitions. Packages under `Packages/` work
+as they are. The Xcode app target needs a build server: `brew install xcode-build-server`, then
+`xcode-build-server config -project <App>.xcodeproj -scheme <App>` in its folder (the `buildServer.json`
+it writes holds machine paths and is ignored by git). Cloud sessions don't start language servers.
