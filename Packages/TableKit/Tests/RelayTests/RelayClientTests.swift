@@ -66,8 +66,8 @@ final class States: Sendable {
     var all: [RelayClient.State] { list.withLock { $0 } }
 }
 
-private func makeClient(_ states: States, connect: @escaping @Sendable () -> RelaySocket) -> RelayClient {
-    RelayClient(url: URL(fileURLWithPath: "/relay"), runner: runner(), connect: { _ in connect() }, onState: { states.add($0) })
+private func makeClient(_ states: States, tokens: Tokens = Tokens(), connect: @escaping @Sendable () -> RelaySocket) -> RelayClient {
+    RelayClient(url: URL(fileURLWithPath: "/relay"), runner: runner(tokens), connect: { _ in connect() }, onState: { states.add($0) })
 }
 
 private func until(_ check: () -> Bool) async {
@@ -128,6 +128,26 @@ extension UsesFakeResponses {
             await until { tables.withLock { $0.count } == 2 && tables.withLock { $0[1].heard.isEmpty == false } }
             #expect(tables.withLock { $0[1].heard.first } == DeviceMessage.hello.frame)
             #expect(states.all.contains(.offline))
+            await client.stop()
+        }
+
+        @Test func signedOutDropsTheCallAndSaysHelloAfterASignIn() async {
+            FakeResponses.answer = { _, _ in (401, "{}") }
+            let table = ScriptedTable()
+            let states = States()
+            let client = makeClient(states, tokens: Tokens(refreshWorks: false)) { table }
+            await client.start()
+            await until { !table.heard.isEmpty }
+            table.give(#"{"type":"welcome"}"#)
+            table.give(#"{"type":"call","id":"c1","body":{}}"#)
+            await until { states.all.last == .signedOut }
+            #expect(table.heard.last == DeviceMessage.signedOut.frame)
+            #expect(!table.heard.contains { $0.contains("\"done\"") }, "the call is dropped, not answered")
+            await client.signedIn()
+            #expect(table.heard.last == DeviceMessage.hello.frame)
+            table.give(#"{"type":"welcome"}"#)
+            await until { states.all.last == .ready }
+            #expect(states.all.last == .ready)
             await client.stop()
         }
     }

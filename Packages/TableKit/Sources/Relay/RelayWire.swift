@@ -47,6 +47,7 @@ public enum TableMessage: Equatable, Sendable {
 /// What this device sends.
 public enum DeviceMessage: Equatable, Sendable {
     case hello
+    /// No token, or its refresh failed: the call in hand is dropped, and `hello` follows a sign-in.
     case signedOut
     /// One SSE `data:` payload, verbatim.
     case event(id: String, data: String)

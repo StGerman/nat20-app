@@ -45,7 +45,8 @@ final class Carrier {
 
     /// The player signed in again at the table: the next call carries the new token.
     func signedIn() {
-        if state == .signedOut { state = .ready }
+        guard let client, state == .signedOut else { return }
+        Task { await client.signedIn() }
     }
 
     /// The player left the table: the phone stops carrying its calls.

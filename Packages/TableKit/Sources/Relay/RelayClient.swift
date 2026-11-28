@@ -44,6 +44,11 @@ public actor RelayClient {
         calls = [:]
     }
 
+    /// The player signed in again: `hello` on the open socket, and the table sends the held calls again.
+    public func signedIn() async {
+        try? await socket?.send(DeviceMessage.hello.frame)
+    }
+
     /// Waits for the calls in flight to finish and send their `done` (before the app leaves the screen).
     public func drain() async {
         while let task = calls.values.first { await task.value }
@@ -83,7 +88,8 @@ public actor RelayClient {
     private func take(_ message: TableMessage, on socket: RelaySocket) {
         switch message {
         case .welcome:
-            return
+            // A `welcome` again: the table took this phone's `hello` after a sign-in.
+            onState(.ready)
         case .call(let id, let body):
             calls[id]?.cancel()
             calls[id] = Task { await self.serve(id, body, on: socket) }
@@ -99,10 +105,12 @@ public actor RelayClient {
         }
         defer { calls.removeValue(forKey: id) }
         guard !Task.isCancelled else { return }
-        try? await socket.send(DeviceMessage.done(id: id, status: end.status, code: end.code).frame)
-        if end.signedOut {
+        // Signed out: the call is dropped, not answered; the table holds it and sends it again after
+        // this phone's next `hello` (`signedIn`).
+        guard !end.signedOut else {
             try? await socket.send(DeviceMessage.signedOut.frame)
-            onState(.signedOut)
+            return onState(.signedOut)
         }
+        try? await socket.send(DeviceMessage.done(id: id, status: end.status, code: end.code).frame)
     }
 }
