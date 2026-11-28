@@ -25,9 +25,12 @@ struct TableScreen: View {
         }
         .onAppear { page.load(URLRequest(url: link.pageURL)) }
         .onChange(of: phase) { _, now in
-            // Back from the lock screen: a page iOS dropped while away is loaded again; one that is
-            // still there has already resumed its own socket.
-            if now == .active, page.url == nil { page.load(URLRequest(url: link.pageURL)) }
+            // Back from the lock screen: a page whose web process iOS ended while away is loaded
+            // again; one that still answers has already resumed its own socket.
+            guard now == .active else { return }
+            Task {
+                if (try? await page.callJavaScript("return document.readyState")) == nil { page.load(URLRequest(url: link.pageURL)) }
+            }
         }
     }
 }
