@@ -1,0 +1,17 @@
+[package]
+name = "engine-ffi"
+version = "0.1.0"
+description = "The nat20-table engine as a library with a C ABI: one request line in, one response line out (brief §4)."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+nat20-api-server = { workspace = true }
+
+[dev-dependencies]
+nat20-api-contract = { workspace = true }
+serde_json = { workspace = true }

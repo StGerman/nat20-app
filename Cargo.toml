@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = ["crates/engine-ffi"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+publish = false
+
+# The engine, its contract and its rules come from nat20-table, pinned by commit (brief §2).
+# Bump `rev` only in its own PR, with every fixture green.
+[workspace.dependencies]
+nat20-api-server = { git = "https://github.com/StGerman/nat20-table", rev = "8f329c853a16caae5e837be8cceb0f630533af39" }
+nat20-api-contract = { git = "https://github.com/StGerman/nat20-table", rev = "8f329c853a16caae5e837be8cceb0f630533af39" }
+serde_json = "1"
+
+[profile.release]
+lto = "thin"

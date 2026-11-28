@@ -1,0 +1,5 @@
+module CNat20Engine [system] {
+    header "../../../../crates/engine-ffi/include/nat20_engine.h"
+    link "engine_ffi"
+    export *
+}

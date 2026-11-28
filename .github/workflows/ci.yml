@@ -1,0 +1,83 @@
+# Checks on every PR and on master. `ci-ok` is the one check to require.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: rust (fmt, clippy, fixtures through the C ABI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust release pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked --release
+
+  deny:
+    name: deny (licences, bans, sources)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check bans licenses sources
+
+  mac:
+    # The Xcode 27 image (a preview label), as nat20-table's shell jobs use: what Stas's Mac runs.
+    name: mac (staticlib into C and Swift)
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust release pinned in rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build the engine as a staticlib for arm64 macOS
+        run: |
+          cargo rustc --release --locked -p engine-ffi --crate-type staticlib -- --print native-static-libs 2>&1 | tee build.log
+          ls -la target/release/libengine_ffi.a
+      - name: A plain C program links it and gets hello
+        run: |
+          libs=$(sed -n 's/.*native-static-libs: //p' build.log | tail -1)
+          echo "native libs: $libs"
+          cc -I crates/engine-ffi/include crates/engine-ffi/smoke/hello.c target/release/libengine_ffi.a $libs -o hello
+          ./hello
+      - name: The Swift package links it and its tests pass
+        working-directory: swift/EngineKit
+        run: swift test
+
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [rust, deny, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        run: |
+          echo '${{ toJSON(needs) }}' | python3 -c '
+          import json, sys
+          needs = json.load(sys.stdin)
+          bad = {k: v["result"] for k, v in needs.items() if v["result"] != "success"}
+          print(bad or "all green")
+          sys.exit(1 if bad else 0)'

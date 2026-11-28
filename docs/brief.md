@@ -22,7 +22,7 @@ The table is the program that runs a game: the rules engine, the AI Narrator (DM
 
 | Check | Lowest layer |
 |---|---|
-| The engine library replays every `contract/fixtures/*.jsonl` of the pinned nat20-table byte for byte | test, no model |
+| The engine library replays every `contract/fixtures/*.jsonl` of the pinned nat20-table through the C ABI, each response equal to the fixture's | test, no model |
 | The table replays a golden seat-wire transcript and the page reaches the same state | test, no model |
 | The loop against a fake Responses server: `store:false`, full history, no call after `narrate` in a narrate wake, 401 refresh, 429 stop card | test, no model |
 | The app bundle has no executable besides the app; launch from Finder reaches `hello` | macOS CI job |
@@ -90,14 +90,14 @@ SwiftUI app
 **Engine C ABI** (this repo, crate `engine-ffi`, over nat20-table's `Server`):
 
 ```c
-typedef struct n20_engine n20_engine;
-n20_engine *n20_engine_new(const char *registry_root, const char *data_root);  // NULL on failure
-char *n20_engine_handle(n20_engine *, const char *request_line);               // one JSON line out
+typedef struct N20Engine N20Engine;
+N20Engine *n20_engine_new(void);                                   // NULL if the engine failed to start
+char *n20_engine_handle(N20Engine *, const char *request_line);    // one JSON line out, NULL on a panic
 void n20_string_free(char *);
-void n20_engine_free(n20_engine *);
+void n20_engine_free(N20Engine *);
 ```
 
-The lines are the engine wire exactly as `nat20-api-server` reads and writes them over stdio. `hello` returns the schema sha256; the table refuses to start on a mismatch (nat20-table Rule 2).
+As built: `crates/engine-ffi/include/nat20_engine.h`, Swift wrapper `swift/EngineKit`. Paths come from the `NAT20_*` environment variables (`NAT20_REGISTRY_ROOT`, `NAT20_DATA_DIR`, `NAT20_PREGENS_DIR`, `NAT20_MAPS_DIR`, `NAT20_WORLDS_DIR`), read once at first use; the app sets them to its bundle before the first engine (step 2). The lines are the engine wire exactly as `nat20-api-server` reads and writes them over stdio. `hello` returns the schema sha256; the table refuses to start on a mismatch (nat20-table Rule 2).
 
 **Host object** (TypeScript type, implemented in Swift, faked in Node for tests):
 
