@@ -24,19 +24,19 @@ Nothing of the rules moves. The engine rolls (Rule 4), `projection.rs` makes the
 
 | Part | Change |
 |---|---|
-| `game/src/agents/sdk-session.ts` (`AgentSession`, `TurnSession`) | Unchanged. `AgentSession` stays as the Claude loop: the narration judge, the AGT-150 Claude benches, and any run that asks for it. |
+| `game/src/agents/turn-session.ts` | New: what a session is (tools, config, turn, tracer), with no provider SDK. `sdk-session.ts` keeps `AgentSession` for the narration judge only (§3). |
 | `game/src/agents/responses/` | New: `ResponsesSession` (implements `TurnSession`), the transports, the stream reader. |
-| `dm.ts`, `player.ts`, `describe.ts`, `suggest.ts` | One line each: the `open` factory comes from the run's loop setting instead of `new AgentSession`. |
-| `game/src/play/settings.ts`, `game/profiles/` | A `loop` setting (`claude` or `responses`), a `transport` setting (`relay` or `direct`), terra in the price table, and a `phone` profile. |
+| `dm.ts`, `player.ts`, `describe.ts`, `suggest.ts` | Their session comes from the run's `open`, always a `ResponsesSession`; no Claude default. |
+| `game/src/play/settings.ts`, `game/profiles/` | Terra in every default and profile and in the price table, a `phone` profile; `--seat-lan` makes the phone the relay, otherwise `DirectTransport`. |
 | `game/src/relay-wire/` | New: messages, schema hash, `RelayHub`. |
 | `game/src/play/listener.ts` | New: one HTTP server per run that serves the page and routes the two WebSockets by path. `WebSeat` takes a `noServer` socket from it. |
 | `game/src/page/main.ts` | One line: the socket's host is the page's own host, so a page loaded from the Mac's LAN address connects back to it. |
 | Seat wire v1 | Unchanged. |
 | nat20-app | New app `ios/FinePrint/` and package `Packages/TableKit/`. The spike stays until the app replaces it (§5.6). |
 
-## 3. The decision this design takes on the gate
+## 3. One loop at the table (Stas, 2026-11-28; decision 0108)
 
-AGT-149 says it lands only after AGT-150's two Claude benches are recorded, because it *replaced* `AgentSession`. In this design it does not replace it: `ResponsesSession` sits beside `AgentSession`, chosen per run by `loop`. The Claude loop and its benches stay possible at any time, so the gate stops blocking AGT-149, and `play:demo`, `play:exit` and the benches keep running on Claude until Stas moves them. The `phone` profile runs on `responses` with terra everywhere (Stas, 2026-11-28). The AGT-150 terra bench and the model mix stay where they are, later.
+`ResponsesSession` replaces the Claude loop for every seat: the Narrator, the AI players, the suggester, the describer and the all-AI prompt check. Anthropic offers no sign-in for an app to reuse a Claude subscription, a second provider can always be added behind `ResponsesTransport`, and a second loop the shipped table never runs is dead code (Stas). So the `--loop`, `--transport` and `--craft` settings, the craft-as-skills mode and the Milestone 6 Agent SDK spike leave the table; every profile names `gpt-6.1-terra`. `AgentSession` stays for the narration judge only (decision 0091) until Stas moves it. AGT-150's Claude baseline benches are not recorded. AGT-149 no longer waits on them.
 
 ## 4. The table server (nat20-table)
 
@@ -167,7 +167,7 @@ The app takes the link from a paste or from opening it. The page's URL the app l
 ### 4.5 Running it
 
 ```
-npm run play:phone          # = full.ts --profile phone: --seat web --seat-lan, loop responses, transport relay, all models gpt-6.1-terra, lang ru
+npm run play:phone          # = full.ts --profile phone: --seat web --seat-lan (the phone is the relay), all models gpt-6.1-terra, lang ru
 npm run play:phone -- --scenes s1_village_green,s3_mill_yard      # the exit, CON-37
 ```
 
@@ -254,30 +254,31 @@ SwiftLint plays clippy's part and `swift-format` plays rustfmt's:
 - **The page** cannot reach `/relay`: it never has the relay token, and its socket sends an `Origin`.
 - **A phone locked for long** keeps the Mac waiting; the Mac stays awake (`keepAwake`); the game ends only by `quit`, the server stopping, or `--time-limit-min`.
 - **Two relays** (the phone and a second phone): the latest wins.
-- **Terra quality** is unmeasured against Claude until AGT-150. The `phone` profile is the only run on terra until Stas moves another.
+- **Terra quality** is measured by AGT-150's terra bench alone: no Claude baseline is recorded (§3).
 
-## 8. Order, PRs and time
+## 8. PRs, as they landed on 2026-11-28
 
-| # | PR | Size | Stas |
+| # | PR | Row | Stas |
 |---|---|---|---|
-| 1 | `app:` this design | S | reads it |
-| 2 | `app:` SwiftLint and swift-format, CI job | S | none |
-| 3 | `table:` listener, page on the home network, `fineprint://` link (CON-34, first half) | S | none |
-| 4 | `app:` the iPhone app: sign-in, link, page in a `WebView` (AGT-148) | M | signs in; sits at a Claude-loop table from the phone |
-| 5 | `table:` `ResponsesSession`, `FakeTransport`, `DirectTransport`, `loop` setting (AGT-149) | M | none |
-| 6 | `table:` relay wire, `RelayHub`, `RelayTransport`, guards, no-token test, `phone` profile (CON-34, second half) | M | none |
-| 7 | `app:` the relay client (CON-35) | M | one call through the phone |
-| 8 | `table:` the drop and resend, the waiting lines through Vera (CON-36) | S | locks the phone mid-scene |
-| 9 | the exit from the phone (CON-37) | run | plays it, about 35 min |
+| 1 | nat20-app #5, this design | | reads it |
+| 2 | nat20-app #6, SwiftLint and swift-format (the lint thread) | | none |
+| 3 | nat20-table #528, listener and page on the home network | CON-34 | none |
+| 4 | nat20-app #7, sign-in, link, page in a `WebView` | AGT-148 | signs in on the phone |
+| 5 | nat20-table #530, `ResponsesSession` and its transports | AGT-149 | none |
+| 6 | nat20-table #532, relay wire, `RelayHub`, `play:phone` | CON-34 | none |
+| 7 | nat20-app #8, the relay client | CON-35 | a call through the phone |
+| 8 | nat20-table #534, a locked or signed-out phone pauses | CON-36 | locks the phone mid-scene |
+| 9 | nat20-table #538, one loop at the table (decision 0108) | AGT-149 | reads 0108 |
+| 10 | the exit from the phone | CON-37 | plays it, about 35 min |
 
-PR 3 and 4 come before AGT-149 so that the new app is on Stas's phone as early as possible, with the table still on Claude; from PR 7 the same app carries the calls. Each PR gets the Claude code review comment (🟢 or 🟠) and Stas merges, top of a stack first. Estimate: PRs 1 to 4 tonight (2026-11-28), 5 to 8 over the next day, about 10 to 12 hours of agent work in all. Stas's time: about 2 hours, mostly the exit run and the reviews.
+Each PR gets the Claude code review comment (🟢 or 🟠) and Stas merges, top of a stack first. Still open in this milestone: the no-token scan (scope row 16), scope row 2, Vera on the table's new lines, and the exit.
 
-## 9. Notes the rows gain when their PRs land
+## 9. Notes the rows gain
 
-- **AGT-149:** no longer waits on AGT-150's Claude benches, since `AgentSession` stays beside it (§3); terra for every agent in the `phone` profile only.
-- **CON-34:** split into the listener half (PR 3) and the relay half (PR 6); the link is `fineprint://`.
-- **AGT-148, CON-35:** land in nat20-app as `Packages/TableKit` plus `ios/FinePrint`.
-- **CON-36:** `RESTART` in the transport is how a resend reaches the session.
+- **AGT-149:** the table's only loop (§3); AGT-150's Claude benches are dropped.
+- **CON-34:** two halves (#528, #532); the link is `fineprint://`.
+- **AGT-148, CON-35:** in nat20-app as `Packages/TableKit` plus `ios/FinePrint`.
+- **CON-36:** a turn's clock stands still while the phone is away or signed out; `RESTART` is how a resend reaches the session.
 
 ## 10. Lines a player sees, for Vera before Stas
 
