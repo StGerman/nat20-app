@@ -1,5 +1,5 @@
 # nat20-app
 
-Fine Print as one Mac app: the rules engine, the AI Narrator and players, and the page in a single process, signed in with the player's own ChatGPT plan. A spike; see `docs/brief.md`.
+Spikes for Fine Print on variant 4a: the table server in [StGerman/nat20-table](https://github.com/StGerman/nat20-table) composes every model call, and the player's own iPhone or Mac signs in with their ChatGPT plan and makes the call. See `docs/brief.md`.
 
-The engine, contract and content come from [StGerman/nat20-table](https://github.com/StGerman/nat20-table), pinned by commit. Code is MIT; adventure content stays CC-BY-4.0 with its attribution.
+Code is MIT; adventure content taken from nat20-table stays CC-BY-4.0 with its attribution.

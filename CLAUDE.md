@@ -1,9 +1,9 @@
 # CLAUDE.md
 
-The Fine Print Mac app: the whole table (engine, Narrator, AI players, page) inside one Mac app. A spike, macOS only; iOS is frozen until its verdict (Stas, 2026-11-28).
+Fine Print on variant 4a (Stas, 2026-11-28): the table server in nat20-table composes every model call, and the human's own device (iPhone or Mac app) signs in with ChatGPT and makes the call. This repo holds the spikes for it: the iPhone sign-in spike (`ios/SignInSpike/`) and the brief.
 
-Read `docs/brief.md` first. It holds the goal, the fixed inputs from [StGerman/nat20-table](https://github.com/StGerman/nat20-table), the environment facts, the seams, the oracle, the boundaries and the PR steps. When this file and the brief disagree, the brief wins and this file gets fixed.
+Read `docs/brief.md` first. It holds the goal, the fixed inputs from [StGerman/nat20-table](https://github.com/StGerman/nat20-table), the environment facts, the relay wire, the boundaries and the PR steps. When this file and the brief disagree, the brief wins and this file gets fixed.
 
-- nat20-table's `CLAUDE.md` Rules 1, 3, 4, 7 and 9 hold here as written. Its Rule 8 holds with the prefix `app:` for PR titles and `app/<short-description>` for branches.
+- nat20-table's `CLAUDE.md` Rules 1, 3, 4, 7, 8 and 9 hold here as written, with the prefix `app:` for PR titles and `app/<short-description>` for branches.
 - Stas merges. Every PR gets a Claude code review comment, 🟢 or 🟠.
 - Docs and code comments in English; the table plays in Russian or English.
