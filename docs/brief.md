@@ -38,7 +38,7 @@ iPhone or Mac app (Swift)                          Table server (nat20-table, on
 | `ResponsesSession` over `RelayTransport` passes AGT-149's rows against the fake Responses server through a fake device in TypeScript: `store:false`, full history, no call after `narrate` in `narrate` and `combat_over` wakes | test, no model |
 | A relay that drops in the middle of a call: the call is resent once on reconnect and the turn completes. A second drop, or no relay within the wait, stops the run as `offline` | test, no model |
 | 401: the device refreshes and retries once. A failed refresh reaches the server as `done 401` and stops the seat with `login`. 429 stops with `usage_limit` and its card | Swift unit test with a local fake server, and a TS test |
-| The page never receives a relay message: the seat schema has no relay types, and `/relay` refuses a socket that does not open with the relay `hello` | test, no model |
+| The page can never get a relay message: the seat schema has no relay types, and `/relay` refuses the seat token, a browser `Origin`, and a socket that does not open with the relay `hello` | test, no model |
 | No `Bearer`, token or refresh token in the run folder, the server's logs or its environment | test, no model |
 | The Swift client builds for the iPhone and the Mac, and its relay and sign-in tests pass in the simulator | macOS CI job |
 
@@ -86,7 +86,13 @@ interface ResponsesTransport {
 
 ## 4. The relay wire
 
-The relay wire is a second WebSocket on the same listener as the seat, at path `/relay`. It authenticates with the same link token, and has its own schema and hash in `game/src/relay-wire/messages.ts`, checked in `hello` the way the seat wire checks its own. It is separate from `/seat` so that the page never receives a prompt (Rule 3, structural). Only the Swift relay reads it.
+The relay wire is a second WebSocket on the same listener as the seat, at path `/relay`. It has its own schema and hash in `game/src/relay-wire/messages.ts`, checked in `hello` the way the seat wire checks its own. Only the Swift relay reads it.
+
+**The page can never open it** (Rule 3, structural; Copilot's finding on table #521). A separate path is not enough on its own, because a browser page holds the seat token in its URL (`driver.ts:296`). So:
+
+- The relay has its own credential, a relay token apart from the seat's. The `--seat-lan` link carries both (`?token=…&relay=…`). The Swift app keeps the relay token, as it already keeps the seat token in `Shared/Wire.swift`, and never passes either to the page. A browser page's URL never has a relay token.
+- `/relay` refuses the seat token, and any socket that sends an `Origin` header. Every browser WebSocket sends one; `URLSessionWebSocketTask` does not.
+- A test with no model: the seat token, and a socket with a browser origin, each get refused and no `call`.
 
 | Direction | Message | Meaning |
 |---|---|---|
