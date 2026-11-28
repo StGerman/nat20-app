@@ -54,7 +54,7 @@ final class ScriptedTable: RelaySocket, Sendable {
         }
     }
 
-    var closeCode: Int? { state.withLock { $0.closed } }
+    func closed() async -> Int? { state.withLock { $0.closed } }
 
     func close() { drop(code: 1001) }
 }
@@ -107,6 +107,10 @@ extension UsesFakeResponses {
                 table.drop(code: code)
                 await until { states.all.last == state }
                 #expect(states.all.last == state)
+                let heard = table.heard.count
+                await client.start()
+                try? await Task.sleep(for: .milliseconds(50))
+                #expect(table.heard.count == heard, "an ended client never says hello again")
                 await client.stop()
             }
         }
@@ -148,6 +152,20 @@ extension UsesFakeResponses {
             table.give(#"{"type":"welcome"}"#)
             await until { states.all.last == .ready }
             #expect(states.all.last == .ready)
+            await client.stop()
+        }
+
+        @Test func whileLeavingTheScreenNoNewCallIsTaken() async {
+            FakeResponses.answer = { _, _ in (200, "data: x\n\n") }
+            let table = ScriptedTable()
+            let client = makeClient(States()) { table }
+            await client.start()
+            await until { !table.heard.isEmpty }
+            table.give(#"{"type":"welcome"}"#)
+            await client.drain()
+            table.give(#"{"type":"call","id":"c1","body":{}}"#)
+            try? await Task.sleep(for: .milliseconds(100))
+            #expect(table.heard == [DeviceMessage.hello.frame], "the call is left for the table to resend")
             await client.stop()
         }
     }

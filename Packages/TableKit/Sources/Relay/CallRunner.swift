@@ -84,7 +84,10 @@ public struct CallRunner: Sendable {
     private static func code(_ bytes: URLSession.AsyncBytes) async -> String? {
         var data = Data()
         do {
-            for try await byte in bytes where data.count < 64 * 1024 { data.append(byte) }
+            for try await byte in bytes {
+                guard data.count < 64 * 1024 else { break }
+                data.append(byte)
+            }
         } catch {
             return nil
         }

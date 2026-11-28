@@ -14,6 +14,8 @@ final class Carrier {
     private(set) var state: RelayClient.State = .connecting
     private let client: RelayClient?
     private var background: UIBackgroundTaskIdentifier = .invalid
+    /// Finishing the calls in hand before the socket goes, while the app leaves the screen.
+    private var leaving: Task<Void, Never>?
 
     init(link: TableLink, account: Account) {
         guard let url = link.relayURL else {
@@ -34,6 +36,9 @@ final class Carrier {
         guard let client else { return }
         switch phase {
         case .active:
+            // Back before the calls in hand finished: the leaving stops, and the relay carries on.
+            leaving?.cancel()
+            leaving = nil
             endBackground()
             Task { await client.start() }
         case .background:
@@ -43,7 +48,7 @@ final class Carrier {
         }
     }
 
-    /// The player signed in again at the table: the next call carries the new token.
+    /// The player signed in again at the table: the relay says `hello`, and the table resends the held calls.
     func signedIn() {
         guard let client, state == .signedOut else { return }
         Task { await client.signedIn() }
@@ -55,13 +60,19 @@ final class Carrier {
         Task { await client.stop() }
     }
 
-    /// Asks iOS for time to finish the calls in flight and send their `done`, then lets the socket go.
+    /// Asks iOS for time to finish the calls in hand and send their `done`, taking no new one, then lets
+    /// the socket go. When the time runs out first, the socket goes at once: the table resends what was cut.
     private func leave(_ client: RelayClient) {
         background = UIApplication.shared.beginBackgroundTask(withName: "relay") { [weak self] in
-            MainActor.assumeIsolated { self?.endBackground() }
+            MainActor.assumeIsolated {
+                self?.leaving?.cancel()
+                Task { await client.stop() }
+                self?.endBackground()
+            }
         }
-        Task {
+        leaving = Task {
             await client.drain()
+            guard !Task.isCancelled else { return }
             await client.stop()
             endBackground()
         }

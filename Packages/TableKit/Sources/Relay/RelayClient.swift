@@ -2,12 +2,18 @@ import Foundation
 
 /// The phone's end of the relay wire (CON-35; docs/system-design.md §5.3): opens `/relay`, says
 /// `hello`, runs each call the table hands over, and comes back after a drop. The table resends what
-/// a drop cut short, so nothing here is kept across sockets.
+/// a drop cut short, so nothing here is kept across sockets: a call whose socket dropped is cancelled.
 public actor RelayClient {
     public enum State: Equatable, Sendable {
         case connecting, ready, signedOut, offline
         /// The table refused this app's wire, or another device took the table: no more tries.
         case refused, replaced
+    }
+
+    /// One call in hand: its task, and a mark so a resent call with the same id is told apart.
+    private struct Running {
+        let mark: UUID
+        let task: Task<Void, Never>
     }
 
     private let url: URL
@@ -16,7 +22,11 @@ public actor RelayClient {
     private let onState: @Sendable (State) -> Void
     private var loop: Task<Void, Never>?
     private var socket: RelaySocket?
-    private var calls: [String: Task<Void, Never>] = [:]
+    private var calls: [String: Running] = [:]
+    /// The app is leaving the screen: finish what is in hand, take nothing new.
+    private var draining = false
+    /// Refused or replaced: this client never connects again; a new link makes a new client.
+    private var ended = false
 
     public init(
         url: URL, runner: CallRunner, connect: @escaping @Sendable (URL) -> RelaySocket = { WebSocketConnection($0) },
@@ -30,7 +40,8 @@ public actor RelayClient {
 
     /// Starts connecting, and keeps coming back after drops until `stop`.
     public func start() {
-        guard loop == nil else { return }
+        draining = false
+        guard loop == nil, !ended else { return }
         loop = Task { await self.run() }
     }
 
@@ -40,8 +51,7 @@ public actor RelayClient {
         loop = nil
         socket?.close()
         socket = nil
-        for task in calls.values { task.cancel() }
-        calls = [:]
+        cancelCalls()
     }
 
     /// The player signed in again: `hello` on the open socket, and the table sends the held calls again.
@@ -49,9 +59,11 @@ public actor RelayClient {
         try? await socket?.send(DeviceMessage.hello.frame)
     }
 
-    /// Waits for the calls in flight to finish and send their `done` (before the app leaves the screen).
+    /// Waits for the calls in hand to finish and send their `done`, taking no new one meanwhile (the app
+    /// is leaving the screen). Returns early when the waiting task is cancelled (the app came back).
     public func drain() async {
-        while let task = calls.values.first { await task.value }
+        draining = true
+        while !Task.isCancelled, let running = calls.values.first { await running.task.value }
     }
 
     private func run() async {
@@ -61,28 +73,40 @@ public actor RelayClient {
             let socket = connect(url)
             self.socket = socket
             let welcomed = await session(on: socket)
-            if socket.closeCode == RelayWire.closeRefused { return onState(.refused) }
-            if socket.closeCode == RelayWire.closeReplaced { return onState(.replaced) }
-            onState(.offline)
+            cancelCalls()
+            guard !Task.isCancelled else { return }
+            switch await socket.closed() {
+            case RelayWire.closeRefused: return end(.refused)
+            case RelayWire.closeReplaced: return end(.replaced)
+            default: onState(.offline)
+            }
             delay = welcomed ? .seconds(1) : min(delay * 2, .seconds(5))
             try? await Task.sleep(for: delay)
         }
     }
 
+    private func end(_ state: State) {
+        ended = true
+        loop = nil
+        onState(state)
+    }
+
     /// One socket's life: `hello`, `welcome`, then calls until it drops. True when it was welcomed.
     private func session(on socket: RelaySocket) async -> Bool {
+        var welcomed = false
         do {
             try await socket.send(DeviceMessage.hello.frame)
             guard try await TableMessage(socket.receive()) == .welcome else { return false }
+            welcomed = true
             onState(.ready)
             while !Task.isCancelled {
                 guard let message = try await TableMessage(socket.receive()) else { continue }
                 take(message, on: socket)
             }
-            return true
         } catch {
-            return false
+            return welcomed
         }
+        return welcomed
     }
 
     private func take(_ message: TableMessage, on socket: RelaySocket) {
@@ -91,19 +115,22 @@ public actor RelayClient {
             // A `welcome` again: the table took this phone's `hello` after a sign-in.
             onState(.ready)
         case .call(let id, let body):
-            calls[id]?.cancel()
-            calls[id] = Task { await self.serve(id, body, on: socket) }
+            // Leaving the screen: the table holds a call no one answers and resends it after `hello`.
+            guard !draining else { return }
+            calls[id]?.task.cancel()
+            let mark = UUID()
+            calls[id] = Running(mark: mark, task: Task { await self.serve(id, mark, body, on: socket) })
         case .cancel(let id):
-            calls.removeValue(forKey: id)?.cancel()
+            calls.removeValue(forKey: id)?.task.cancel()
         }
     }
 
     /// Runs one call and answers it, unless the table cancelled it meanwhile.
-    private func serve(_ id: String, _ body: Data, on socket: RelaySocket) async {
+    private func serve(_ id: String, _ mark: UUID, _ body: Data, on socket: RelaySocket) async {
         let end = await runner.run(body: body) { payload in
             try? await socket.send(DeviceMessage.event(id: id, data: payload).frame)
         }
-        defer { calls.removeValue(forKey: id) }
+        defer { if calls[id]?.mark == mark { calls[id] = nil } }
         guard !Task.isCancelled else { return }
         // Signed out: the call is dropped, not answered; the table holds it and sends it again after
         // this phone's next `hello` (`signedIn`).
@@ -112,5 +139,11 @@ public actor RelayClient {
             return onState(.signedOut)
         }
         try? await socket.send(DeviceMessage.done(id: id, status: end.status, code: end.code).frame)
+    }
+
+    /// A socket that dropped takes its calls with it: the table resends them to the next one.
+    private func cancelCalls() {
+        for running in calls.values { running.task.cancel() }
+        calls = [:]
     }
 }
