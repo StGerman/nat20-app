@@ -1,0 +1,100 @@
+import AuthenticationServices
+import SignIn
+import SwiftUI
+import UIKit
+
+/// The phone's ChatGPT sign-in, for the views: the in-app sheet over the loopback listener, as the
+/// spike ran it (nat20-app #4). The tokens stay in `SignInSession`; nothing here holds one.
+@MainActor @Observable
+final class Account {
+    enum Status: Equatable {
+        case signedOut, signingIn, signedIn
+        case failed
+    }
+
+    private(set) var status: Status
+    let session: SignInSession
+    private var sheet: ASWebAuthenticationSession?
+    /// The sheet holds its context provider weakly, so the account keeps it.
+    private var anchor: SheetAnchor?
+
+    init(session: SignInSession = SignInSession(store: KeychainStore())) {
+        self.session = session
+        status = KeychainStore().get(.refresh) == nil ? .signedOut : .signedIn
+    }
+
+    func signIn() {
+        status = .signingIn
+        Task {
+            do {
+                try await run()
+                status = .signedIn
+            } catch {
+                status = .failed
+            }
+        }
+    }
+
+    func signOut() {
+        Task {
+            try? await session.signOut()
+            status = .signedOut
+        }
+    }
+
+    private func run() async throws {
+        let pending = try await session.begin()
+        let loopback = Loopback(expecting: pending.state)
+        try await loopback.start()
+        defer { loopback.stop() }
+        open(pending.url, loopback: loopback)
+        let query: [String: String]
+        do {
+            query = try await loopback.callback(timeout: .seconds(600))
+        } catch {
+            closeSheet()
+            throw error
+        }
+        closeSheet()
+        try await session.finish(pending, callback: query)
+    }
+
+    private func open(_ url: URL, loopback: Loopback) {
+        // The callback comes over the loopback, so the scheme is one nothing opens; the app closes the
+        // sheet itself once the code is in. A sheet the player closed first ends the wait.
+        let sheet = ASWebAuthenticationSession(url: url, callbackURLScheme: "fineprint-signin") { _, error in
+            if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
+                loopback.end("the sign-in sheet was closed")
+            }
+        }
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            loopback.end("no window to show the sheet over")
+            return
+        }
+        let anchor = SheetAnchor(scene.keyWindow ?? UIWindow(windowScene: scene))
+        self.anchor = anchor
+        sheet.presentationContextProvider = anchor
+        sheet.prefersEphemeralWebBrowserSession = false
+        self.sheet = sheet
+        if !sheet.start() { loopback.end("the sign-in sheet did not open") }
+    }
+
+    private func closeSheet() {
+        sheet?.cancel()
+        sheet = nil
+        anchor = nil
+    }
+}
+
+/// The window the sheet is shown over, picked on the main actor before the sheet starts.
+final class SheetAnchor: NSObject, ASWebAuthenticationPresentationContextProviding {
+    private let window: UIWindow
+
+    init(_ window: UIWindow) {
+        self.window = window
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        window
+    }
+}

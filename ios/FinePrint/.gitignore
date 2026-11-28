@@ -1,0 +1,6 @@
+Local.xcconfig
+*.xcodeproj/
+build/
+build-device/
+App/Info.plist
+*.log

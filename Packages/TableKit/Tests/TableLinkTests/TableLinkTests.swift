@@ -1,0 +1,46 @@
+import Foundation
+import Testing
+
+@testable import TableLink
+
+private let seat = "0123456789abcdef0123456789abcdef"
+private let relay = "fedcba9876543210fedcba9876543210"
+
+@Test func readsTheTablesLink() throws {
+    let link = try #require(TableLink("fineprint://table?host=192.168.1.5&port=51234&token=\(seat)"))
+    #expect(link == TableLink(host: "192.168.1.5", port: 51_234, seatToken: seat))
+    #expect(link.relayURL == nil)
+}
+
+@Test func thePageGetsTheSeatTokenOnly() throws {
+    let link = try #require(TableLink(" fineprint://table?host=10.0.0.2&port=8080&token=\(seat)&relay=\(relay)\n"))
+    #expect(link.pageURL.absoluteString == "http://10.0.0.2:8080/index.html?port=8080&token=\(seat)")
+    #expect(!link.pageURL.absoluteString.contains(relay))
+    #expect(link.relayURL?.absoluteString == "ws://10.0.0.2:8080/relay?relay=\(relay)")
+}
+
+@Test func theLinkSurvivesBeingKept() throws {
+    let link = TableLink(host: "mac.local", port: 4000, seatToken: seat, relayToken: relay)
+    #expect(TableLink(link.text) == link)
+}
+
+@Test(arguments: [
+    "",
+    "ws://192.168.1.5:51234/?token=\(seat)",
+    "fineprint://other?host=1.2.3.4&port=1&token=\(seat)",
+    "fineprint://table?host=1.2.3.4&port=0&token=\(seat)",
+    "fineprint://table?host=1.2.3.4&port=70000&token=\(seat)",
+    "fineprint://table?host=1.2.3.4&port=80",
+    "fineprint://table?host=1.2.3.4&port=80&token=short",
+    "fineprint://table?host=1.2.3.4&port=80&token=\(seat)zz",
+    "fineprint://table?host=evil.com/x&port=80&token=\(seat)",
+    "fineprint://table?port=80&token=\(seat)",
+])
+func refusesWhatIsNotATablesLink(_ text: String) {
+    #expect(TableLink(text) == nil)
+}
+
+@Test func aBadRelayTokenIsDroppedNotTheLink() throws {
+    let link = try #require(TableLink("fineprint://table?host=1.2.3.4&port=80&token=\(seat)&relay=nothex!"))
+    #expect(link.relayToken == nil)
+}
