@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Swift lint and format check (docs/system-design.md §5.5): SwiftLint --strict plays clippy's part,
+# swift-format lint --strict plays `cargo fmt --check`. Run from the repository root:
+#   ci/lint.sh            check
+#   ci/lint.sh --fix      apply swift-format and SwiftLint's autocorrect, then check
+# SwiftLint: $SWIFTLINT if set, else the one on PATH (brew install swiftlint). CI sets SWIFTLINT to
+# the pinned release it downloaded and checked.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+SWIFTLINT="${SWIFTLINT:-swiftlint}"
+# Every Swift file of the client, the spike apart (it goes when the app's sign-in lands).
+swift_files() { find Packages ios -name '*.swift' -not -path 'ios/SignInSpike/*' -not -path '*/.build/*' -not -path '*/build/*' 2>/dev/null | sort || true; }
+FILES="$(swift_files)"
+
+if [[ "${1:-}" == "--fix" && -n "$FILES" ]]; then
+  echo "$FILES" | tr '\n' '\0' | xargs -0 xcrun swift-format format --in-place
+  "$SWIFTLINT" --fix --quiet
+fi
+
+"$SWIFTLINT" lint --strict --quiet
+if [[ -n "$FILES" ]]; then
+  echo "$FILES" | tr '\n' '\0' | xargs -0 xcrun swift-format lint --strict
+fi
+echo "Swift lint clean."
