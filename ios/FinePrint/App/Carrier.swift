@@ -1,0 +1,74 @@
+import Relay
+import SignIn
+import SwiftUI
+import TableLink
+import UIKit
+
+extension SignInSession: @retroactive TokenSource {}
+
+/// The phone carrying the table's model calls (CON-35): the relay client for the table's link, started
+/// while the app is in front and let go, after the calls in flight finish, when it leaves the screen.
+/// The table waits meanwhile and resends what was cut short.
+@MainActor @Observable
+final class Carrier {
+    private(set) var state: RelayClient.State = .connecting
+    private let client: RelayClient?
+    private var background: UIBackgroundTaskIdentifier = .invalid
+
+    init(link: TableLink, account: Account) {
+        guard let url = link.relayURL else {
+            client = nil
+            return
+        }
+        let (states, report) = AsyncStream<RelayClient.State>.makeStream()
+        client = RelayClient(url: url, runner: CallRunner(tokens: account.session), onState: { report.yield($0) })
+        Task { [weak self] in
+            for await state in states { self?.state = state }
+        }
+    }
+
+    /// Whether this table asks the phone to carry its calls at all (a table on the Claude loop does not).
+    var carries: Bool { client != nil }
+
+    func phase(_ phase: ScenePhase) {
+        guard let client else { return }
+        switch phase {
+        case .active:
+            endBackground()
+            Task { await client.start() }
+        case .background:
+            leave(client)
+        default:
+            break
+        }
+    }
+
+    /// The player signed in again at the table: the next call carries the new token.
+    func signedIn() {
+        if state == .signedOut { state = .ready }
+    }
+
+    /// The player left the table: the phone stops carrying its calls.
+    func stop() {
+        guard let client else { return }
+        Task { await client.stop() }
+    }
+
+    /// Asks iOS for time to finish the calls in flight and send their `done`, then lets the socket go.
+    private func leave(_ client: RelayClient) {
+        background = UIApplication.shared.beginBackgroundTask(withName: "relay") { [weak self] in
+            MainActor.assumeIsolated { self?.endBackground() }
+        }
+        Task {
+            await client.drain()
+            await client.stop()
+            endBackground()
+        }
+    }
+
+    private func endBackground() {
+        guard background != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(background)
+        background = .invalid
+    }
+}

@@ -9,11 +9,14 @@ let package = Package(
     products: [
         .library(name: "SignIn", targets: ["SignIn"]),
         .library(name: "TableLink", targets: ["TableLink"]),
+        .library(name: "Relay", targets: ["Relay"]),
     ],
     targets: [
         .target(name: "SignIn"),
         .target(name: "TableLink"),
+        .target(name: "Relay"),
         .testTarget(name: "SignInTests", dependencies: ["SignIn"]),
         .testTarget(name: "TableLinkTests", dependencies: ["TableLink"]),
+        .testTarget(name: "RelayTests", dependencies: ["Relay"]),
     ]
 )

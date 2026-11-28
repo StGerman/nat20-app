@@ -17,6 +17,10 @@ struct Words {
     let signingIn: String
     let signInFailed: String
     let leave: String
+    let noTable: String
+    let phoneSignedOut: String
+    let otherPhone: String
+    let oldApp: String
 
     /// The phone's first preferred language, not `Locale.current`: the app ships no localization
     /// bundles, so `Locale.current` would always be English.
@@ -36,7 +40,11 @@ struct Words {
         signOut: "Выйти",
         signingIn: "Вход…",
         signInFailed: "Войти не получилось. Попробуйте ещё раз.",
-        leave: "Встать из-за стола"
+        leave: "Встать из-за стола",
+        noTable: "Нет связи со столом. Mac включён и в той же сети?",
+        phoneSignedOut: "Войдите в ChatGPT, чтобы стол мог продолжить.",
+        otherPhone: "Этот стол теперь ведёт другой телефон.",
+        oldApp: "Стол на Mac новее этого приложения. Обновите «Мелкий шрифт»."
     )
 
     static let english = Words(
@@ -53,6 +61,10 @@ struct Words {
         signOut: "Sign out",
         signingIn: "Signing in…",
         signInFailed: "The sign-in did not work. Try again.",
-        leave: "Leave the table"
+        leave: "Leave the table",
+        noTable: "No connection to the table. Is the Mac on, and on the same network?",
+        phoneSignedOut: "Sign in with ChatGPT so the table can go on.",
+        otherPhone: "Another phone carries this table now.",
+        oldApp: "The table on the Mac is newer than this app. Update Fine Print."
     )
 }

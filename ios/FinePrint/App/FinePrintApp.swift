@@ -13,7 +13,7 @@ struct FinePrintApp: App {
         WindowGroup {
             Group {
                 if let table {
-                    TableScreen(link: table) { self.table = nil }
+                    TableScreen(link: table, account: account) { self.table = nil }
                 } else {
                     ConnectScreen(account: account, kept: TableLink(kept)) { link in sit(at: link) }
                 }

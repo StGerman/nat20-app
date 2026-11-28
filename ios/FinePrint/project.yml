@@ -32,6 +32,8 @@ targets:
         product: SignIn
       - package: TableKit
         product: TableLink
+      - package: TableKit
+        product: Relay
     info:
       path: App/Info.plist
       properties:

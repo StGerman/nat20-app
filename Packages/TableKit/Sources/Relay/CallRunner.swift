@@ -1,0 +1,94 @@
+import Foundation
+
+/// Where the device gets its ChatGPT token: the app's `SignInSession`, or a stand-in in tests.
+public protocol TokenSource: Sendable {
+    /// A token good for a while, refreshing first when needed.
+    func accessToken() async throws -> String
+    /// A new token now, as after a 401.
+    func refresh() async throws -> String
+}
+
+/// One call the table handed over (CON-35): POSTs the body as it is with the device's token, and
+/// hands back every SSE payload verbatim, then how it ended.
+public struct CallRunner: Sendable {
+    /// OpenAI's Responses endpoint, where every call goes.
+    public static let openAI: URL = {
+        var parts = URLComponents()
+        parts.scheme = "https"
+        parts.host = "api.openai.com"
+        parts.path = "/v1/responses"
+        guard let url = parts.url else { preconditionFailure("the Responses URL") }
+        return url
+    }()
+
+    let url: URL
+    let session: URLSession
+    let tokens: TokenSource
+
+    public init(url: URL = CallRunner.openAI, session: URLSession = .shared, tokens: TokenSource) {
+        self.url = url
+        self.session = session
+        self.tokens = tokens
+    }
+
+    /// The end of one call: what goes into `done`, and whether the device is now signed out.
+    public struct End: Equatable, Sendable {
+        public let status: Int
+        public let code: String?
+        public let signedOut: Bool
+    }
+
+    /// Runs the call; `send` gets each payload as it comes. A 401 refreshes once and tries again
+    /// before anything was streamed; a second 401, or a refresh that fails, ends signed out.
+    public func run(body: Data, send: @Sendable (String) async -> Void) async -> End {
+        guard let token = try? await tokens.accessToken() else { return End(status: 401, code: nil, signedOut: true) }
+        let first = await post(body, token: token, send: send)
+        guard first.status == 401 else { return first }
+        guard let fresh = try? await tokens.refresh() else { return End(status: 401, code: first.code, signedOut: true) }
+        let second = await post(body, token: fresh, send: send)
+        return second.status == 401 ? End(status: 401, code: second.code, signedOut: true) : second
+    }
+
+    private func post(_ body: Data, token: String, send: @Sendable (String) async -> Void) async -> End {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.httpBody = body
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.setValue("text/event-stream", forHTTPHeaderField: "accept")
+        do {
+            let (bytes, response) = try await session.bytes(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200 else { return End(status: status, code: await Self.code(bytes), signedOut: false) }
+            // Not `bytes.lines`: it drops the blank lines that end each SSE event.
+            var reader = SSEReader()
+            var line = Data()
+            for try await byte in bytes {
+                guard byte == UInt8(ascii: "\n") else {
+                    line.append(byte)
+                    continue
+                }
+                let text = String(bytes: line, encoding: .utf8) ?? ""
+                line = Data()
+                if let payload = reader.feed(text.hasSuffix("\r") ? String(text.dropLast()) : text) { await send(payload) }
+            }
+            if !line.isEmpty, let payload = reader.feed(String(bytes: line, encoding: .utf8) ?? "") { await send(payload) }
+            if let payload = reader.finish() { await send(payload) }
+            return End(status: 200, code: nil, signedOut: false)
+        } catch {
+            return End(status: 0, code: nil, signedOut: false)
+        }
+    }
+
+    /// The error body's `error.code`, never anything about the account.
+    private static func code(_ bytes: URLSession.AsyncBytes) async -> String? {
+        var data = Data()
+        do {
+            for try await byte in bytes where data.count < 64 * 1024 { data.append(byte) }
+        } catch {
+            return nil
+        }
+        let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        return (body?["error"] as? [String: Any])?["code"] as? String
+    }
+}
