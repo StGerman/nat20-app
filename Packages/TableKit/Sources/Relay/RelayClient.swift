@@ -82,7 +82,7 @@ public actor RelayClient {
             onState(.connecting)
             let socket = connect(url)
             self.socket = socket
-            let welcomed = await session(on: socket)
+            let welcomed = await session(on: socket, current)
             let code = await socket.closed()
             socket.close()
             // A loop that `stop` or a new `start` replaced leaves the calls and the state to the new one.
@@ -105,15 +105,19 @@ public actor RelayClient {
     }
 
     /// One socket's life: `hello`, `welcome`, then calls until it drops. True when it was welcomed.
-    private func session(on socket: RelaySocket) async -> Bool {
+    /// A frame that arrives after `stop` or a new `start` replaced this loop changes nothing.
+    private func session(on socket: RelaySocket, _ current: Int) async -> Bool {
         var welcomed = false
         do {
             try await socket.send(DeviceMessage.hello.frame)
-            guard try await TableMessage(socket.receive()) == .welcome else { return false }
+            let first = try await TableMessage(socket.receive())
+            guard current == generation, first == .welcome else { return false }
             welcomed = true
             onState(.ready)
             while !Task.isCancelled {
-                guard let message = try await TableMessage(socket.receive()) else { continue }
+                let message = try await TableMessage(socket.receive())
+                guard current == generation else { return welcomed }
+                guard let message else { continue }
                 take(message, on: socket)
             }
         } catch {
@@ -144,14 +148,17 @@ public actor RelayClient {
     /// Runs one call and answers it, unless the table cancelled it meanwhile.
     private func serve(_ id: String, _ mark: UUID, _ body: Data, on socket: RelaySocket) async {
         let end = await runner.run(body: body) { payload in
+            // A cancelled call sends nothing more: the table may be replaying it to this phone.
+            guard !Task.isCancelled else { return }
             // A socket that cannot take an event is dead: closing it ends the session, which cancels its calls.
             do { try await socket.send(DeviceMessage.event(id: id, data: payload).frame) } catch { socket.close() }
         }
         defer { if calls[id]?.mark == mark { calls[id] = nil } }
         guard !Task.isCancelled else { return }
-        // Signed out: the call is dropped, not answered; the table holds it and sends it again after
-        // this phone's next `hello` (`signedIn`).
+        // Signed out: every call in hand is dropped, not answered; the table holds them and sends them
+        // again after this phone's next `hello` (`signedIn`).
         guard !end.signedOut else {
+            cancelCalls()
             try? await socket.send(DeviceMessage.signedOut.frame)
             return onState(.signedOut)
         }

@@ -124,8 +124,16 @@ struct TableScreen: View {
     /// Loads the table's page again when it is not there: its web process ended while away, or its
     /// first load failed (the Mac was not ready). A page that is there has resumed its own socket.
     private func reloadIfGone() async {
-        let origin = "\(link.pageURL.scheme ?? "http")://\(link.host):\(link.port)"
         let here = try? await page.callJavaScript("return location.origin") as? String
-        if here != origin { page.load(URLRequest(url: address ?? link.pageURL)) }
+        if here != Self.origin(of: link.pageURL) { page.load(URLRequest(url: address ?? link.pageURL)) }
+    }
+
+    /// The page's origin as a browser writes it: host in lower case, the scheme's default port left out.
+    static func origin(of url: URL) -> String? {
+        guard let scheme = url.scheme?.lowercased(), let name = url.host()?.lowercased() else { return nil }
+        let host = name.contains(":") ? "[\(name)]" : name
+        let defaults = ["http": 80, "https": 443]
+        guard let port = url.port, port != defaults[scheme] else { return "\(scheme)://\(host)" }
+        return "\(scheme)://\(host):\(port)"
     }
 }

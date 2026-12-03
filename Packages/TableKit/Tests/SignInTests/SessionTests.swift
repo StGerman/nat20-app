@@ -152,6 +152,21 @@ private func grant(_ access: String, refresh: String? = nil, expires: Int = 3600
         #expect(store.get(.refresh) == nil)
     }
 
+    @Test func aRefusalAfterASignOutAndANewSignInLeavesTheNewOne() async throws {
+        let store = MemoryStore([.clientId: "oaiapp_1", .refresh: "R1"])
+        let signIn = session(store)
+        FakeTokenEndpoint.answer = { _ in
+            Thread.sleep(forTimeInterval: 0.2)
+            return (400, "{\"error\":\"invalid_grant\"}")
+        }
+        let refreshed = Task { try await signIn.refresh() }
+        try await Task.sleep(for: .milliseconds(50))
+        try await signIn.signOut()
+        try store.set(.refresh, "R9")
+        _ = try? await refreshed.value
+        #expect(store.get(.refresh) == "R9", "the new sign-in stays")
+    }
+
     @Test func aShortGrantIsNotRefreshedOnEveryCall() async throws {
         let store = MemoryStore([.clientId: "oaiapp_1", .refresh: "R1"])
         let signIn = session(store)

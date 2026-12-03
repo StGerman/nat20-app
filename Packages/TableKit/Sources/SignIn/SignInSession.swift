@@ -88,8 +88,9 @@ public actor SignInSession {
             keep(grant)
             return grant.access
         } catch TokenError.refused(let status, let error) {
-            // Signed out whatever the Keychain says: the caller must learn the grant was refused.
-            try? signOut()
+            // Signed out whatever the Keychain says: the caller must learn the grant was refused. A refusal
+            // that comes back after a sign-out and a new sign-in leaves the new one alone.
+            if signedOutCount == before { try? signOut() }
             throw TokenError.refused(status: status, error: error)
         }
     }
