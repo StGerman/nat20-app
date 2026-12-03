@@ -60,9 +60,10 @@ public actor SignInSession {
         let grant = try await tokens.exchange(code: code, clientId: clientId, verifier: pending.verifier)
         // The player signed out while the code was being exchanged: what it brought is not kept.
         guard signedOutCount == before else { throw SignInError.notSignedIn }
-        forgotten = false
         try store.set(.clientId, clientId)
         try store.set(.refresh, grant.refresh)
+        // Only a stored grant brings the sign-in back: a failed write leaves the old one forgotten.
+        forgotten = false
         keep(grant)
     }
 

@@ -55,6 +55,8 @@ public struct CallRunner: Sendable {
         // A call cancelled meanwhile says nothing about the sign-in: a new one may have come since.
         guard !Task.isCancelled else { return End(status: 0, code: nil, signedOut: false) }
         await tokens.refused(fresh)
+        // A newer sign-in that outlived the refusal answers the next try: no answer now, not signed out.
+        guard await !tokens.isSignedIn else { return End(status: 0, code: nil, signedOut: false) }
         return End(status: 401, code: second.code, signedOut: true)
     }
 

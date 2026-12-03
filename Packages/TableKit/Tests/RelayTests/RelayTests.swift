@@ -122,6 +122,12 @@ extension UsesFakeResponses {
             #expect(tokens.signOuts.all == 1)
         }
 
+        @Test func a401WhileANewerSignInStaysIsNoAnswer() async {
+            FakeResponses.answer = { _, _ in (401, "{}") }
+            let end = await runner(Tokens(signedIn: true)).run(body: Data("{}".utf8)) { _ in }
+            #expect(end == CallRunner.End(status: 0, code: nil, signedOut: false))
+        }
+
         @Test func aRefreshThatFailsEndsSignedOut() async {
             FakeResponses.answer = { _, _ in (401, "{}") }
             let end = await runner(Tokens(refreshWorks: false)).run(body: Data("{}".utf8)) { _ in }

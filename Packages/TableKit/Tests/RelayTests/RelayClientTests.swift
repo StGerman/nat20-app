@@ -176,9 +176,11 @@ extension UsesFakeResponses {
             await client.start()
             await until { !table.heard.isEmpty }
             table.give(#"{"type":"welcome"}"#)
-            let leaving = Task { await client.drain() }
-            leaving.cancel()
-            await leaving.value
+            // Cancelled from inside, so the drain surely starts cancelled.
+            await Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                await client.drain()
+            }.value
             table.give(#"{"type":"call","id":"c1","body":{}}"#)
             await until { table.heard.contains { $0.contains("\"done\"") } }
             #expect(table.heard.contains { $0.contains("\"done\"") }, "the call is answered")
