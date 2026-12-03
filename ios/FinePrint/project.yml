@@ -1,0 +1,57 @@
+# Fine Print on the iPhone (AGT-148, CON-35; docs/system-design.md §5): the sign-in, the link to a
+# table, and the table's page in a WebView. Logic lives in ../../Packages/TableKit. No Xcode project is
+# committed: `xcodegen generate` writes it from this file.
+name: FinePrint
+options:
+  bundleIdPrefix: dev.nat20
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+# Signing for a real phone: Signing.xcconfig, and your own team in Local.xcconfig (not committed).
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  TableKit:
+    path: ../../Packages/TableKit
+targets:
+  FinePrint:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: TableKit
+        product: SignIn
+      - package: TableKit
+        product: TableLink
+      - package: TableKit
+        product: Relay
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Fine Print
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # The table's page and wires over plain HTTP and WS on the home network, and the sign-in's
+        # callback to 127.0.0.1:1455 inside this app.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: Fine Print connects to the game running on your Mac.
+        # fineprint://table?… links, as the table prints and copies them.
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.nat20.fineprint.table
+            CFBundleURLSchemes:
+              - fineprint
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.nat20.fineprint
+        TARGETED_DEVICE_FAMILY: "1"
