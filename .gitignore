@@ -65,3 +65,6 @@ fastlane/test_output
 /target/
 node_modules/
 /dist/
+
+# sourcekit-lsp build server for the Xcode project: machine paths, made by xcode-build-server
+buildServer.json
