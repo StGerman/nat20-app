@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import Relay
@@ -54,10 +55,19 @@ final class FakeResponses: URLProtocol, @unchecked Sendable {
     override func stopLoading() {}
 }
 
+/// How many times a call forgot the sign-in.
+final class SignOuts: Sendable {
+    private let count = Mutex(0)
+    func add() { count.withLock { $0 += 1 } }
+    var all: Int { count.withLock { $0 } }
+}
+
 struct Tokens: TokenSource {
     var refreshWorks = true
     var signedIn = false
+    var signOuts = SignOuts()
     var isSignedIn: Bool { signedIn }
+    func signOut() async throws { signOuts.add() }
     func accessToken() async throws -> String { "old" }
     func refresh() async throws -> String {
         guard refreshWorks else { throw URLError(.userAuthenticationRequired) }
@@ -102,6 +112,14 @@ extension UsesFakeResponses {
             let end = await runner().run(body: Data("{}".utf8)) { _ in }
             #expect(end.status == 200)
             #expect(FakeResponses.heard == ["Bearer old", "Bearer new"])
+        }
+
+        @Test func a401AfterAGoodRefreshForgetsTheSignIn() async {
+            FakeResponses.answer = { _, _ in (401, "{}") }
+            let tokens = Tokens()
+            let end = await runner(tokens).run(body: Data("{}".utf8)) { _ in }
+            #expect(end == CallRunner.End(status: 401, code: nil, signedOut: true))
+            #expect(tokens.signOuts.all == 1)
         }
 
         @Test func aRefreshThatFailsEndsSignedOut() async {
