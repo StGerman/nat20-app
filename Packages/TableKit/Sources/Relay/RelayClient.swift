@@ -72,6 +72,8 @@ public actor RelayClient {
     /// Waits for the calls in hand to finish and send their `done`, taking no new one meanwhile (the app
     /// is leaving the screen). Returns early when the waiting task is cancelled (the app came back).
     public func drain() async {
+        // A drain cancelled before it began (the app came back first) leaves the client taking calls.
+        guard !Task.isCancelled else { return }
         draining = true
         while !Task.isCancelled, let running = calls.values.first { await running.task.value }
     }

@@ -53,7 +53,10 @@ public actor SignInSession {
         guard query["state"] == pending.state else { throw SignInError.callback("an older sign-in") }
         guard let code = query["code"] else { throw SignInError.callback(query["error"] ?? "no code") }
         guard let clientId = query["client_id"] ?? store.get(.clientId) else { throw SignInError.callback("no client id") }
+        let before = signedOutCount
         let grant = try await tokens.exchange(code: code, clientId: clientId, verifier: pending.verifier)
+        // The player signed out while the code was being exchanged: what it brought is not kept.
+        guard signedOutCount == before else { throw SignInError.notSignedIn }
         try store.set(.clientId, clientId)
         try store.set(.refresh, grant.refresh)
         keep(grant)
