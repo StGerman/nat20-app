@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Swift lint and format check (docs/system-design.md §5.5): SwiftLint --strict plays clippy's part,
+# Swift lint and format check (docs/quality-gates.md): SwiftLint --strict plays clippy's part,
 # swift-format lint --strict plays `cargo fmt --check`. Run from the repository root:
 #   ci/lint.sh            check
 #   ci/lint.sh --fix      apply swift-format and SwiftLint's autocorrect, then check
@@ -9,6 +9,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SWIFTLINT="${SWIFTLINT:-swiftlint}"
+# CI sets SWIFTLINT_REPORTER=github-actions-logging so findings land as annotations on the PR.
+REPORTER=(); [[ -n "${SWIFTLINT_REPORTER:-}" ]] && REPORTER=(--reporter "$SWIFTLINT_REPORTER")
 # Every Swift file of the client, the spike apart (it goes when the app's sign-in lands).
 swift_files() { find Packages ios -name '*.swift' -not -path 'ios/SignInSpike/*' -not -path '*/.build/*' -not -path '*/build/*' 2>/dev/null | sort || true; }
 FILES="$(swift_files)"
@@ -18,7 +20,7 @@ if [[ "${1:-}" == "--fix" && -n "$FILES" ]]; then
   "$SWIFTLINT" --fix --quiet
 fi
 
-"$SWIFTLINT" lint --strict --quiet
+"$SWIFTLINT" lint --strict --quiet ${REPORTER[@]+"${REPORTER[@]}"}
 if [[ -n "$FILES" ]]; then
   echo "$FILES" | tr '\n' '\0' | xargs -0 xcrun swift-format lint --strict
 fi

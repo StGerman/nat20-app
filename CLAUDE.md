@@ -7,4 +7,4 @@ Read `docs/brief.md` first. It holds the goal, the fixed inputs from [StGerman/n
 - nat20-table's `CLAUDE.md` Rules 1, 3, 4, 7, 8 and 9 hold here as written, with the prefix `app:` for PR titles and `app/<short-description>` for branches.
 - Stas merges. Every PR gets a Claude code review comment, 🟢 or 🟠.
 - Docs and code comments in English; the table plays in Russian or English.
-- Before every push of Swift: `ci/lint.sh` (SwiftLint `--strict` and swift-format, `docs/system-design.md` §5.5; `brew install swiftlint`). Never push red.
+- Before every push of Swift: `ci/lint.sh` and `ci/test.sh`; the gates, limits and test rules are `docs/quality-gates.md` (`brew install swiftlint`). Never push red.
