@@ -67,7 +67,7 @@ struct Tokens: TokenSource {
     var signedIn = false
     var signOuts = SignOuts()
     var isSignedIn: Bool { signedIn }
-    func signOut() async throws { signOuts.add() }
+    func refused(_ token: String) async { signOuts.add() }
     func accessToken() async throws -> String { "old" }
     func refresh() async throws -> String {
         guard refreshWorks else { throw URLError(.userAuthenticationRequired) }

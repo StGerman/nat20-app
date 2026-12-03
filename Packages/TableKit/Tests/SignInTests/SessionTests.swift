@@ -153,6 +153,17 @@ private func grant(_ access: String, refresh: String? = nil, expires: Int = 3600
         #expect(store.get(.refresh) == nil)
     }
 
+    @Test func aRefusedTokenSignsOutOnlyTheSignInThatGaveIt() async throws {
+        let store = MemoryStore([.clientId: "oaiapp_1", .refresh: "R1"])
+        let signIn = session(store)
+        FakeTokenEndpoint.answer = { _ in grant("A2", refresh: "R2") }
+        #expect(try await signIn.refresh() == "A2")
+        await signIn.refused("A1")
+        #expect(await signIn.isSignedIn, "an older token's refusal leaves the sign-in")
+        await signIn.refused("A2")
+        #expect(await !signIn.isSignedIn)
+    }
+
     @Test func aSignOutDuringARefreshKeepsNothingItBrings() async throws {
         let store = MemoryStore([.clientId: "oaiapp_1", .refresh: "R1"])
         let signIn = session(store)

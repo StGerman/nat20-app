@@ -27,6 +27,9 @@ public actor SignInSession {
     private var refreshing: Task<String, Error>?
     /// Bumped by `signOut`: a refresh that started before it keeps nothing it brings back.
     private var signedOutCount = 0
+    /// Set by `signOut` before the Keychain is touched: a refused sign-in is gone even when its refresh
+    /// token could not be deleted.
+    private var forgotten = false
 
     public init(store: SecretStore, tokens: TokenClient = TokenClient(), now: @escaping @Sendable () -> Date = { Date() }) {
         self.store = store
@@ -34,7 +37,7 @@ public actor SignInSession {
         self.now = now
     }
 
-    public var isSignedIn: Bool { store.get(.refresh) != nil }
+    public var isSignedIn: Bool { !forgotten && store.get(.refresh) != nil }
 
     /// Starts a sign-in: the URL to open, and what the callback must match.
     public func begin() throws -> PendingSignIn {
@@ -57,6 +60,7 @@ public actor SignInSession {
         let grant = try await tokens.exchange(code: code, clientId: clientId, verifier: pending.verifier)
         // The player signed out while the code was being exchanged: what it brought is not kept.
         guard signedOutCount == before else { throw SignInError.notSignedIn }
+        forgotten = false
         try store.set(.clientId, clientId)
         try store.set(.refresh, grant.refresh)
         keep(grant)
@@ -81,7 +85,7 @@ public actor SignInSession {
 
     /// One refresh. A refused one signs out; an unanswered one keeps the sign-in for the next try.
     private func refreshOnce() async throws -> String {
-        guard let token = store.get(.refresh), let clientId = store.get(.clientId) else { throw SignInError.notSignedIn }
+        guard !forgotten, let token = store.get(.refresh), let clientId = store.get(.clientId) else { throw SignInError.notSignedIn }
         let before = signedOutCount
         do {
             let grant = try await tokens.refresh(token, clientId: clientId)
@@ -98,9 +102,17 @@ public actor SignInSession {
         }
     }
 
+    /// The model refused `token` right after a refresh: the sign-in is gone, unless a newer one has
+    /// replaced the one that gave it.
+    public func refused(_ token: String) {
+        guard access?.token == token else { return }
+        try? signOut()
+    }
+
     /// Forgets the sign-in on this device; the host id stays, so the next sign-in is the same host.
     public func signOut() throws {
         signedOutCount += 1
+        forgotten = true
         access = nil
         try store.set(.refresh, nil)
     }
