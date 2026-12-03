@@ -67,7 +67,7 @@ struct Tokens: TokenSource {
     var signedIn = false
     var signOuts = SignOuts()
     var isSignedIn: Bool { signedIn }
-    func signOut() async throws { signOuts.add() }
+    func refused(_ token: String) async { signOuts.add() }
     func accessToken() async throws -> String { "old" }
     func refresh() async throws -> String {
         guard refreshWorks else { throw URLError(.userAuthenticationRequired) }
@@ -120,6 +120,12 @@ extension UsesFakeResponses {
             let end = await runner(tokens).run(body: Data("{}".utf8)) { _ in }
             #expect(end == CallRunner.End(status: 401, code: nil, signedOut: true))
             #expect(tokens.signOuts.all == 1)
+        }
+
+        @Test func a401WhileANewerSignInStaysIsNoAnswer() async {
+            FakeResponses.answer = { _, _ in (401, "{}") }
+            let end = await runner(Tokens(signedIn: true)).run(body: Data("{}".utf8)) { _ in }
+            #expect(end == CallRunner.End(status: 0, code: nil, signedOut: false))
         }
 
         @Test func aRefreshThatFailsEndsSignedOut() async {

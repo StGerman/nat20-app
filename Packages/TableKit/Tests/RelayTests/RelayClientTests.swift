@@ -169,6 +169,24 @@ extension UsesFakeResponses {
             await client.stop()
         }
 
+        @Test func aDrainCancelledBeforeItBeganLeavesTheClientTakingCalls() async {
+            FakeResponses.answer = { _, _ in (200, "data: x\n\n") }
+            let table = ScriptedTable()
+            let client = makeClient(States()) { table }
+            await client.start()
+            await until { !table.heard.isEmpty }
+            table.give(#"{"type":"welcome"}"#)
+            // Cancelled from inside, so the drain surely starts cancelled.
+            await Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                await client.drain()
+            }.value
+            table.give(#"{"type":"call","id":"c1","body":{}}"#)
+            await until { table.heard.contains { $0.contains("\"done\"") } }
+            #expect(table.heard.contains { $0.contains("\"done\"") }, "the call is answered")
+            await client.stop()
+        }
+
         @Test func backOnTheScreenAfterLeavingACallTheClientSaysHelloAnew() async {
             let tables = Mutex<[ScriptedTable]>([])
             let client = makeClient(States()) {

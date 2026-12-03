@@ -13,6 +13,8 @@ extension SignInSession: @retroactive TokenSource {}
 final class Carrier {
     private(set) var state: RelayClient.State = .connecting
     private let client: RelayClient?
+    /// Ends the state stream when the carrier goes, so its listening task ends too.
+    private let report: AsyncStream<RelayClient.State>.Continuation?
     private var background: UIBackgroundTaskIdentifier = .invalid
     /// Finishing the calls in hand before the socket goes, while the app leaves the screen.
     private var leaving: Task<Void, Never>?
@@ -20,9 +22,11 @@ final class Carrier {
     init(link: TableLink, account: Account) {
         guard let url = link.relayURL else {
             client = nil
+            report = nil
             return
         }
         let (states, report) = AsyncStream<RelayClient.State>.makeStream()
+        self.report = report
         client = RelayClient(url: url, runner: CallRunner(tokens: account.session), onState: { report.yield($0) })
         Task { [weak self] in
             for await state in states {
@@ -32,6 +36,8 @@ final class Carrier {
             }
         }
     }
+
+    deinit { report?.finish() }
 
     /// Whether this table asks the phone to carry its calls at all (a table on the Claude loop does not).
     var carries: Bool { client != nil }

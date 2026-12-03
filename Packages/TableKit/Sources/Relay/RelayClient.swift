@@ -72,6 +72,8 @@ public actor RelayClient {
     /// Waits for the calls in hand to finish and send their `done`, taking no new one meanwhile (the app
     /// is leaving the screen). Returns early when the waiting task is cancelled (the app came back).
     public func drain() async {
+        // A drain cancelled before it began (the app came back first) leaves the client taking calls.
+        guard !Task.isCancelled else { return }
         draining = true
         while !Task.isCancelled, let running = calls.values.first { await running.task.value }
     }
@@ -104,6 +106,13 @@ public actor RelayClient {
         onState(state)
     }
 
+    /// One call the table handed over, and the mark that tells this run of it from a later one.
+    private struct Call {
+        let id: String
+        let mark: UUID
+        let body: Data
+    }
+
     /// One socket's life: `hello`, `welcome`, then calls until it drops. True when it was welcomed.
     /// A frame that arrives after `stop` or a new `start` replaced this loop changes nothing.
     private func session(on socket: RelaySocket, _ current: Int) async -> Bool {
@@ -118,7 +127,7 @@ public actor RelayClient {
                 let message = try await TableMessage(socket.receive())
                 guard current == generation else { return welcomed }
                 guard let message else { continue }
-                take(message, on: socket)
+                take(message, on: socket, current)
             }
         } catch {
             return welcomed
@@ -126,7 +135,7 @@ public actor RelayClient {
         return welcomed
     }
 
-    private func take(_ message: TableMessage, on socket: RelaySocket) {
+    private func take(_ message: TableMessage, on socket: RelaySocket, _ current: Int) {
         switch message {
         case .welcome:
             // A `welcome` again: the table took this phone's `hello` after a sign-in.
@@ -139,15 +148,16 @@ public actor RelayClient {
             }
             calls[id]?.task.cancel()
             let mark = UUID()
-            calls[id] = Running(mark: mark, task: Task { await self.serve(id, mark, body, on: socket) })
+            calls[id] = Running(mark: mark, task: Task { await self.serve(Call(id: id, mark: mark, body: body), on: socket, current) })
         case .cancel(let id):
             calls.removeValue(forKey: id)?.task.cancel()
         }
     }
 
     /// Runs one call and answers it, unless the table cancelled it meanwhile.
-    private func serve(_ id: String, _ mark: UUID, _ body: Data, on socket: RelaySocket) async {
-        let end = await runner.run(body: body) { payload in
+    private func serve(_ call: Call, on socket: RelaySocket, _ current: Int) async {
+        let (id, mark) = (call.id, call.mark)
+        let end = await runner.run(body: call.body) { payload in
             // A cancelled call sends nothing more: the table may be replaying it to this phone.
             guard !Task.isCancelled else { return }
             // A socket that cannot take an event is dead: closing it ends the session, which cancels its calls.
@@ -158,8 +168,11 @@ public actor RelayClient {
         // Signed out: every call in hand is dropped, not answered; the table holds them and sends them
         // again after this phone's next `hello` (`signedIn`).
         guard !end.signedOut else {
+            // A loop that `stop` or a new `start` replaced leaves the calls and the state to the new one.
+            guard current == generation else { return }
             cancelCalls()
             try? await socket.send(DeviceMessage.signedOut.frame)
+            guard current == generation else { return }
             return onState(.signedOut)
         }
         try? await socket.send(DeviceMessage.done(id: id, status: end.status, code: end.code).frame)

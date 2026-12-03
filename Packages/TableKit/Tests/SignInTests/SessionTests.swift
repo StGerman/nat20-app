@@ -138,6 +138,32 @@ private func grant(_ access: String, refresh: String? = nil, expires: Int = 3600
         #expect(FakeTokenEndpoint.heard.count == 1, "one rotated refresh token is spent once")
     }
 
+    @Test func aSignOutDuringTheCodeExchangeKeepsNothingItBrings() async throws {
+        let store = MemoryStore()
+        let signIn = session(store)
+        let pending = try await signIn.begin()
+        FakeTokenEndpoint.answer = { _ in
+            Thread.sleep(forTimeInterval: 0.2)
+            return grant("A1", refresh: "R1")
+        }
+        let finished = Task { try await signIn.finish(pending, callback: ["state": pending.state, "code": "C", "client_id": "oaiapp_1"]) }
+        try await Task.sleep(for: .milliseconds(50))
+        try await signIn.signOut()
+        await #expect(throws: SignInError.notSignedIn) { try await finished.value }
+        #expect(store.get(.refresh) == nil)
+    }
+
+    @Test func aRefusedTokenSignsOutOnlyTheSignInThatGaveIt() async throws {
+        let store = MemoryStore([.clientId: "oaiapp_1", .refresh: "R1"])
+        let signIn = session(store)
+        FakeTokenEndpoint.answer = { _ in grant("A2", refresh: "R2") }
+        #expect(try await signIn.refresh() == "A2")
+        await signIn.refused("A1")
+        #expect(await signIn.isSignedIn, "an older token's refusal leaves the sign-in")
+        await signIn.refused("A2")
+        #expect(await !signIn.isSignedIn)
+    }
+
     @Test func aSignOutDuringARefreshKeepsNothingItBrings() async throws {
         let store = MemoryStore([.clientId: "oaiapp_1", .refresh: "R1"])
         let signIn = session(store)

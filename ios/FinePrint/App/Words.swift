@@ -10,6 +10,10 @@ struct Words {
     let sitDown: String
     let notALink: String
     let lastTable: String
+    /// Asked before a link opened from another app sits the player at its table.
+    let linkFromOutside: String
+    let tableAt: String
+    let cancel: String
     let chatGPT: String
     let signIn: String
     let signedIn: String
@@ -34,6 +38,10 @@ struct Words {
         sitDown: "Сесть за стол",
         notALink: "Это не ссылка на стол. Скопируйте её ещё раз на Mac.",
         lastTable: "Прошлый стол",
+        linkFromOutside: "Ссылку на стол открыли из другого приложения. Игра за этим столом пойдёт через вашу подписку ChatGPT. "
+            + "Садитесь, только если ссылку скопировала игра на вашем Mac.",
+        tableAt: "Сесть за этот стол?",
+        cancel: "Отмена",
         chatGPT: "ChatGPT",
         signIn: "Войти через ChatGPT",
         signedIn: "Вход выполнен",
@@ -55,6 +63,10 @@ struct Words {
         sitDown: "Sit at the table",
         notALink: "That is not a link to a table. Copy it again on the Mac.",
         lastTable: "Last table",
+        linkFromOutside: "This table link was opened from another app. The game at this table runs on your ChatGPT subscription. "
+            + "Sit down only if the game on your Mac copied this link.",
+        tableAt: "Sit at this table?",
+        cancel: "Cancel",
         chatGPT: "ChatGPT",
         signIn: "Sign in with ChatGPT",
         signedIn: "Signed in",

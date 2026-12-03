@@ -8,8 +8,8 @@ public protocol TokenSource: Sendable {
     func refresh() async throws -> String
     /// Whether a sign-in is kept: a token that failed for want of a network leaves it.
     var isSignedIn: Bool { get async }
-    /// Forgets the sign-in: the model refused a fresh token, so the player signs in again.
-    func signOut() async throws
+    /// The model refused this fresh token: forget the sign-in, if it is still the one that gave it.
+    func refused(_ token: String) async
 }
 
 /// One call the table handed over (CON-35): POSTs the body as it is with the device's token, and
@@ -52,7 +52,11 @@ public struct CallRunner: Sendable {
         guard let fresh = try? await tokens.refresh() else { return await noToken() }
         let second = await post(body, token: fresh, send: send)
         guard second.status == 401 else { return second }
-        try? await tokens.signOut()
+        // A call cancelled meanwhile says nothing about the sign-in: a new one may have come since.
+        guard !Task.isCancelled else { return End(status: 0, code: nil, signedOut: false) }
+        await tokens.refused(fresh)
+        // A newer sign-in that outlived the refusal answers the next try: no answer now, not signed out.
+        guard await !tokens.isSignedIn else { return End(status: 0, code: nil, signedOut: false) }
         return End(status: 401, code: second.code, signedOut: true)
     }
 
