@@ -25,6 +25,9 @@ public actor RelayClient {
     private var calls: [String: Running] = [:]
     /// The app is leaving the screen: finish what is in hand, take nothing new.
     private var draining = false
+    /// A call came while leaving the screen and was left unanswered: the table sends it again only
+    /// after a fresh `hello`, so coming back opens a new socket.
+    private var leftACall = false
     /// Refused or replaced: this client never connects again; a new link makes a new client.
     private var ended = false
     /// Bumped by every `start` and `stop`: a loop that is no longer current touches nothing.
@@ -43,6 +46,8 @@ public actor RelayClient {
     /// Starts connecting, and keeps coming back after drops until `stop`.
     public func start() {
         draining = false
+        if leftACall { socket?.close() }
+        leftACall = false
         guard loop == nil, !ended else { return }
         generation += 1
         let current = generation
@@ -124,7 +129,10 @@ public actor RelayClient {
             onState(.ready)
         case .call(let id, let body):
             // Leaving the screen: the table holds a call no one answers and resends it after `hello`.
-            guard !draining else { return }
+            guard !draining else {
+                leftACall = true
+                return
+            }
             calls[id]?.task.cancel()
             let mark = UUID()
             calls[id] = Running(mark: mark, task: Task { await self.serve(id, mark, body, on: socket) })

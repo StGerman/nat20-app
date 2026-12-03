@@ -168,5 +168,25 @@ extension UsesFakeResponses {
             #expect(table.heard == [DeviceMessage.hello.frame], "the call is left for the table to resend")
             await client.stop()
         }
+
+        @Test func backOnTheScreenAfterLeavingACallTheClientSaysHelloAnew() async {
+            let tables = Mutex<[ScriptedTable]>([])
+            let client = makeClient(States()) {
+                let table = ScriptedTable()
+                tables.withLock { $0.append(table) }
+                return table
+            }
+            await client.start()
+            await until { tables.withLock { $0.first?.heard.isEmpty == false } }
+            let first = tables.withLock { $0[0] }
+            first.give(#"{"type":"welcome"}"#)
+            await client.drain()
+            first.give(#"{"type":"call","id":"c1","body":{}}"#)
+            try? await Task.sleep(for: .milliseconds(50))
+            await client.start()
+            await until { tables.withLock { $0.count } == 2 && tables.withLock { $0[1].heard.isEmpty == false } }
+            #expect(tables.withLock { $0[1].heard.first } == DeviceMessage.hello.frame, "a fresh hello brings the left call")
+            await client.stop()
+        }
     }
 }
