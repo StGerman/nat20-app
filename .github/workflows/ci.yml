@@ -55,11 +55,38 @@ jobs:
       - name: swift test
         run: ci/test.sh
 
+  ios-app:
+    # The Fine Print app (ios/FinePrint) builds for a real iPhone, unsigned, warnings as errors: the
+    # packages' tests above never compile the app's own code.
+    name: ios-app
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios/FinePrint
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Xcode project, from project.yml
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+      - name: Build for a real iPhone, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild -project FinePrint.xcodeproj -scheme FinePrint -configuration Debug \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build 2>&1 | tee build-device.log \
+            | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)' || true
+          grep -q 'BUILD SUCCEEDED' build-device.log
+
   ci-ok:
     # The one required check: green only when every gating job above passed.
     name: ci-ok
     if: always()
-    needs: [swift-lint, swift-test]
+    needs: [swift-lint, swift-test, ios-app]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:

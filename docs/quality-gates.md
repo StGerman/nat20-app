@@ -13,6 +13,7 @@ gate, with no path filter, so `ci-ok` always reports. Run the same checks locall
 | Format | `swift-lint` | any `swift-format lint --strict` finding; `ci/lint.sh --fix` formats | `cargo fmt --check` |
 | Tests | `swift-test` | a failing test, or any compiler warning (`-warnings-as-errors`), in every package under `Packages/` | `cargo test --locked` |
 | Pinned dependencies | `swift-test` | a `Package.resolved` that doesn't match `Package.swift` (`--force-resolved-versions`) | `--locked` |
+| App build | `ios-app` | the Fine Print app (`ios/FinePrint`) not building for a real iPhone, unsigned, or any compiler warning | `cargo build` |
 
 ## Limits (`.swiftlint.yml`)
 
