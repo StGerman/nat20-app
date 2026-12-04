@@ -150,7 +150,7 @@ ios/FinePrint/App/    wiring: TableScreen picks the native table; Carrier, sign-
 
 ## 7. The screens
 
-All sizes are points on a 390 × 844 phone. Colours are Fine Print tokens; glass is the system's Liquid Glass tinted by nothing except where noted.
+All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a phone with a Dynamic Island or a notch the opener's picture runs to the top edge, under the status bar and the island, and the top, the dock and the bar keep to the safe area (59 from the top and 34 from the bottom on an iPhone 14 Pro Max, 430 × 932); one board of the prototype sets Story into that phone. Colours are Fine Print tokens; glass is the system's Liquid Glass tinted by nothing except where noted.
 
 ### 7.1 The frame: bar, top, dock
 
