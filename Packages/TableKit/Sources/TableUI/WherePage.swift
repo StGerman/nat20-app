@@ -12,7 +12,7 @@ struct WherePage: View {
 
     var body: some View {
         switch screen.lens {
-        case .yard(let yard): YardView(yard: yard, words: Words(screen.chrome.language), art: art)
+        case .yard(let yard): YardView(yard: yard, words: Words(screen.chrome.language), language: screen.chrome.language, art: art)
         case .road(let lines): RoadView(lines: lines, map: TableWords(screen.chrome.language).map, openMap: openMap)
         case nil: PlaceholderPage(mark: .landPlot, word: screen.chrome.tabs.where)
         }
@@ -23,6 +23,7 @@ struct WherePage: View {
 struct YardView: View {
     let yard: Yard
     let words: Words
+    let language: String
     let art: ArtCache?
     @State private var zoom: CGFloat = 1
     @GestureState private var pinch: CGFloat = 1
@@ -34,9 +35,11 @@ struct YardView: View {
             let (width, height) = (bounds.width, bounds.height)
             ScrollView([.horizontal, .vertical]) {
                 // The yard at its own size, centred on the page when it is smaller than the page.
-                YardDrawing(yard: yard, scale: scale, shift: CGPoint(x: -bounds.minX, y: -bounds.minY), words: words, art: art)
-                    .frame(width: width * scale, height: height * scale, alignment: .topLeading)
-                    .frame(width: max(width * scale, space.size.width), height: max(height * scale, space.size.height))
+                YardDrawing(
+                    yard: yard, scale: scale, shift: CGPoint(x: -bounds.minX, y: -bounds.minY), words: words, language: language, art: art
+                )
+                .frame(width: width * scale, height: height * scale, alignment: .topLeading)
+                .frame(width: max(width * scale, space.size.width), height: max(height * scale, space.size.height))
             }
             .scrollIndicators(.hidden)
             // Opens on the player, wherever the yard puts them.
@@ -73,13 +76,16 @@ struct YardDrawing: View {
     /// Feet added to every place, so a plan that reaches past the yard's top left is drawn whole.
     let shift: CGPoint
     let words: Words
+    let language: String
     let art: ArtCache?
 
     /// Points per foot at which a 40 point face is the 3.8 feet the screen kept clear for it.
     static let footForFace: CGFloat = 40 / 3.8
     /// A face as wide as the mark the screen placed names around, and names as tall as it sized them.
     private var face: CGFloat { 3.8 * scale }
-    private var nameSize: CGFloat { 1.3 * scale * 0.85 }
+    /// Names follow the phone's text size too, on top of the zoom (spec E1).
+    @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
+    private var nameSize: CGFloat { 1.3 * scale * 0.85 * textScale }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -101,14 +107,20 @@ struct YardDrawing: View {
         }
     }
 
-    /// "You can get here this turn": the reach as a ring; moving is still chosen in the dock (P2).
-    private var walkRing: some View {
+    /// "You can get here this turn": the reach as a ring with its line under it, as the page draws it;
+    /// moving is still chosen in the dock (P2).
+    @ViewBuilder private var walkRing: some View {
         let size = yard.walk * 2 * scale
-        return Circle().strokeBorder(Theme.accent.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+        Circle().strokeBorder(Theme.accent.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
             .background(Circle().fill(Theme.accent.opacity(0.06)))
             .frame(width: size, height: size)
             .position(at(yard.me.x, yard.me.y))
-            .accessibilityLabel(words.text("ui.page.walk"))
+            .accessibilityHidden(true)
+        Text(words.text("ui.page.walk")).font(.system(size: nameSize, weight: .semibold)).foregroundStyle(Theme.accent)
+            .fixedSize()
+            .padding(.horizontal, 3)
+            .background(Theme.ground.opacity(0.78), in: Capsule())
+            .position(at(yard.me.x, yard.me.y + yard.walk + 1.2))
     }
 
     private func token(_ token: YardToken) -> some View {
@@ -119,6 +131,7 @@ struct YardDrawing: View {
                 .opacity(gone ? 0.45 : 1)
                 .position(at(token.x, token.y))
                 .accessibilityLabel(token.cls == "me" ? "\(token.title), \(words.text("ui.page.you"))" : token.title)
+                .accessibilityValue(token.cls == "me" ? "" : TableWords(language).whereFrom(yard.me, to: token, reach: yard.walk))
             label(
                 at: (token.label.x, token.label.y, token.label.anchor), text: token.label.text ?? token.name,
                 color: token.cls == "me" ? Theme.accent : Theme.ink, font: .system(size: nameSize, weight: .semibold))
@@ -177,7 +190,10 @@ struct PlanImage: View {
         .task(id: path) {
             image = nil
             guard let art else { return }
-            image = try? await art.image(path, pixels: 2_400)
+            let loaded = try? await art.image(path, pixels: 2_400)
+            // A place or theme that changed meanwhile cancelled this load: its plan must not land.
+            guard !Task.isCancelled else { return }
+            image = loaded
         }
     }
 }

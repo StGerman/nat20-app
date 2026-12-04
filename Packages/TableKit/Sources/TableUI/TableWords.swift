@@ -1,3 +1,6 @@
+import Foundation
+import Screen
+
 /// The table's own frame words that the table does not send (picture-book design §9, spec §7), in the
 /// table's language. Each goes to Vera before Stas.
 public struct TableWords: Sendable {
@@ -26,4 +29,24 @@ public struct TableWords: Sendable {
         map: "Map", settings: "Settings", leave: "Leave the table", send: "Send", developer: "Dev", rollNo: "Roll no. {0}")
     static let russian = TableWords(
         map: "Карта", settings: "Настройки", leave: "Встать из-за стола", send: "Отправить", developer: "Dev", rollNo: "Бросок № {0}")
+}
+
+/// Where someone stands, for VoiceOver on Who's where: in reach or not, how far and which way from the hero.
+extension TableWords {
+    func whereFrom(_ hero: YardToken, to other: YardToken, reach: Double) -> String {
+        let (dx, dy) = (other.x - hero.x, hero.y - other.y)
+        let feet = Int((dx * dx + dy * dy).squareRoot().rounded())
+        let russian = rollNo.hasPrefix("Бросок")
+        let ways =
+            russian
+            ? ["восток", "северо-восток", "север", "северо-запад", "запад", "юго-запад", "юг", "юго-восток"]
+            : ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"]
+        let turn = (atan2(dy, dx) / (.pi / 4)).rounded()
+        let way = ways[(Int(turn) + 8) % 8]
+        let distance = russian ? "\(feet) фт, \(way)" : "\(feet) ft \(way)"
+        guard reach > 0 else { return distance }
+        let within = Double(feet) <= reach
+        let reachWord = russian ? (within ? "в пределах хода" : "дальше хода") : (within ? "within reach" : "out of reach")
+        return "\(distance), \(reachWord)"
+    }
 }
