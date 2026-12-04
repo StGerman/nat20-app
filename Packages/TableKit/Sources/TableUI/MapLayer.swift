@@ -64,7 +64,9 @@ struct SheetDrawing: View {
                 PieceImage(path: map.art(piece, dark: dark), fresh: showing.contains(piece.id), art: art)
                     .frame(width: piece.width * scale, height: piece.height * scale)
                     .offset(x: piece.x * scale, y: piece.y * scale)
+                    .accessibilityElement()
                     .accessibilityLabel(piece.label ?? "")
+                    .accessibilityAddTraits(.isImage)
                     .accessibilityHidden(piece.label == nil)
             }
             if let mark = sheet.mark, mark.count == 2 {
@@ -77,11 +79,12 @@ struct SheetDrawing: View {
     }
 }
 
-/// A picture from the table's art, empty until it comes.
+/// A picture from the table's art, empty until it comes; `loaded` runs once it is there.
 struct ArtImage: View {
     let path: String
     let pixels: Int
     let art: ArtCache?
+    var loaded: () -> Void = {}
     @State private var image: CGImage?
 
     var body: some View {
@@ -92,11 +95,12 @@ struct ArtImage: View {
             image = nil
             guard let art else { return }
             image = try? await art.image(path, pixels: pixels)
+            if image != nil { loaded() }
         }
     }
 }
 
-/// A baked piece; a fresh one fades in once.
+/// A baked piece; a fresh one fades in once its picture is there (Reduce Motion: it appears).
 struct PieceImage: View {
     let path: String
     let fresh: Bool
@@ -105,11 +109,10 @@ struct PieceImage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ArtImage(path: path, pixels: 1_024, art: art)
-            .opacity(fresh && !shown ? 0 : 1)
-            .onAppear {
-                guard fresh else { return }
-                if reduceMotion { shown = true } else { withAnimation(.easeIn(duration: 0.6)) { shown = true } }
-            }
+        ArtImage(path: path, pixels: 1_024, art: art) {
+            guard fresh else { return }
+            if reduceMotion { shown = true } else { withAnimation(.easeIn(duration: 0.6)) { shown = true } }
+        }
+        .opacity(fresh && !shown ? 0 : 1)
     }
 }

@@ -17,11 +17,11 @@ struct MapPage: View {
             VStack(spacing: 0) {
                 tabs(map)
                 MapLayer(map: map, sheet: sheet, showing: state.showing, here: words.here, art: art)
-                    .id(sheet.id)
+                    // A new sheet or a new «Показать» opens the layer again, at its focus.
+                    .id(sheet.id + state.showing.joined())
                     .overlay(alignment: .bottom) { legend }
             }
             .background(Theme.ground)
-            .onDisappear { state.showing = [] }
         } else {
             PlaceholderPage(mark: .map, word: TableWords(screen.chrome.language).map)
         }

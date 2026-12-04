@@ -92,3 +92,10 @@ extension PageView {
         return next
     }
 }
+
+/// A held frame that a newer one replaces before its narration: the table sends the map only when it
+/// changed, so the newer frame takes the older one's map, its fresh ink with it.
+func carryingMap(from held: TableEvent, to event: TableEvent) -> TableEvent? {
+    guard let map = held.body["map"], event.body["map"] == nil else { return nil }
+    return try? TableEvent(json: event.body.setting("map", map))
+}

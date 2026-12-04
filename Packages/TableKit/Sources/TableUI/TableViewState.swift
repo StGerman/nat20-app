@@ -30,6 +30,7 @@ public final class TableViewState {
     public var page: Page = .story {
         didSet {
             if page == .story { storyDot = false }
+            if oldValue == .map, page != .map { (showing, mapSheet) = ([], nil) }
             guard page == .map, oldValue != .map else { return }
             // The legend is open the first time the map opens in a game, folded after (spec P3).
             legendOpen = !mapSeen
@@ -62,6 +63,8 @@ public final class TableViewState {
 
     /// The story's lines of new ink: a new one dots Map while the player is elsewhere.
     func noted(_ count: Int) {
+        // A rebuilt screen (another run) starts its count again.
+        if count < notesSeen { (notesSeen, showing, mapSheet) = (count, [], nil) }
         guard count > notesSeen else { return }
         notesSeen = count
         if page != .map { mapNew = true }

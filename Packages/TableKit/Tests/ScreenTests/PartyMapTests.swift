@@ -39,3 +39,12 @@ import Testing
         #expect(views.first { !$0.mapNotes.isEmpty }?.story.count == last.story.count)
     }
 }
+
+/// A frame with new ink, replaced by a frame without a map before its narration, keeps the ink.
+@Test func aReplacedFrameKeepsItsMap() throws {
+    let map = try JSONValue(parsing: Data(#"{"open":"area","pieces_art":"p","fresh":["area.line.x"],"sheets":[]}"#.utf8))
+    let first = try TableEvent(json: JSONValue(parsing: Data(#"{"kind":"situation","text":""}"#.utf8)).setting("map", map))
+    let second = try TableEvent(json: JSONValue(parsing: Data(#"{"kind":"situation","text":""}"#.utf8)))
+    #expect(carryingMap(from: first, to: second)?.body["map"] == map)
+    #expect(carryingMap(from: second, to: first) == nil)
+}
