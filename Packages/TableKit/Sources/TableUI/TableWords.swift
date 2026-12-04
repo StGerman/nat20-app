@@ -40,6 +40,8 @@ public struct TableWords: Sendable {
             "here": "Here with you now.", "unconscious": "Lying unconscious.", "elsewhere": "Not here now.",
             "companion": "Travels with you.",
             "heard": "You have only heard this name.", "dead": "No longer alive.",
+            "health.unhurt": "No serious wounds to be seen.", "health.bloodied": "Badly hurt, but still on their feet.",
+            "health.down": "Lying unconscious.",
         ])
     static let russian = TableWords(
         ["Карта", "Настройки", "Встать из-за стола", "Отправить", "Dev", "Бросок № {0}"],
@@ -48,5 +50,7 @@ public struct TableWords: Sendable {
             "here": "Сейчас рядом с вами.", "unconscious": "Лежит без сознания.", "elsewhere": "Сейчас не рядом.",
             "companion": "Идёт с вами.",
             "heard": "Вы только слышали это имя.", "dead": "Нет в живых.",
+            "health.unhurt": "Серьёзных ран не видно.", "health.bloodied": "Тяжёлые раны, но ещё на ногах.",
+            "health.down": "Лежит без сознания.",
         ])
 }

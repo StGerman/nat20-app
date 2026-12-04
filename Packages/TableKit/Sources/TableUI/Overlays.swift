@@ -20,6 +20,9 @@ struct OverlaySheet: View {
                 case .person(let id):
                     if let person = screen.view.people.map(Person.init).first(where: { $0.id == id }) {
                         PersonCard(person: person, words: words, art: art)
+                    } else {
+                        // Gone from the list while the card was open: it says so rather than stand empty.
+                        Text(words.states["elsewhere"] ?? "").font(.subheadline).foregroundStyle(Theme.ink2)
                     }
                 }
             }
