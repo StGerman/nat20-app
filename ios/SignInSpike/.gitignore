@@ -1,8 +1,0 @@
-Local.xcconfig
-*.xcodeproj/
-build/
-App/Info.plist
-build-device/
-build-sim/
-*.log
-tests.xcresult/

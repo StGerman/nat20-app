@@ -36,8 +36,8 @@ public enum Typeface {
     public static let title = literata(40, relativeTo: .largeTitle).weight(.semibold)
     public static let titleSmall = literata(34, relativeTo: .largeTitle).weight(.semibold)
     public static let line = literata(17, relativeTo: .body).italic()
-    /// The leading of a beat: 28 for 18 points.
-    public static let narrationSpacing: CGFloat = 10
+    /// Added to Literata's own leading, so 18 points sit on about 28.
+    public static let narrationSpacing: CGFloat = 4
 
     public static func literata(_ size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
         Fonts.register()
