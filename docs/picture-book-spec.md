@@ -100,7 +100,7 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 - **F1.** Top: leave on the left, the place (or the fight's turn line) in the middle, "Settings" with its mark on the right. No pause control (Stas on the canvas, 2026-12-04: «Убираем паузу и вместо нее Dev или даже Settings»).
 - **F2.** Leave returns to Table link at once, no confirmation. The table on the Mac waits while no phone carries it; "Last table" brings the player back to the same moment (the screen is rebuilt from `seq` 0, only unsent typing is lost).
 - **F3.** Bottom bar of four with words; the swipe runs Story, Who's where, Map, and People opens from the bar only. A dot on Map from the start of a game until the map is first opened, and on new ink; a dot on Story when a question opens while the player is elsewhere.
-- **F4.** The dock follows the open question as design §7.1's table has it; on Map and People it folds to one line while a question or a card is open, and a tap on it returns to Story.
+- **F4.** The dock follows the open question as design §7.1's table has it. With no question open (the Narrator is telling, the others are on their turns) it folds to one line on every page: the portrait with its health bar. When a question opens it opens whole on Story and Who's where, and the last line told stays in view above it; on Map and People it stays one line while a question or a card is open, and a tap on it returns to Story (Stas, 2026-12-04: the story gets about 60 pt more).
 - **F5.** No pause. The app sends no `pause` and draws no paused state, and the table drops its pause (§5.8, R5). A locked or backgrounded phone still makes the table wait, because the relay waits for it (CON-36); that is not the pause and shows nothing new.
 - **F6.** The phone takes no typed commands. What the field holds is the player's words, and no line on the phone asks the player to type a command.
 - **F7.** Notices over the table, as today: no connection, signed out (with "Sign in with ChatGPT"), another phone took the seat, the table is newer than the app. The screen beneath stays readable and nothing on it moves until the notice clears.
@@ -138,7 +138,7 @@ The Mac's wide window; the table list once a table server is deployed; the Live 
 | Goal 1, R2 | Each held line, death and map line, cut at the message before its narration | 0 shown early | test, no model |
 | R2a | A recording of each release (`unnarrated`, the next question) | held lines shown | test, no model |
 | R3 | Recorded messages decode; unknown kind skipped; bad known kind stops at the version notice | all pass | test, no model |
-| A1 to A3, S1, S2, L2 to L6, F2, P3, D2 | The entry states, a closed sign-in sheet, a table code and another code fed to the scanner, a deep link from outside, the camera refused, leave and return, the legend open on the first look and folded after, developer mode on and off | all pass | UI test on the simulator (scans injected) |
+| A1 to A3, S1, S2, L2 to L6, F2, F4, P3, D2 | The entry states, a closed sign-in sheet, a table code and another code fed to the scanner, a deep link from outside, the camera refused, leave and return, the dock folded with no question and whole when one opens, the legend open on the first look and folded after, developer mode on and off | all pass | UI test on the simulator (scans injected) |
 | L2, L8 | Stas scans the code the game prints on his Mac with his iPhone and sits | done | a person |
 | F5, R5 | No `pause` anywhere in the app, the seat wire, the page or the loop; a recording with a locked phone still resumes the same turn | none left; passes | test, no model (both repos) |
 | Goal 3 | Taps from Table link to the table with a code in view; from launch to the last table | 1 and a scan; 1 | UI test on the simulator |
@@ -162,8 +162,9 @@ The canvas draws each screen in one state. Drawn once, after acceptance, light a
 5. The four notices over a page (F7).
 6. Who's where on the road; People with only heard-of people; a picture that failed to load (E2).
 7. Credits and licences.
+8. The dock folded to one line with no question open, on Story (F4).
 
-The design owes the same pass: §7.1's paused dock row and its line that the wire's `pause` and the paused state stay, §7.6's "where the page had pause", and §7.4's legend.
+The design owes the same pass: §7.1's dock table gains a row with no question (folded, F4) and loses its paused row, with the line that the wire's `pause` and the paused state stay; §7.6's "where the page had pause"; and §7.4's legend.
 
 ## 9. Decided (Stas, 2026-12-04)
 
@@ -173,6 +174,7 @@ The design owes the same pass: §7.1's paused dock row and its line that the wir
 | 2 | The map legend: always shown, or folded after the first look? | Folded after the first look (P3). Amends the accepted party-map design §6.1 in nat20-table; that line and MAP-40's row change when the rows are written |
 | 3 | The table's paused lines ask for `/pause`, which the phone cannot type | Pause goes entirely: «Убираем паузу совсем она не нужна, делаем потом менеджмент сессий если понадобится отдельной задачей» (F5, R5) |
 | 4 | Keep the Table link screen, or move it into Settings? | Keep it, with a QR code from the Mac in place of pasting: «игра на Mac показывает QR-код. Да!», then «Давай сделаем читалку QR кода с диплинк в приложение» (§5.3) |
+| 5 | What the dock shows with no question open (the 14 Pro Max board) | One line, the portrait with its health; whole when a question opens: «Согласен добавь F4» (F4) |
 
 No question is open.
 
