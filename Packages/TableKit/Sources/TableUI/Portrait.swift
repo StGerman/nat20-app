@@ -31,7 +31,7 @@ struct Portrait: View {
             picture = nil
             guard let art, let handle else { return }
             for path in Self.paths(handle, kind: kind) {
-                if let image = try? await art.image(path, pixels: Int(size * 3)) {
+                if let image = try? await art.image(path, pixels: Int(size * 3)), !Task.isCancelled {
                     picture = image
                     return
                 }
@@ -39,13 +39,19 @@ struct Portrait: View {
         }
     }
 
-    /// The files the table may serve for a handle, as its `faceFiles` names them: the handle, the handle
-    /// without its number (`goblin_2` is `goblin`), then the kind in lower case with `_` for spaces.
+    /// The files the table may serve for a handle, in the order its `faceFiles` names them: the handle,
+    /// the handle without its number (`goblin_2` is `goblin`), its shared face, the kind in lower case
+    /// with `_` for spaces, and the kind's shared face.
     nonisolated static func paths(_ handle: String, kind: String? = nil) -> [String] {
         let bare = handle.replacingOccurrences(of: #"_\d+$"#, with: "", options: .regularExpression)
-        let byKind = kind?.lowercased().split(separator: " ").joined(separator: "_")
+        let byKind = kind?.lowercased().split(separator: " ").joined(separator: "_") ?? ""
         var names: [String] = []
-        for name in [handle, bare, byKind ?? ""] where !name.isEmpty && !names.contains(name) { names.append(name) }
+        for name in [handle, bare, shared[bare] ?? "", byKind, shared[byKind] ?? ""] where !name.isEmpty && !names.contains(name) {
+            names.append(name)
+        }
         return names.map { "portraits/\($0).jpg" }
     }
+
+    /// Kinds that share another's face (`SAME` in the table's `page/portraits.ts`).
+    nonisolated static let shared = ["goblin_warrior": "goblin", "grey_wolf": "wolf"]
 }
