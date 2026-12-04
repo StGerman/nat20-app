@@ -15,12 +15,14 @@ public final class TableViewState {
         case hero
         case roll(String)
         case moves
+        case person(String)
 
         public var id: String {
             switch self {
             case .hero: "hero"
             case .roll(let id): "roll \(id)"
             case .moves: "moves"
+            case .person(let id): "person \(id)"
             }
         }
     }
