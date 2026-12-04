@@ -24,7 +24,9 @@ struct Portrait: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(.isImage)
         .task(id: handle) {
             picture = nil
             guard let art, let handle else { return }
