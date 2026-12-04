@@ -46,11 +46,34 @@ public struct StoryLine: Equatable, Sendable, Encodable {
     /// A fact's engine event kind and who did it, so the rolls that belong to it can join it.
     public var event: String?
     public var actor: String?
+    /// Swift's own (system design §6.3): the place's picture an opener is drawn from (AGT-159).
+    public var picture: PlacePicture?
+    /// Swift's own: an opener's `look`, the title page's italic line when there is no picture.
+    public var look: String?
+    /// Swift's own: the first line this person speaks in the story, where the reader meets their face.
+    public var meets = false
 
     init(_ beat: Beat, _ text: String, rolls: [String] = []) {
         self.beat = beat
         self.text = text
         self.rolls = rolls
+    }
+}
+
+/// A place's picture as the table names it: its art path, the point to crop around (0 to 1 from the
+/// top left), and what it shows, the line read out in its place.
+public struct PlacePicture: Equatable, Sendable, Encodable {
+    public var art: String
+    public var focusX: Double
+    public var focusY: Double
+    public var shows: String?
+
+    init?(_ json: JSONValue?) {
+        guard let art = json?["art"]?.string, !art.isEmpty else { return nil }
+        self.art = art
+        focusX = json?["focus"]?["x"]?.number ?? 0.5
+        focusY = json?["focus"]?["y"]?.number ?? 0.5
+        shows = json?["shows"]?.string
     }
 }
 

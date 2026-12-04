@@ -1,0 +1,3 @@
+Tapes from nat20-table branches not yet on main, for Swift's own screen fields (system design §6.3).
+place-pictures-ru.tape.jsonl: game/test/fixtures/place-pictures-ru.seat-wire.jsonl at aadcb0f1
+(table/registries-agt-159-picture-pick, nat20-table #587, AGT-159). It carries no hello: the test adds one.

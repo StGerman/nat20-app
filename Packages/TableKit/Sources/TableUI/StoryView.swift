@@ -61,7 +61,7 @@ struct StoryRow: View {
 
     var body: some View {
         switch line.beat {
-        case .narration where look.capped && !line.text.isEmpty:
+        case .narration where look.capped && line.text.first?.isLetter == true:
             VStack(alignment: .leading, spacing: 6) {
                 DropCapParagraph(text: line.text, read: look.read)
                 if !line.rolls.isEmpty { RollTokens(ids: line.rolls, words: words, open: openRoll) }
@@ -78,7 +78,7 @@ struct StoryRow: View {
         case .place:
             Text(line.text.uppercased()).font(.caption.weight(.semibold)).kerning(1).foregroundStyle(Theme.ink3)
         case .plate:
-            Opener(name: line.text, path: line.title.map { "plates/\($0)" }, art: art)
+            Opener(name: line.text, picture: line.picture, look: line.look, art: art)
         case .info:
             info
         case .end:
@@ -100,7 +100,8 @@ struct StoryRow: View {
             if line.cont == true {
                 Color.clear.frame(width: 28, height: 1)
             } else {
-                Portrait(handle: line.person, name: line.who ?? "", size: 28, art: art).padding(.top, 2)
+                // The line where the reader meets this person starts with their face, larger (design §7.2).
+                Portrait(handle: line.person, name: line.who ?? "", size: line.meets ? 44 : 28, art: art).padding(.top, 2)
             }
             VStack(alignment: .leading, spacing: 4) {
                 if line.cont != true, let who = line.who {
@@ -145,15 +146,17 @@ struct RollTokens: View {
 /// not come (spec E2): never an empty frame.
 struct Opener: View {
     let name: String
-    let path: String?
+    let picture: PlacePicture?
+    let look: String?
     let art: ArtCache?
-    @State private var picture: CGImage?
+    @State private var image: CGImage?
 
     /// The title page, when the place has no picture: a rule, the name large, room around it.
     private var titlePage: some View {
         VStack(alignment: .leading, spacing: 14) {
             Rectangle().fill(Theme.accent).frame(width: 36, height: 2)
             Text(name).font(Typeface.place).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+            if let look { Text(look).font(Typeface.line).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 28)
@@ -162,21 +165,40 @@ struct Opener: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            if let picture {
-                Image(decorative: picture, scale: 1).resizable().scaledToFill()
-                    .frame(maxWidth: .infinity).frame(height: 300).clipped()
-                LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
-                Text(name).font(Typeface.place).foregroundStyle(.white).padding(16)
+        Group {
+            if let image {
+                plate(image)
             } else {
                 titlePage
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: picture == nil ? 0 : 14))
-        .padding(.horizontal, picture == nil ? 0 : -8)
-        .task(id: path) {
-            guard let art, let path, picture == nil else { return }
-            picture = try? await art.image(path, pixels: 1_400)
+        .task(id: picture?.art) {
+            guard let art, let path = picture?.art, image == nil else { return }
+            image = try? await art.image(path, pixels: 1_600)
         }
+    }
+
+    /// Full bleed: the picture cropped around its focus, min(4:3 of the width, 70% of the screen) high,
+    /// a scrim, the name in white at the bottom left (design §7.2).
+    private func plate(_ image: CGImage) -> some View {
+        GeometryReader { space in
+            let height = space.size.height
+            let scale = max(space.size.width / CGFloat(image.width), height / CGFloat(image.height))
+            let (width, tall) = (CGFloat(image.width) * scale, CGFloat(image.height) * scale)
+            let x = min(0, max(space.size.width - width, space.size.width / 2 - width * (picture?.focusX ?? 0.5)))
+            let y = min(0, max(height - tall, height / 2 - tall * (picture?.focusY ?? 0.5)))
+            ZStack(alignment: .bottomLeading) {
+                Image(decorative: image, scale: 1).resizable().frame(width: width, height: tall).offset(x: x, y: y)
+                    .frame(width: space.size.width, height: height, alignment: .topLeading).clipped()
+                LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
+                Text(name).font(Typeface.place).foregroundStyle(.white).padding(20)
+            }
+        }
+        .aspectRatio(4 / 3, contentMode: .fit)
+        .frame(maxHeight: 560)
+        .padding(.horizontal, -24)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([name, picture?.shows].compactMap(\.self).joined(separator: ". "))
+        .accessibilityAddTraits(.isHeader)
     }
 }

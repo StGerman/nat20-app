@@ -24,6 +24,7 @@ struct Portrait: View {
         .clipShape(Circle())
         .accessibilityHidden(true)
         .task(id: handle) {
+            picture = nil
             guard let art, let handle else { return }
             for path in Self.paths(handle) {
                 if let image = try? await art.image(path, pixels: Int(size * 3)) {

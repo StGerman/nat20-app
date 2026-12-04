@@ -13,6 +13,10 @@ extension PageView {
         guard var row = row(event) else { return self }
         row.rolls = rolls
         if speaker == self.speaker { row.cont = true }
+        // The first line a person other than the player speaks is where the reader meets them.
+        if row.beat == .speech, let person = row.person, person != me, !story.contains(where: { $0.person == person }) {
+            row.meets = true
+        }
         var next = printed([row])
         next.speaker = speaker
         return next
@@ -90,16 +94,18 @@ extension PageView {
         next.sawPeople = sawPeople || first
         next.people = next.peopleNow()
         guard let place = event.body["place"], let plate = place["plate"]?.string, plate != self.plate else { return next }
-        return next.opened(name: place["name"]?.string ?? "", plate: plate, since: looked)
+        return next.opened(place, plate: plate, since: looked)
     }
 
     /// A new place opens with its picture, above the narration that told it, as in a book (CON-27).
-    private func opened(name: String, plate: String, since: Int) -> PageView {
+    private func opened(_ place: JSONValue, plate: String, since: Int) -> PageView {
         var at = story.count
         while at > since, story[at - 1].beat == .narration, (story[at - 1].id ?? 0) >= fresh { at -= 1 }
-        var row = StoryLine(.plate, name)
+        var row = StoryLine(.plate, place["name"]?.string ?? "")
         row.id = next
         row.title = plate
+        row.picture = PlacePicture(place["picture"])
+        row.look = place["look"]?.string.flatMap { $0.isEmpty ? nil : $0 }
         var page = self
         page.story.insert(row, at: at)
         page.next += 1
