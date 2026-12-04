@@ -87,7 +87,7 @@ struct HeroSheet: View {
 /// the token stays in the story (`settle`). It is the engine's number and never one of the app's own.
 struct Stage: View {
     let screen: Screen
-    let settle: () -> Void
+    let settle: (String) -> Void
 
     var body: some View {
         if let id = screen.view.stage, let token = screen.view.rolls[id] {
@@ -98,8 +98,9 @@ struct Stage: View {
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
                 .accessibilityIdentifier("stage")
                 .task(id: id) {
-                    try? await Task.sleep(for: .seconds(1.4))
-                    settle()
+                    // Cancelled (another roll took the stage, or the view went): this roll does not settle.
+                    do { try await Task.sleep(for: .seconds(1.4)) } catch { return }
+                    settle(id)
                 }
         }
     }

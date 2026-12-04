@@ -43,7 +43,8 @@ final class AppFlow {
     var asking: Bool { offered != nil && place != .signedOut && place != .starting }
 
     func open(_ url: URL) {
-        offered = TableLink(url.absoluteString)
+        // Another URL leaves a waiting link as it is.
+        if let link = TableLink(url.absoluteString) { offered = link }
     }
 
     /// Sits the player at `link`; at another table, that one is left first (A2).

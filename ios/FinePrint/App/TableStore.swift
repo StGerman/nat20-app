@@ -30,6 +30,10 @@ final class TableStore {
     private let feed = Feed()
     private var listening: Task<Void, Never>?
     private var offlineWait: Task<Void, Never>?
+    /// Every start and stop of the seat, one after the other: separate tasks could reach it out of order.
+    private var lifecycle: Task<Void, Never>?
+    /// The player left: nothing starts the sockets again.
+    private var stopped = false
 
     init(link: TableLink, account: Account) {
         self.link = link
@@ -51,34 +55,51 @@ final class TableStore {
     }
 
     /// In front, the seat's socket and the relay run; in the background both let go (system design §5.2).
+    /// Another phone took the seat, or the player left: coming back to the front starts nothing.
     func phase(_ phase: ScenePhase) {
+        guard !stopped, seatState != .replaced, carrier.state != .replaced else { return }
         carrier.phase(phase)
         switch phase {
-        case .active: Task { await seat.start() }
-        case .background: Task { await seat.stop() }
+        case .active: chain { seat in await seat.start() }
+        case .background: chain { seat in await seat.stop() }
         default: break
         }
     }
 
-    /// The player's answer: the dock closes at once, then the intent goes to the open ask.
+    private func chain(_ step: @escaping @Sendable (SeatClient) async -> Void) {
+        let previous = lifecycle
+        lifecycle = Task { [seat] in
+            await previous?.value
+            await step(seat)
+        }
+    }
+
+    /// The player's answer: the dock closes at once, then the intent goes to the open ask. With the seat
+    /// offline nothing is sent, and typed words go back into the field.
     func answer(_ intent: Intent) {
+        guard seatState == .online else {
+            if case .text(let text, _) = intent { view.typed = text }
+            return
+        }
         Task {
             show(await feed.apply([.answered]))
             await seat.send(intent)
         }
     }
 
-    /// The stage has shown the player's own roll.
-    func settle() {
+    /// The stage has shown the player's own roll; a roll that no longer stands there settles nothing.
+    func settle(_ id: String) {
+        guard screen?.view.stage == id else { return }
         Task { show(await feed.apply([.settle])) }
     }
 
     /// The player left: both sockets close and stay closed.
     func stop() {
+        stopped = true
         listening?.cancel()
         offlineWait?.cancel()
         carrier.stop()
-        Task { await seat.stop() }
+        chain { seat in await seat.stop() }
     }
 
     private func take(_ output: SeatClient.Output) async {

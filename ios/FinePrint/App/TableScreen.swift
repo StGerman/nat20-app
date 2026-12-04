@@ -18,8 +18,8 @@ struct TableScreen: View {
         ZStack(alignment: .top) {
             if let screen = store.screen {
                 TableFrame(screen: screen, state: store.view, art: store.art, actions: actions)
-                    .onChange(of: screen.view.ask?.id) { was, now in
-                        if vibrate, now != nil, now != was { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                    .onChange(of: store.view.questions) { _, _ in
+                        if vibrate { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
                     }
             } else {
                 Theme.ground.ignoresSafeArea()
