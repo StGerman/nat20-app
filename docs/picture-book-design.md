@@ -1,6 +1,6 @@
 # The picture book in SwiftUI: system design
 
-Status: **Decided by Stas on 2026-12-04** on the seven questions of §15; this revision follows his picks, and the first of them (the phone makes the screen) changed §4, §5, §6, §10, §11, §12 and §14. Merging the PR accepts the text. No task rows exist yet.
+Status: **Decided by Stas on 2026-12-04** on the seven questions of §15; this revision follows his picks, and the first of them (the phone makes the screen) changed §4, §5, §6, §10, §11, §12 and §14. Merging the PR accepts the text. No task rows exist yet. §7.6 (sign-in, the table link, settings, the developer screen) was added on 2026-12-04 at Stas's ask and has not been read by him yet.
 
 Prototype of the screens: https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw (phone, light and dark).
 
@@ -170,7 +170,7 @@ All sizes are points on a 390 × 844 phone. Colours are Fine Print tokens; glass
 | answer | open, the Narrator's question above it | none |
 | card | open, "Or say your own": typed words are the player's own move (0083) | the card: 2 or 3 choices, the player votes first (0062); the others' votes, the line that fell and the decided mark as they arrive |
 | surrender, level-up, road | open for surrender, closed for the other two | the moves the table offers, as the page draws them today |
-| paused | closed | resume |
+| paused | closed | resume, and "Settings" (§7.6) |
 
 ### 7.2 Story
 
@@ -217,6 +217,44 @@ Exactly MAP-40's PR 4, riding as the `map` part: a zooming scroll view (`UIScrol
 - **Person card** (sheet, medium and large detents): the portrait large, the name in Literata, `look`, the state line (here, elsewhere, last seen), and "Remembers" with what the table recorded. The picture's `shows` line is the VoiceOver label.
 - **«Лист»** is the same sheet for the hero, opened from the dock portrait, drawn from the `sheet` part as grouped rows.
 
+### 7.6 Before the table: sign-in, the link, settings, the developer screen
+
+Asked for by Stas on 2026-12-04. Today `ConnectScreen.swift` is one system form that holds the link and the account together, and the app has no settings. Four screens replace it, in the picture book's own means: paper, Literata for the name and the one told line, the system font for everything the app says, one accent button.
+
+**Sign in** (shown while the phone is signed out).
+
+- A title page: the app icon (88), the name in Literata 40/44, one line in italics that says who plays the others and on whose plan, and at the foot the accent button "Sign in with ChatGPT" (56 high). While it works the button holds a spinner and "Signing in…"; after a failure "The sign-in did not work. Try again." stands over it in `harm`.
+- **Change from today:** the link screen comes only after the sign-in. Today a player can sit signed out and meets "Sign in with ChatGPT so the table can go on." at a table that cannot move. A sign-in that runs out mid-game still shows that notice at the table. A link opened from another app while signed out keeps its question ("Sit at this table?") and waits behind the sign-in.
+- OpenAI's guidance for this button (developers.openai.com/siwc/ui-ux-guidelines, read 2026-12-04; written for its partner programme, which this app is not in): the label is "Continue with ChatGPT" or "Sign in with ChatGPT", the button carries the ChatGPT mark from approved assets, and the app says that requests run on the player's ChatGPT plan, apart from any charge of its own. The italic line says both. **Open:** the prototype draws the button without the mark; it is added when we hold the approved asset. The guidance does not say whether the label may be translated; the Russian label stays as it is in `Words.swift`.
+
+**Table link** (signed in, no table).
+
+- The icon (56), the name 34/40, the existing prompt in italics, a capsule field "Link to the table" with "Paste" inside it, then "Sit at the table": `fill` until the field holds text, accent after. "That is not a link to a table. Copy it again on the Mac." appears under the field, as today.
+- "Paste" is the system's `PasteButton`, so the phone does not ask whether Fine Print may paste.
+- "Last table: stas-air" is a row under the button, only when there is a last table. The Mac's name is shown without `.local`: Vera asked why a table had her computer's name with something on the end.
+- "Settings", the mark with its word, sits at the top right.
+
+**Settings** (a sheet; from the link screen, and at the table from the paused dock, beside resume).
+
+| Group | Rows |
+|---|---|
+| ChatGPT | "Signed in" with "Playing on your ChatGPT plan." under it; "How much of your plan is left", which opens chatgpt.com/settings/usage; "Sign out" |
+| Reading | "Appearance": "As on the phone", "Light", "Dark"; "Vibrate when it is your turn" (the one haptic of §8) |
+| About | "Version"; "Credits and licences": the SRD 5.2.1 attribution from nat20-table's `NOTICE.md`, Literata's OFL, the marks' ISC. Rule 7 asks for the attribution, and the app shows none today |
+
+Text size, Reduce Motion and the language follow the phone and get no row. Nothing about the game is set here: the Narrator's voice belongs to the adventure, the die is one.
+
+**Developer** (from Settings; the row shows in a debug build, or after seven taps on "Version"). English only. No player meets it, so its words are not Vera's.
+
+| Group | Rows |
+|---|---|
+| Table | host and port; the socket's state and the wire's version; the `hello` hash and whether it matches the app's; the run |
+| Seat | the last `seq`; how many lines are held for their telling; the open ask's kind; faults, which opens the log of §11 |
+| Relay | calls carried; how long the last one took; when the sign-in refreshes. Never a token |
+| Switches | "Native table": off shows the table's page in the WebView during the switch-over of §6, and the row goes with the WebView. "Name missing art": the page's `?dev=1` of AGT-159. "Record this table" and "Share the recording" |
+
+A recording is the seat's messages and the app's own actions (§5) in the order they came, in the form the golden script replays (§4): a moment found on the phone becomes a fixture. It holds only what the table sent this seat, so Rule 3 stands; it can hold a line not yet told, which is why the screen is the developer's and not the player's.
+
 ## 8. Type, colour, glass, motion
 
 - **Type:** Literata through `Font.custom(_:size:relativeTo:)`, so every size follows Dynamic Type; the system font for the table's voice; sizes from the guide (narration 18/28, place 27/30, fine print 12.5/17).
@@ -227,7 +265,15 @@ Exactly MAP-40's PR 4, riding as the `map` part: a zooming scroll view (`UIScrol
 
 ## 9. Words
 
-No new sentence. The bar uses the four existing page words; People uses `PEOPLE_WORDS`; the map uses the lines of party-map-design.md §6.3; the app's own lines (`Words.swift`: connection, version, leave) are unchanged. A picture that fails to load shows its `shows` line in italics in its place. A change to this section goes to Vera first.
+No new sentence at the table. The bar uses the four existing page words; People uses `PEOPLE_WORDS`; the map uses the lines of party-map-design.md §6.3; the app's own lines (`Words.swift`: connection, version, leave) are unchanged. A picture that fails to load shows its `shows` line in italics in its place. A change to this section goes to Vera first.
+
+The screens before the table (§7.6) add these lines, in English here; the Russian ones come with the PR and go to Vera again:
+
+- "The storyteller and your companions are played by ChatGPT, on your own ChatGPT Plus or Pro plan. The game itself costs nothing more." Cut for the phone from the signed-out line of nat20-table's sign-in design §7, drafted there after Vera's read.
+- "Playing on your ChatGPT plan." From the same table.
+- "How much of your plan is left", "Settings", "Done", "Reading", "Appearance", "As on the phone", "Light", "Dark", "Vibrate when it is your turn", "About", "Version", "Credits and licences".
+
+The marks these screens use that the guide's 16 lack (settings, a link that leaves the app, a row's arrow, the check) join the guide first.
 
 ## 10. Rules 3 and 4
 
@@ -268,11 +314,12 @@ Also not here, and possible only now that the table is native: the Dynamic Islan
 1. `table:` the lens, labels and sheet rules moved out of `page/app.ts` into a pure module; the golden screens script and its check; the art route; the `hello` hash over event bodies.
 2. `app:` the `Seat` module: socket, messages, events, prompts, with the recordings as fixtures.
 3. `app:` the `Screen` module: the reducer in Swift, green against the goldens.
-4. `app:` theme, fonts, marks, the frame (pager, bar, top, dock) and a plain story.
+4. `app:` theme, fonts, marks, the frame (pager, bar, top, dock) and a plain story; sign-in, the table link and Settings (§7.6).
 5. `app:` the picture book in the story: opener, title page, drop cap, meetings, card picture, roll token, die.
 6. `app:` Who's where; `table:` `frame_ft` on plan records.
 7. `app:` People, the person card, «Лист».
 8. `app:` Map (this is MAP-40's PR 4).
+9. `app:` the developer screen and the recording (§7.6); it needs PR 3 and nothing else.
 
 PRs 1 to 4 wait on nothing. PR 5 needs the picture pick and `SeatPlace` with `id`, `time`, `look`, `focus` and `shows` (AGT-159 with §5's addition; on main it is still `{name, plate, plan}`), PR 6 the place records' client half (MAP-39), PR 8 the seat's `map` (MAP-40 PR 3).
 
@@ -305,6 +352,24 @@ The registries rows CON-28 to CON-31, written for the page, would be rewritten f
 Where she nearly became a passenger: "If the game has already asked for thirty on my behalf, then the three buttons are just decoration." That was my sample card line, not the design; a card's "Remembers" must only ever hold what the player saw happen.
 
 What changed here because of her: the health sentence left the dock (§7.1), and pause carries its word. What did not change, because the words are decided and in the table already: "Roll no. 11" (0098; tapping it explains it), "What else" and "You can get here this turn" (`UI_WORDS`). Stas left the three as they are (decision 7).
+
+**Vera on the screens before the table** (the `vera` subagent, 2026-12-04) read the words of sign-in, the table link and Settings; not the developer screen. She would not have got through alone, twice over:
+
+> I don't have a ChatGPT plan. I pay for Claude Pro. Nothing on this screen tells me whether Claude works, so I would never get past "Sign in with ChatGPT."
+> "Start the game on your Mac.": Start what? I haven't installed anything on the Mac. Is there a second program? Where do I get it, and will I have to use Terminal to install it?
+
+Neither is this design's to fix. The first is the standing question of her plan against the full switch to ChatGPT (decision 0091), which waits on Stas. The second is variant 4a itself: the table runs on a Mac, and how a player who is not Stas gets it there is Friends and Family's work. The prompt is the app's existing line.
+
+What changed because of her, and she has not read the changed lines:
+
+> "How much is left": How much of what? Money, time, messages?
+> "A tap when it is your turn": A tap meaning the phone vibrates? Or a sound?
+> "Fine Print 0.4": Is 0.4 a version? Does that mean it isn't finished?
+> "Last table: veras-air.local": That's my laptop's name with '.local' on the end. Why does a table have my computer's name? And why is there a 'last table' when this is my first time?
+
+They became "How much of your plan is left", "Vibrate when it is your turn", a "Version" row, and the Mac's name without `.local` (a last table on a first visit was my sample's fault; the row shows only when there is one).
+
+What did not change: "Fine Print" read to her as a link to terms ("I thought it was legal small print"); the name is decision 0092. Nothing was dull, and one phrase pleased her: "'Sit at the table' is the one phrase I liked. It sounds like an invitation and not like a button."
 
 **Zoya** was not asked: no pack, scene, card or told line changes here.
 
