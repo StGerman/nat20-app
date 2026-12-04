@@ -37,11 +37,11 @@ public struct StoryLine: Equatable, Sendable, Encodable {
     public var to: String?
     /// An info row's title, or a plate's picture.
     public var title: String?
-    /// The Narrator asks the human (written only when true).
-    // swiftlint:disable:next discouraged_optional_boolean - the page writes `asks?: true`: absent, never false
+    // The Narrator asks the human: written only when true, as the page does.
+    // swiftlint:disable:next discouraged_optional_boolean - mirrors the page's `asks?: true`
     public var asks: Bool?
-    /// The same speaker as the row above (written only when true).
-    // swiftlint:disable:next discouraged_optional_boolean - the page writes `cont?: true`: absent, never false
+    // The same speaker as the row above: written only when true, as the page does.
+    // swiftlint:disable:next discouraged_optional_boolean - mirrors the page's `cont?: true`
     public var cont: Bool?
     /// A fact's engine event kind and who did it, so the rolls that belong to it can join it.
     public var event: String?
