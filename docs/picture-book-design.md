@@ -98,11 +98,15 @@ The page's reducer (`game/src/page/reduce.ts`, 618 lines) is not layout. It is d
 
 The Swift types for messages, events and prompts are written by hand as `Codable` enums and checked against the recordings: every recorded message must decode, and an unknown event kind is skipped, as the wire's rule for clients says. A known kind that fails to decode or to apply is not skipped: the app stops there and keeps the last `seq` that applied (§11).
 
-**What the table still owes the wire**, all additive: `SeatPlace` with `id` and `time` and the picture pick (AGT-159), the seat's `map` (MAP-40 PR 3), `frame_ft` on plan records (§7.3), a way for the app to fetch art, and what an opener is drawn from.
+**What the table still owes the wire**, all additive: `SeatPlace` with `id` and `time` and the picture pick (AGT-159), the seat's `map` (MAP-40 PR 3), `frame_ft` on plan records and its carrier on `SeatPlace` (below, §7.3), a way for the app to fetch art, and what an opener is drawn from.
 
 **What an opener is drawn from.** AGT-159 as written sends `SeatPlace {id, name, plate?, plan?, time}` and gives the picked picture's `shows` to the Narrator alone; the page was to read the rest from the place records its build copies. The app has no place records, so the wire carries them: `SeatPlace` gains `look?` and, with `plate`, the picked picture's `focus` and `shows`; `SeatCard` gains `focus` and `shows` with its `plate`. All in the run's language. Each is seat-visible already in the registries design (§4.2: `look` for all; a picture with its `shows`), and `focus` and `shows` travel only with a `plate`, so AGT-159's test "no `plate` before the opening is told" covers them. This is new in this design and is added to AGT-159 when the rows are written (§14).
 
-**Art.** Pictures, plans, portraits and map pieces are files the table serves at `GET /art/…` behind the seat's token; the app caches them. The route serves a file only if that seat's data has named it: a map piece once its line is told (MAP-40 row 1), a portrait once the person is met. So the gate is the table's, and a guessed URL gets nothing.
+**What a plan is placed by.** `SeatPlace.plan` is a key and nothing more, and a picture's bytes carry no feet. So `SeatPlace` gains `plan_frame_ft?`, sent only with `plan`: the rectangle in feet that the painted plan covers, `{x, y, w, h}`, read from the plan record's `frame_ft`. The app maps a token's feet and the reach ring onto the picture with it. It says nothing the painted plan does not show, so it is seat-visible with the plan; its line in the visibility table is written with the row (PR 6).
+
+**Art.** Pictures, plans, portraits and map pieces are files the table serves at `GET /art/…` behind the seat's token; the app caches them. The route serves a file only if that seat's data has named it: a map piece once its line is told (MAP-40 row 1), a portrait once the person is met. So the gate is the table's, and a guessed URL gets nothing from this route.
+
+The gate covers this route and not the page. Today the same listener hands out the page's files with no token, with every portrait inside `main.js` and every picture of a place beside it (`page/build.ts`, `play/page-host.ts`). While it does, a face not yet met is withheld from the app and not from the network. That is today's state, and nothing here makes it worse; reworking the page onto the route would be work on a client the phone is about to drop. It closes with the WebView (§6): from that PR a table started for the phone (`--seat-lan`) no longer serves the page, and the browser page on this Mac (`--seat web` alone, on 127.0.0.1) keeps its files as a developer's tool.
 
 **The `Screen` the reducer builds** (a sketch; the Swift types land with the reducer):
 
@@ -146,7 +150,7 @@ ios/FinePrint/App/    wiring: TableScreen picks the native table; Carrier, sign-
 - A `TableStore` (`@Observable`, in the app's wiring) feeds the seat's messages and the app's own actions (§5) to the reducer and holds the current `Screen`.
 - **Bundled:** Literata (two variable fonts and `OFL.txt`), the 16 Lucide marks as template images (ISC licence beside them), the app icon. This amends 0098's "fonts live in the page"; the hand fonts of the map stay out of the app, as 0106 says.
 - **Limits:** SwiftLint's 300-line file and 40-line function limits hold; the story's paragraph view (§7.2) is the one UIKit bridge and gets its own file. The reducer is split by concern across files, as `reduce.ts`, `chrome.ts` and the rules in `app.ts` already suggest.
-- **Switch-over:** the WebView stays the default until the native table has played one scene on Stas's phone; then it is deleted from the app. The page stays in nat20-table as the oracle for the Swift reducer (§4), which is what 0093's "revisit when" foresaw for it; whether it ever leaves is a later decision and no PR here.
+- **Switch-over:** the WebView stays the default until the native table has played one scene on Stas's phone; then it is deleted from the app, and in the same step a table started for the phone stops serving the page's files (§5, Art). The page stays in nat20-table as the oracle for the Swift reducer (§4), which is what 0093's "revisit when" foresaw for it; whether it ever leaves is a later decision and no PR here.
 
 ## 7. The screens
 
@@ -212,7 +216,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 
 ### 7.3 Who's where
 
-- If the place has a painted plan for this time and theme, the plan fills the page, scaled to cover and centred on the party, and tokens sit on it. The plans are landscape (1600 × 893); fitted to a phone's width they would be a strip 218 high. Otherwise the table's layout is drawn: anchors as marks with their names, as the page does today. **Gap:** plan records have no feet-to-pixel frame yet; `frame_ft` on a plan record is new table data (PR 6).
+- If the place has a painted plan for this time and theme, the plan fills the page, scaled to cover and centred on the party, and tokens sit on it. The plans are landscape (1600 × 893); fitted to a phone's width they would be a strip 218 high. Otherwise the table's layout is drawn: anchors as marks with their names, as the page does today. **Gap:** plan records have no feet-to-pixel frame yet; `frame_ft` on a plan record is new table data, and it reaches the app as `plan_frame_ft` on `SeatPlace` (§5; PR 6).
 - **Tokens:** 40 portraits with a 2.5 ring: the player `accent` with the word "you", the party `ink`, hostile `harm`, others `line`. Labels are placed by the reducer, with the page's rule ported, not by a view.
 - On the player's turn the reach is a ring with the existing line "You can get here this turn". It is a picture of the reach, as on the page; moving stays a move chosen in the dock. Tapping the plan to move needs an intent that carries a point, which seat wire v1 does not have, and is not in this design.
 - A drag pans the plan and a pinch zooms it. At the plan's edge a further drag hands over to the pager, the same rule as the map (§7.4).
@@ -301,7 +305,7 @@ The marks these screens use that the guide's 16 lack (settings, the code to scan
 
 ## 10. Rules 3 and 4
 
-- **Rule 3.** Unchanged at the wire: the seat's events are made for this seat's viewer by the table, and the app has no other source. What moves to Swift is the order of the telling (held lines, untold deaths), which is a display rule and is held by the goldens of §12. A held line waits for the narration that covers it, or for the table's `unnarrated`, or for the table's next question; the page's two releases are ported with the hold, each with its own recording. What stays structural on the table: an untold map piece and the portrait of a person not yet met are never served (§5).
+- **Rule 3.** Unchanged at the wire: the seat's events are made for this seat's viewer by the table, and the app has no other source. What moves to Swift is the order of the telling (held lines, untold deaths), which is a display rule and is held by the goldens of §12. A held line waits for the narration that covers it, or for the table's `unnarrated`, or for the table's next question; the page's two releases are ported with the hold, each with its own recording. What stays structural on the table: an untold map piece and the portrait of a person not yet met are never served by the art route (§5; the page's own files are the exception named there, until the WebView leaves).
 - **Rule 4.** The die and the roll token show the engine's roll by id. The app has no random number and no way to send a result.
 
 ## 11. When things fail
@@ -342,7 +346,7 @@ Before PR 1, two `table:` PRs (Stas's decisions of 2026-12-04, §15): the pause 
 3. `app:` the `Screen` module: the reducer in Swift, green against the goldens.
 4. `app:` theme, fonts, marks, the frame (pager, bar, top, dock) and a plain story; sign-in, the table link with its scanner, and Settings (§7.6).
 5. `app:` the picture book in the story: opener, title page, drop cap, meetings, card picture, roll token, die.
-6. `app:` Who's where; `table:` `frame_ft` on plan records.
+6. `app:` Who's where; `table:` `frame_ft` on plan records and `plan_frame_ft` on `SeatPlace`.
 7. `app:` People, the person card, «Лист».
 8. `app:` Map (this is MAP-40's PR 4).
 9. `app:` developer mode, its screen with "Paste a link", the capsule at the table and the recording (§7.6); it needs PR 3 and nothing else. Until it lands, a debug build keeps today's pasted link for the simulator.
