@@ -151,7 +151,7 @@ public enum SeatReply: Equatable, Sendable, Encodable {
     /// The frame as it goes on the socket.
     public var frame: String {
         let data = (try? Tape.encoder.encode(self)) ?? Data()
-        return String(decoding: data, as: UTF8.self)
+        return String(bytes: data, encoding: .utf8) ?? ""
     }
 }
 
@@ -179,7 +179,7 @@ struct Fields {
     }
 
     func bool(_ key: String) throws -> Bool {
-        guard let value = try value(key).bool else { throw WireError("field \(key) is not yes or no") }
+        guard case .bool(let value) = try value(key) else { throw WireError("field \(key) is not yes or no") }
         return value
     }
 

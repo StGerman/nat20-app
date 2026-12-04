@@ -104,7 +104,9 @@ struct JSONParser {
         let start = at
         let allowed = Set("+-0123456789.eE".utf8)
         while at < bytes.count, allowed.contains(bytes[at]) { at += 1 }
-        guard let value = Double(String(decoding: bytes[start..<at], as: UTF8.self)) else { throw Broken(at: start, why: "a number") }
+        guard let text = String(bytes: bytes[start..<at], encoding: .utf8), let value = Double(text) else {
+            throw Broken(at: start, why: "a number")
+        }
         return .number(value)
     }
 
@@ -115,7 +117,9 @@ struct JSONParser {
             let byte = bytes[at]
             at += 1
             switch byte {
-            case UInt8(ascii: "\""): return String(decoding: out, as: UTF8.self)
+            case UInt8(ascii: "\""):
+                guard let text = String(bytes: out, encoding: .utf8) else { throw Broken(at: at, why: "UTF-8") }
+                return text
             case UInt8(ascii: "\\"): out += try escaped()
             default: out.append(byte)
             }
@@ -140,7 +144,9 @@ struct JSONParser {
     }
 
     private mutating func hex() throws -> UInt32 {
-        guard at + 4 <= bytes.count, let unit = UInt32(String(decoding: bytes[at..<at + 4], as: UTF8.self), radix: 16) else {
+        guard at + 4 <= bytes.count, let digits = String(bytes: bytes[at..<at + 4], encoding: .utf8),
+            let unit = UInt32(digits, radix: 16)
+        else {
             throw Broken(at: at, why: "four hex digits")
         }
         at += 4

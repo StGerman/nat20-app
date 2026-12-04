@@ -32,7 +32,7 @@ enum Goldens {
         #expect(read.count == lines.count)
         for (line, decoded) in zip(lines, read) {
             let again = try Tape.encoder.encode(decoded)
-            #expect(String(decoding: again, as: UTF8.self) == String(decoding: line, as: UTF8.self))
+            #expect(String(bytes: again, encoding: .utf8) == String(bytes: line, encoding: .utf8))
         }
     }
 
@@ -68,7 +68,7 @@ enum Goldens {
         let text = #"{"action":"answered"}\#n{"action":"settle"}\#n{"action":"replaced","text":"Иду"}\#n"#
         let lines = try Tape.read(Data(text.utf8))
         #expect(lines == [.answered, .settle, .replaced("Иду")])
-        #expect(String(decoding: try Tape.write(lines), as: UTF8.self) == text)
+        #expect(String(bytes: try Tape.write(lines), encoding: .utf8) == text)
     }
 
     @Test func aBrokenLineIsNamed() {
