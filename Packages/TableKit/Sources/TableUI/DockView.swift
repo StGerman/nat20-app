@@ -1,3 +1,4 @@
+import ArtCache
 import Screen
 import Seat
 import SwiftUI
@@ -9,6 +10,7 @@ struct DockView: View {
     let screen: Screen
     @Bindable var state: TableViewState
     let words: TableWords
+    let art: ArtCache?
     let actions: TableActions
 
     private var dock: DockChrome { screen.chrome.dock }
@@ -35,7 +37,7 @@ struct DockView: View {
     /// One line: the portrait with its health, and who the table waits on or the question waiting on Story.
     private var folded: some View {
         HStack(spacing: 12) {
-            HeroPortrait(hero: screen.chrome.me) { state.overlay = .hero }
+            HeroPortrait(hero: screen.chrome.me, handle: screen.view.hello?.hello.handle, art: art) { state.overlay = .hero }
             Button {
                 if dock.open { state.page = .story }
             } label: {
@@ -57,7 +59,7 @@ struct DockView: View {
     /// The portrait and the player's own words: "Or say your own", and Send once it holds words.
     private var fieldRow: some View {
         HStack(spacing: 10) {
-            HeroPortrait(hero: screen.chrome.me) { state.overlay = .hero }
+            HeroPortrait(hero: screen.chrome.me, handle: screen.view.hello?.hello.handle, art: art) { state.overlay = .hero }
             if fieldOpen {
                 TextField(placeholder, text: $state.typed, axis: .vertical)
                     .lineLimit(1...4)
@@ -95,19 +97,17 @@ struct DockView: View {
     }
 }
 
-/// The hero's face (an initial until the portraits come, PR 8) with a health bar under it; a tap opens «Лист».
+/// The hero's face from the table's art, its initial until it comes, with a health bar under it; a tap opens «Лист».
 struct HeroPortrait: View {
     let hero: Chrome.Hero?
+    let handle: String?
+    let art: ArtCache?
     let open: () -> Void
 
     var body: some View {
         Button(action: open) {
             VStack(spacing: 3) {
-                Text(hero?.initial ?? "")
-                    .font(.headline)
-                    .foregroundStyle(Theme.ink)
-                    .frame(width: 40, height: 40)
-                    .background(Theme.fill2, in: Circle())
+                Portrait(handle: handle, name: hero?.name ?? "", size: 40, art: art)
                 Capsule().fill(Theme.fill2).frame(width: 36, height: 4)
                     .overlay(alignment: .leading) {
                         Capsule().fill(hero?.low == true ? Theme.harm : Theme.heal).frame(width: 36 * health, height: 4)

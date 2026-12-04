@@ -22,3 +22,9 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
 @Test func everyMarkHasAFile() {
     #expect(Mark.allCases.count == 16)
 }
+
+/// A face is asked for by its handle, then by the handle without its number, as the table's `faceFiles` serves it.
+@Test func aFaceIsAskedForAsTheTableNamesIt() {
+    #expect(Portrait.paths("ilsa") == ["portraits/ilsa.jpg"])
+    #expect(Portrait.paths("goblin_2") == ["portraits/goblin_2.jpg", "portraits/goblin.jpg"])
+}

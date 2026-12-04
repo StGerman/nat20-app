@@ -28,7 +28,7 @@ public struct TableFrame: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 8) {
                 VStack(spacing: 8) {
-                    DockView(screen: screen, state: state, words: words, actions: actions)
+                    DockView(screen: screen, state: state, words: words, art: art, actions: actions)
                     BottomBar(chrome: screen.chrome, state: state, words: words)
                 }
             }
