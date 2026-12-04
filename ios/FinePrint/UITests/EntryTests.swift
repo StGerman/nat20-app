@@ -1,0 +1,69 @@
+import XCTest
+
+/// Where the app opens and how a player gets to a table (spec §5.1 to §5.3, §6): the entry states, the
+/// scanner fed a table's code and another code, a deep link from outside, the camera refused.
+@MainActor
+final class EntryTests: XCTestCase {
+    private let link = "fineprint://table?host=stas-air.local&port=4000&token=0123456789abcdef0123456789abcdef"
+
+    func testSignedOutOpensOnSignInAndNeverOnTheLink() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["signin.button"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["link.scan"].exists)
+    }
+
+    func testSignedInOpensOnTheLinkWithLastTableOnlyWhenThereWasOne() {
+        let app = launch("-uitest-signed-in")
+        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["link.last"].exists)
+        app.terminate()
+        let again = launch("-uitest-signed-in", "-uitest-last", link)
+        XCTAssertTrue(again.buttons["link.last"].waitForExistence(timeout: 10))
+        XCTAssertEqual(again.buttons["link.last"].label, "Last table: stas-air")
+    }
+
+    func testAnotherCodeIsPassedOverAndATablesCodeSitsAtOnce() throws {
+        let table = try FakeTable(tape: "green", upTo: 5)
+        defer { table.stop() }
+        let app = launch(
+            "-uitest-signed-in", "-uitest-camera", "authorized", "-uitest-scan", "https://example.com/menu|\(try table.start())")
+        app.buttons["link.scan"].tap()
+        XCTAssertTrue(app.buttons["scanner.feed.0"].waitForExistence(timeout: 5))
+        app.buttons["scanner.feed.0"].tap()
+        XCTAssertTrue(app.buttons["scanner.cancel"].exists, "the camera stays open, without a word")
+        app.buttons["scanner.feed.1"].tap()
+        XCTAssertTrue(app.buttons["table.leave"].waitForExistence(timeout: 10))
+    }
+
+    func testTheCameraRefusedSaysWhyAndOffersToAllowIt() {
+        let app = launch("-uitest-signed-in", "-uitest-camera", "denied")
+        XCTAssertTrue(app.buttons["camera.allow"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["link.line"].label, "Fine Print needs the camera to read the code on your Mac.")
+    }
+
+    func testALinkFromAnotherAppAsksFirst() {
+        let app = launch("-uitest-signed-in")
+        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: 10))
+        app.open(URL(string: link) ?? URL(fileURLWithPath: "/"))
+        XCTAssertTrue(app.alerts["Sit at this table?"].waitForExistence(timeout: 10))
+        app.alerts.buttons["Sit at the table"].tap()
+        XCTAssertTrue(app.buttons["table.leave"].waitForExistence(timeout: 10))
+    }
+
+    func testALinkFromAnotherAppWaitsBehindTheSignIn() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["signin.button"].waitForExistence(timeout: 10))
+        app.open(URL(string: link) ?? URL(fileURLWithPath: "/"))
+        XCTAssertFalse(app.alerts["Sit at this table?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["signin.button"].exists)
+    }
+}
+
+/// Launches the app with every secret in memory, in English.
+@MainActor
+func launch(_ arguments: String...) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["-uitest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + arguments
+    app.launch()
+    return app
+}
