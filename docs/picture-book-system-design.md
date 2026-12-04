@@ -172,6 +172,7 @@ Once PR 3 matches the goldens, the Swift reducer leads.
 ## 7. Art
 
 - **Route** (table PR 1): `GET /art/<path>` with `Authorization: Bearer <seat token>`, served only if this seat's data has named the file (design §5). The token is in a header, not the URL, so a URL is the same across runs and caches.
+- **The gate covers `/art` only** until the page's files stop being served: today the page's bundle serves every portrait with no token. It closes when PR 4 deletes the WebView and CON-38 stops a `--seat-lan` table serving the page's files (§9).
 - **`ArtCache`:** a `URLSession` with its own `URLCache` (memory 32 MB, disk 300 MB) and the table's `ETag`. Images decode off the main thread and are downsampled to the size drawn (`CGImageSourceCreateThumbnailAtIndex`), since the plates are up to 8 MB on disk.
 - **A failed load** never empties a frame: the view falls back as design §11 says. `ArtCache` retries once on the next appearance, not in a loop.
 - **Bundled, not fetched:** Literata, the marks, the app icon, OpenAI's two marks (design §7.6).
@@ -197,7 +198,7 @@ Once PR 3 matches the goldens, the Swift reducer leads.
 
 - **Why PR 4 can delete the WebView** (Stas, 2026-12-04): CON-37 closes on today's app first, so the phone never needs the page again. Between PR 4 and PR 8 the native table plays without Who's where, Map or People; a run in that time that needs them is an all-AI run on the Mac, or waits for them.
 - **If CON-37 is not played by the time PR 4 is ready,** PR 4 waits for it rather than bringing the switch back.
-- **CON-38 grows** by the page's `app=fineprint` mode and loses `chromeOf` and its test (§6.1). Nothing on the app side joins it. That edit goes into the row when rows are written.
+- **CON-38 grows** by the page's `app=fineprint` mode and by a `--seat-lan` table no longer serving the page's files (which is what closes the art gate, §7), and loses `chromeOf` and its test (§6.1). Nothing on the app side joins it. That edit goes into the row when rows are written.
 - **The page stays**, frozen, in nat20-table for the browser seat (`--seat web`) and as the source of the goldens. Whether it ever leaves is a later decision.
 - **The last-table link** sits in `UserDefaults` today with its seat and relay tokens. It moves to the Keychain with `SignIn`'s `SecretStore` in PR 4: the tokens only live as long as the run, but a token is a token.
 
