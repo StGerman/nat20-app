@@ -67,7 +67,7 @@ extension PageView {
     func placeholder(_ words: Words) -> String {
         let name = named(me)
         switch dock {
-        case .waiting(let on): return on ?? words.text("ui.tablePlays")
+        case .waiting(let on): return words.fill("ui.page.waiting", on)
         case .answer: return words.text("ui.page.answer")
         case .input: return words.fill("ui.page.ask", name)
         case .reaction: return words.text("ui.page.orOwn")
