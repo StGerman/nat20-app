@@ -35,7 +35,9 @@ struct YardView: View {
                     .frame(width: max(yard.width * scale, space.size.width), height: max(yard.height * scale, space.size.height))
             }
             .scrollIndicators(.hidden)
-            .defaultScrollAnchor(.center)
+            // Opens on the player, wherever the yard puts them.
+            .defaultScrollAnchor(UnitPoint(x: yard.me.x / max(yard.width, 1), y: yard.me.y / max(yard.height, 1)))
+            .background(Theme.ground)
             .gesture(
                 MagnifyGesture().updating($pinch) { value, state, _ in state = value.magnification }
                     .onEnded { zoom = min(max(zoom * $0.magnification, 0.6), 4) })
@@ -43,10 +45,11 @@ struct YardView: View {
         .accessibilityIdentifier("where.yard")
     }
 
-    /// Points per foot so the whole yard fits the page, with room for the faces at its edges.
+    /// Points per foot: the whole yard on the page when it fits, but never so small that a face is less
+    /// than the 3.8 feet the screen placed the names around (its marks are 1.9 feet in radius).
     private func fit(_ size: CGSize) -> CGFloat {
-        guard yard.width > 0, yard.height > 0 else { return 10 }
-        return max(4, min((size.width - 48) / yard.width, (size.height - 48) / yard.height))
+        guard yard.width > 0, yard.height > 0 else { return YardDrawing.footForFace }
+        return max(YardDrawing.footForFace, min((size.width - 24) / yard.width, (size.height - 24) / yard.height))
     }
 }
 
@@ -57,12 +60,20 @@ struct YardDrawing: View {
     let words: Words
     let art: ArtCache?
 
+    /// Points per foot at which a 40 point face is the 3.8 feet the screen kept clear for it.
+    static let footForFace: CGFloat = 40 / 3.8
+    /// A face as wide as the mark the screen placed names around, and names as tall as it sized them.
+    private var face: CGFloat { 3.8 * scale }
+    private var nameSize: CGFloat { 1.3 * scale * 0.85 }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             if yard.walk > 0 { walkRing }
             ForEach(yard.anchors, id: \.id) { anchor in
                 Circle().fill(Theme.ink3).frame(width: 7, height: 7).position(at(anchor.x, anchor.y))
-                label(at: (anchor.label.x, anchor.label.y, anchor.label.anchor), text: anchor.name, color: Theme.ink3, font: .caption)
+                label(
+                    at: (anchor.label.x, anchor.label.y, anchor.label.anchor), text: anchor.name, color: Theme.ink3,
+                    font: .system(size: nameSize))
             }
             ForEach(yard.who, id: \.handle) { token($0) }
             token(yard.me)
@@ -82,14 +93,14 @@ struct YardDrawing: View {
     private func token(_ token: YardToken) -> some View {
         let gone = token.cls.contains("gone") || token.cls.contains("down")
         return Group {
-            Portrait(handle: token.handle, kind: token.kind, name: token.name, size: 40, art: art)
+            Portrait(handle: token.handle, kind: token.kind, name: token.name, size: face, art: art)
                 .overlay(Circle().strokeBorder(ring(token.cls), lineWidth: 2.5))
                 .opacity(gone ? 0.45 : 1)
                 .position(at(token.x, token.y))
                 .accessibilityLabel(token.title)
             label(
                 at: (token.label.x, token.label.y, token.label.anchor), text: token.label.text ?? token.name,
-                color: token.cls == "me" ? Theme.accent : Theme.ink, font: .caption.weight(.semibold))
+                color: token.cls == "me" ? Theme.accent : Theme.ink, font: .system(size: nameSize, weight: .semibold))
         }
     }
 
