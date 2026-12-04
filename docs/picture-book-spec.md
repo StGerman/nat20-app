@@ -49,7 +49,7 @@ P0 unless marked. Each row is checkable; the layer that checks it is in §6.
 
 - **A1.** The table link is never shown while signed out. *Change from today*: the link and the account are on one form now.
 - **A2.** A link opened from another app asks first ("Sit at this table?" with its line, as today). While signed out, the question waits and appears right after the sign-in. At another table, yes leaves that table.
-- **A3.** A relaunched app opens on Table link with "Last table" when there was one; it never sits down by itself.
+- **A3.** A relaunched app that is signed in opens on Table link, with "Last table" when there was one; it never sits down by itself.
 
 ### 5.2 Sign in
 
@@ -109,7 +109,8 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 ### 5.8 The screen is built on the phone
 
 - **R1.** One pure Swift function builds the screen from the seat's messages and the app's own three actions (answered, roll shown, seat taken); no view changes it.
-- **R2.** Never ahead of the telling: another creature's engine line, a death and a map line appear only after the narration that covers them, or when the table says the narration failed, or when it asks the player.
+- **R2.** Never ahead of the telling: another creature's engine line, a death and a map line appear only after the narration that covers them.
+- **R2a.** Never stuck behind a telling that did not come: held engine lines are shown when the table says the narration failed (`unnarrated`) and when it asks the player, as the page releases them today.
 - **R3.** An unknown event kind is skipped. A known kind that fails to decode or apply stops the screen where it was, shows the version notice, keeps the last good `seq` and logs the fault.
 - **R4.** No random number and no roll result anywhere in the app (Rule 4); the screen holds only what the table sent this seat (Rule 3).
 
@@ -128,6 +129,7 @@ The Mac's wide window; the table list once a table server is deployed; the Live 
 |---|---|---|---|
 | Goal 2, R1 | Swift screens against the goldens (Mill s1, s3, a road card, the come-back moments of design §12) | 0 differences | test, no model (SwiftPM) |
 | Goal 1, R2 | Each held line, death and map line, cut at the message before its narration | 0 shown early | test, no model |
+| R2a | A recording of each release (`unnarrated`, the next question) | held lines shown | test, no model |
 | R3 | Recorded messages decode; unknown kind skipped; bad known kind stops at the version notice | all pass | test, no model |
 | A1 to A3, S1, S2, L2, F2, F5, D2 | The entry states, a closed sign-in sheet, a refused link, leave and return, a paused recording, developer mode on and off | all pass | UI test on the simulator |
 | Goal 3 | Taps from a copied link to the table; from launch to the last table | 2; 1 | UI test on the simulator |
