@@ -185,7 +185,7 @@ extension PageView {
             id: roll["id"]?.string ?? "", roller: event.body["names"]?[roller]?.string ?? named(roller), by: roller,
             label: roll["label"]?.string ?? "", kind: roll["kind"]?.string ?? "",
             d20: dice.flatMap { ($0["results"]?.array ?? []).compactMap(\.number) }, total: roll["total"]?.number ?? 0,
-            outcome: roll["outcome"]?.string ?? "", text: event.body["text"]?.string ?? "", own: event.body["own"]?.bool == true)
+            outcome: roll["outcome"]?.string ?? "", text: event.body["text"]?.string ?? "", own: event.body["own"] == .bool(true))
     }
 }
 

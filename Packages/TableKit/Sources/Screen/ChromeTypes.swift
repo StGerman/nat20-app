@@ -24,7 +24,7 @@ public struct Chrome: Equatable, Sendable, Encodable {
         public var mine: Bool
     }
 
-    public struct Me: Equatable, Sendable, Encodable {
+    public struct Hero: Equatable, Sendable, Encodable {
         public var name: String
         public var initial: String
         public var hp: Double
@@ -47,10 +47,11 @@ public struct Chrome: Equatable, Sendable, Encodable {
     public var title: String
     public var `where`: String?
     public var pill: Pill?
-    public var me: Me?
+    public var me: Hero?
     public var dock: DockChrome
     public var tabs: Tabs
     public var stage: Bool
+    // swiftlint:disable:next discouraged_optional_boolean - the page's `fight?: boolean`: unknown, no and yes are three screens
     public var fight: Bool?
     public var place: JSONValue?
     public var sheetStale: Bool
@@ -63,17 +64,7 @@ public struct DockChrome: Equatable, Sendable, Encodable {
             public var yes: String
             public var no: String
             public var what: String?
-            public var answers: [Answer]?
-        }
-
-        public struct Answer: Equatable, Sendable, Encodable {
-            public var number: Int
-            public var label: String
-
-            private enum CodingKeys: String, CodingKey {
-                case number = "n"
-                case label
-            }
+            public var answers: [DockChrome.Answer]?
         }
 
         public struct Group: Equatable, Sendable, Encodable {
@@ -100,19 +91,31 @@ public struct DockChrome: Equatable, Sendable, Encodable {
         public var closed: Closed?
     }
 
-    public struct Card: Equatable, Sendable, Encodable {
-        public struct Choice: Equatable, Sendable, Encodable {
-            public var id: String
-            public var text: String
-            public var number: Int?
-            public var votes: [Vote]
+    /// One of a reaction's answers, by its number.
+    public struct Answer: Equatable, Sendable, Encodable {
+        public var number: Int
+        public var label: String
 
-            private enum CodingKeys: String, CodingKey {
-                case number = "n"
-                case id, text, votes
-            }
+        private enum CodingKeys: String, CodingKey {
+            case number = "n"
+            case label
         }
+    }
 
+    /// One of a card's choices and the votes on it.
+    public struct CardChoice: Equatable, Sendable, Encodable {
+        public var id: String
+        public var text: String
+        public var number: Int?
+        public var votes: [Card.Vote]
+
+        private enum CodingKeys: String, CodingKey {
+            case number = "n"
+            case id, text, votes
+        }
+    }
+
+    public struct Card: Equatable, Sendable, Encodable {
         public struct Vote: Equatable, Sendable, Encodable {
             public var who: String
             public var name: String
@@ -122,7 +125,7 @@ public struct DockChrome: Equatable, Sendable, Encodable {
 
         public var asked: Bool
         public var decided: String?
-        public var choices: [Choice]
+        public var choices: [DockChrome.CardChoice]
         public var own: String?
         public var fell: String?
     }

@@ -103,7 +103,7 @@ extension PageView {
             handle: me, name: named(me), x: frame.x(mine), y: frame.y(mine), cls: "me", title: named(me),
             label: label("who:\(me)", words.text("ui.page.you")))
         let tokens = zip(who, names).map { pair, name in
-            token(pair.0, name, frame.x(pair.1), frame.y(pair.1), label("who:\(pair.0)", name), words)
+            token(pair.0, name, (frame.x(pair.1), frame.y(pair.1)), label("who:\(pair.0)", name), words)
         }
         return Yard(
             width: x1 - x0, height: y1 - y0, walk: walk, me: you, who: tokens,
@@ -133,15 +133,15 @@ extension PageView {
     }
 
     /// One the panel no longer lists has left the fight: drawn faded where it was last.
-    private func token(_ handle: String, _ name: String, _ x: Double, _ y: Double, _ label: Label, _ words: Words) -> YardToken {
+    private func token(_ handle: String, _ name: String, _ at: (x: Double, y: Double), _ label: Label, _ words: Words) -> YardToken {
         let creature = (panel?["creatures"]?.array ?? []).first { $0["handle"]?.string == handle }
         let health = creature?["health"]?.string
         let band = health.map { words.text("ui.panel.health.\($0)") }
         let down = creature == nil || health == "down" ? " down" : ""
         let title = [name, band ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
         return YardToken(
-            handle: handle, name: name, kind: creature?["kind"]?.string, x: x, y: y, cls: "\(creature?["side"]?.string ?? "gone")\(down)",
-            title: title, label: label)
+            handle: handle, name: name, kind: creature?["kind"]?.string, x: at.x, y: at.y,
+            cls: "\(creature?["side"]?.string ?? "gone")\(down)", title: title, label: label)
     }
 
     /// How far the human may still walk this turn.

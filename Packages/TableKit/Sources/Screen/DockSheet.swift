@@ -62,7 +62,7 @@ extension PageView {
                 DockChrome.Card.Vote(who: $0.who, name: $0.name, initial: initial($0.name), mine: $0.who == me)
             }
             let number = listed.first { $0.id == id }.map(\.number)
-            return DockChrome.Card.Choice(id: id, text: choice["text"]?.string ?? "", number: number, votes: votes)
+            return DockChrome.CardChoice(id: id, text: choice["text"]?.string ?? "", number: number, votes: votes)
         }
         var own: String?
         if let words = spoken(card.own?["words"]?.string) { own = "\(card.own?["name"]?.string ?? ""): «\(words)»" }

@@ -117,7 +117,7 @@ extension PageView {
     /// The panel's line on the human's character, to tell whether a sheet still holds.
     var meMark: String {
         let now = (frame ?? situation).map { $0.body["situation"]?["me"] ?? .null } ?? .null
-        return (try? Tape.encoder.encode(now)).map { String(decoding: $0, as: UTF8.self) } ?? "null"
+        return (try? Tape.encoder.encode(now)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "null"
     }
 
     /// How much has happened at the table: the story's lines, shown or held for their narration.

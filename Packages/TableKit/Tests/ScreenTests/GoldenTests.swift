@@ -45,7 +45,7 @@ func difference(_ want: JSONValue?, _ got: JSONValue?, at path: String = "") -> 
 
 private func describe(_ value: JSONValue?) -> String {
     guard let value, let data = try? Tape.encoder.encode(value) else { return "nothing" }
-    return String(decoding: data.prefix(200), as: UTF8.self)
+    return String(bytes: data.prefix(200), encoding: .utf8) ?? "not UTF-8"
 }
 
 @Suite struct GoldenTests {
