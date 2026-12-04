@@ -12,7 +12,7 @@ The Fine Print app is a frame around the table's web page. Stas decided on 2026-
 
 1. Stas plays *The Silent Mill* scenes 1 and 3 on his iPhone on the native table, with no WebView, and the screen never shows a line before the Narrator has told it.
 2. The Swift screen equals the page's screen on every recorded moment: zero differences against the goldens nat20-table writes (design §4).
-3. A signed-in player with a copied link is at the table in two taps (Paste, Sit at the table); a returning player in one (Last table).
+3. A signed-in player sits at the table with one tap and one scan of the code on the Mac; a returning player with one tap (Last table). Nothing is typed or pasted.
 4. Every player-facing line on these screens has been read by Vera, and none tells the player they typed it wrong or to type a command.
 5. The WebView is deleted from the app after the first native scene (Stas, decision 4 in design §15).
 
@@ -21,7 +21,7 @@ The Fine Print app is a frame around the table's web page. Stas decided on 2026-
 | Not here | Why |
 |---|---|
 | The Mac layout | CON-39; `TableUI` is shared, the wide window is drawn there (design §13) |
-| A list of tables to sit at; the link moving to the developer screen | Needs a deployed table server; designed with it (Stas, 2026-12-04) |
+| A list of tables to sit at | Needs a deployed table server; designed with it (Stas, 2026-12-04) |
 | Dynamic Island, Live Activity, "Whose turn?" | No row until Stas asks (design §13) |
 | Tap the plan to move; the chrome die | Needs a wire intent with a point; die is wireframe only (decision 5) |
 | More settings: voice, die, language, text size | Three groups and no more (Stas, 2026-12-04); text size, motion and language follow the phone |
@@ -44,7 +44,7 @@ P0 unless marked. Each row is checkable; the layer that checks it is in §6.
 | State | Shows | Leaves by |
 |---|---|---|
 | Signed out | Sign in | A finished sign-in → Table link (a link from another app that was waiting asks its question first, A2) |
-| Signed in, no table | Table link | Sit at the table → the table; Sign out → Sign in |
+| Signed in, no table | Table link | A scanned code or Last table → the table; Sign out → Sign in |
 | At a table | The four pages | Leave → Table link; Sign out → stays at the table with the signed-out notice |
 
 - **A1.** The table link is never shown while signed out. *Change from today*: the link and the account are on one form now.
@@ -60,10 +60,16 @@ P0 unless marked. Each row is checkable; the layer that checks it is in §6.
 
 ### 5.3 Table link
 
-- **L1.** "Paste" is the system paste control: no "Allow Paste" prompt.
-- **L2.** "Sit at the table" is inactive until the field holds text. A text that is not a table link shows "That is not a link to a table. Copy it again on the Mac." under the field and keeps the text; it never clears what the player pasted.
-- **L3.** "Last table: <Mac name>" appears only when there was a last table; the name has no `.local`.
-- **L4.** "Settings" opens Settings (§5.4).
+The game on the Mac shows its table link as a QR code, and the code holds the app's deep link (`fineprint://…`, the link format the app takes today). Stas, 2026-12-04, on the canvas: «Давай сделаем читалку QR кода с диплинк в приложение». *Change from the design:* the field, "Paste" and "Sit at the table" leave this screen.
+
+- **L1.** The screen holds the name, "Start the game on your Mac and scan the square code it shows.", one button "Scan the code", and "Last table" when there is one.
+- **L2.** "Scan the code" opens the camera inside the app, with "Point the camera at your Mac's screen." and "Cancel". A code that holds a table link sits the player at that table at once: they pointed the camera at the code themselves, so A2's question is not asked. Any other code shows "That is not the game's code. Scan the one on your Mac." and the camera stays open.
+- **L3.** The phone's own Camera app reads the same code and opens Fine Print through the deep link; that is a link from another app, so A2's question is asked.
+- **L4.** The camera refused: the screen shows "Fine Print needs the camera to read the code on your Mac." with "Allow the camera", which opens the phone's Settings page for Fine Print. Nothing else changes.
+- **L5.** "Last table: <Mac name>" appears only when there was a last table; the name has no `.local`. It sits the player at that table with no scan.
+- **L6.** Pasting a link moves to the Developer screen (D3): the simulator has no camera, and a developer still needs it. No player meets a field for a link.
+- **L7.** "Settings" opens Settings (§5.4).
+- **L8.** On the Mac (a `table:` change): the game prints the code where it starts, as well as copying the link as it does today. The code carries the same link, tokens included, and lasts as long as the run.
 
 ### 5.4 Settings
 
@@ -86,7 +92,7 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 
 - **D1.** A state of the app: on in a debug build; in any build, on after seven taps on "Version" (the Developer row appears as the sign it took). Off by its own switch, the first row of the Developer screen.
 - **D2.** While on: a "Developer" row in Settings, and a "Dev" capsule under "Settings" at the table that opens the Developer screen as a sheet at half height over the live table. While off: neither exists, and nothing at the table differs from a player's build.
-- **D3.** Rows as design §7.6: the table (host, port, socket, wire version, hash match, run), the seat (last `seq`, held lines, open ask, faults with their log), the relay (calls carried, last call's time, when the sign-in refreshes). Never a token.
+- **D3.** Rows as design §7.6: the table (host, port, socket, wire version, hash match, run, and "Paste a link" with its "Sit at the table", L6), the seat (last `seq`, held lines, open ask, faults with their log), the relay (calls carried, last call's time, when the sign-in refreshes). Never a token.
 - **D4.** "Record this table" records the seat's messages and the app's own actions in order, in the form the golden script replays; "Share the recording" hands the file to the system share sheet. English only; not Vera's.
 
 ### 5.6 The table's frame
@@ -132,9 +138,10 @@ The Mac's wide window; the table list once a table server is deployed; the Live 
 | Goal 1, R2 | Each held line, death and map line, cut at the message before its narration | 0 shown early | test, no model |
 | R2a | A recording of each release (`unnarrated`, the next question) | held lines shown | test, no model |
 | R3 | Recorded messages decode; unknown kind skipped; bad known kind stops at the version notice | all pass | test, no model |
-| A1 to A3, S1, S2, L2, F2, P3, D2 | The entry states, a closed sign-in sheet, a refused link, leave and return, the legend open on the first look and folded after, developer mode on and off | all pass | UI test on the simulator |
+| A1 to A3, S1, S2, L2 to L6, F2, P3, D2 | The entry states, a closed sign-in sheet, a table code and a wrong code fed to the scanner, a deep link from outside, the camera refused, leave and return, the legend open on the first look and folded after, developer mode on and off | all pass | UI test on the simulator (scans injected) |
+| L2, L8 | Stas scans the code the game prints on his Mac with his iPhone and sits | done | a person |
 | F5, R5 | No `pause` anywhere in the app, the seat wire, the page or the loop; a recording with a locked phone still resumes the same turn | none left; passes | test, no model (both repos) |
-| Goal 3 | Taps from a copied link to the table; from launch to the last table | 2; 1 | UI test on the simulator |
+| Goal 3 | Taps from Table link to the table with a code in view; from launch to the last table | 1 and a scan; 1 | UI test on the simulator |
 | E1 | Simulator tour pictures of every page and state in §8, both themes and languages | reviewed | a person |
 | Goal 4 | Vera reads the lines of §7 | no stop of her own on these screens' words; her two known stops are outside (§3) | Vera, then a person |
 | Goal 1 | Stas plays Mill s1 and s3 on his iPhone with developer mode on; the Developer screen shows 0 faults at the end | done | a person |
@@ -142,14 +149,14 @@ The Mac's wide window; the table list once a table server is deployed; the Live 
 
 ## 7. Words
 
-New since Vera's last read, or never read by her: "Settings", "Done", "Legend", "How much of your plan is left", "Vibrate when it is your turn", "Version", "Credits and licences", "Last table: stas-air". She read them with this spec (§11). The party-map design's legend lines are unchanged; only where they stand changes. Everything else is in `Words.swift`, the table's `UI_WORDS`, or the party-map design §6.3, and is unchanged. The Russian lines come with the PR that adds them and go to Vera again.
+New since Vera's last read, or never read by her: "Start the game on your Mac and scan the square code it shows.", "Scan the code", "Point the camera at your Mac's screen.", "Cancel", "That is not the game's code. Scan the one on your Mac.", "Fine Print needs the camera to read the code on your Mac.", "Allow the camera", "Settings", "Done", "Legend", "How much of your plan is left", "Vibrate when it is your turn", "Version", "Credits and licences", "Last table: stas-air". She read them with this spec (§11); the first line and the camera's line changed after her read. Gone from the player's screens: "Link to the table", "Paste", "That is not a link to a table. Copy it again on the Mac." The party-map design's legend lines are unchanged; only where they stand changes. Everything else is in `Words.swift`, the table's `UI_WORDS`, or the party-map design §6.3, and is unchanged. The Russian lines come with the PR that adds them and go to Vera again.
 
 ## 8. What the canvas owes, once this is accepted
 
 The canvas draws each screen in one state. Drawn once, after acceptance, light and dark:
 
 1. Sign in: signing in, and the failure line. The button with words alone (S3).
-2. Table link: first visit (no last table), a refused link with the line under the field.
+2. Table link redrawn for the code (L1), first visit and with a last table; the camera with its line; a wrong code; the camera refused (L4).
 3. Settings over the live table, with the Developer row.
 4. Map with the legend folded into "Legend" (P3).
 5. The four notices over a page (F7).
@@ -165,12 +172,13 @@ The design owes the same pass: §7.1's paused dock row and its line that the wir
 | 1 | Does the ChatGPT mark waiting on OpenAI block the app? | No. The words-only button ships until OpenAI says yes (S3) |
 | 2 | The map legend: always shown, or folded after the first look? | Folded after the first look (P3). Amends the accepted party-map design §6.1 in nat20-table; that line and MAP-40's row change when the rows are written |
 | 3 | The table's paused lines ask for `/pause`, which the phone cannot type | Pause goes entirely: «Убираем паузу совсем она не нужна, делаем потом менеджмент сессий если понадобится отдельной задачей» (F5, R5) |
+| 4 | Keep the Table link screen, or move it into Settings? | Keep it, with a QR code from the Mac in place of pasting: «игра на Mac показывает QR-код. Да!», then «Давай сделаем читалку QR кода с диплинк в приложение» (§5.3) |
 
 No question is open.
 
 ## 10. Order
 
-The design's PR list (§14) stands, with one `table:` PR before its PR 1: the pause leaves the table (R5). This spec maps onto the list: PR 1 (`table:`) and PRs 2 and 3 carry §5.8; PR 4 carries §5.1 to §5.4 and §5.6; PR 5 to PR 8 carry §5.7; PR 9 carries §5.5. PR 5 waits on AGT-159, PR 6 on MAP-39's client half, PR 8 on MAP-40 PR 3.
+The design's PR list (§14) stands, with two `table:` PRs before its PR 1: the pause leaves the table (R5), and the game prints the table's code on the Mac (L8; a QR library under a permissive licence, Rule 7). This spec maps onto the list: PR 1 (`table:`) and PRs 2 and 3 carry §5.8; PR 4 carries §5.1 to §5.4 and §5.6; PR 5 to PR 8 carry §5.7; PR 9 carries §5.5. PR 5 waits on AGT-159, PR 6 on MAP-39's client half, PR 8 on MAP-40 PR 3.
 
 ## 11. Read by
 
@@ -179,6 +187,7 @@ The design's PR list (§14) stands, with one `table:` PR before its PR 1: the pa
 - **Gone with the pause:** the paused dock she asked about ("Paused / Go on: Who paused it, me or the game? Why? Have I lost anything?"). Stas removed the pause entirely (§9).
 - **The folded legend** (a second read, the same day): she understood it at once ("I tap the strip, it shrinks to a button called 'Legend', and I can open it again whenever I like"). "Legend" made her wonder for a moment whether it meant a story, "Not for long." What made her smile: "the idea of our own handwriting going onto a dead man's map, and watching the new note being written in while I look."
 - **Her two stops, unchanged and outside this spec** (§3): "'Sign in with ChatGPT' is the only button and I don't have ChatGPT. I would close the app there." and "'Start the game on your Mac.': With what? [...] Will it ask me to open Terminal? If it does, I'm done."
+- **Scanning the code** (a third read, the same day): no stop on the screen itself ("There's only one button and I know why I'm pressing it"). "It shows a code" first read as a number to type, so the line now says "square code"; "code" four times in a few screens, so the camera's line now says "your Mac's screen". "Last table": "If I tap it, does it reconnect without the code? It doesn't say." It does (L5); the word stays. Her stop at "Start the game on your Mac" stands, as before.
 - **Lines she stumbled on, left as they are** (the first is the design's, the next two are in `Words.swift` today; a change goes to Stas first):
   - "How much of your plan is left: How much of what? Is it minutes, words, money? Am I going to run out halfway through a chapter?" Her second read of this row; the first changed it from "How much is left".
   - "Another phone carries this table now.: Whose phone? Did someone take my game away from me? 'Carries' is a strange word for that."
