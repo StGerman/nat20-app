@@ -3,8 +3,8 @@ import Foundation
 /// Where a table is and the tokens to sit at it, from the link the table prints and copies
 /// (`fineprint://table?host=…&port=…&token=…&relay=…`, nat20-table `listener.ts`).
 ///
-/// The seat token goes into the page's address; the relay token, when there is one, stays in Swift
-/// and never reaches the page (docs/system-design.md §4.3).
+/// The seat token opens the seat wire and fetches the art; the relay token, when there is one, opens
+/// the relay wire only (docs/system-design.md §4.3). A link read from a QR code is the same link.
 public struct TableLink: Equatable, Sendable {
     public let host: String
     public let port: Int
@@ -32,16 +32,27 @@ public struct TableLink: Equatable, Sendable {
         self.init(host: host, port: port, seatToken: token, relayToken: relay)
     }
 
-    /// The page, served by the table, with the seat token and nothing else; `app` tells the page that
-    /// the app's own «leave» button stands at its top left.
-    public var pageURL: URL {
-        var parts = base(scheme: "http")
-        parts.path = "/index.html"
-        parts.queryItems = [
-            URLQueryItem(name: "port", value: String(port)), URLQueryItem(name: "token", value: seatToken),
-            URLQueryItem(name: "app", value: "fineprint"),
-        ]
+    /// The seat wire, with the seat token: the one way the game comes in (picture-book system design §5.1).
+    public var seatURL: URL {
+        var parts = base(scheme: "ws")
+        parts.path = "/"
+        parts.queryItems = [URLQueryItem(name: "token", value: seatToken)]
         return parts.url ?? URL(fileURLWithPath: "/")
+    }
+
+    /// Where the table serves a picture its data named (`plates/…`, `portraits/…`); the seat token goes
+    /// in a header, never in the address (system design §7).
+    public func artURL(_ path: String) -> URL? {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard !parts.isEmpty, parts.allSatisfy({ !$0.isEmpty && $0 != ".." && $0 != "." }) else { return nil }
+        var url = base(scheme: "http")
+        url.path = "/art/" + path
+        return url.url
+    }
+
+    /// The Mac's name as the player knows it: the host without `.local` (spec L5).
+    public var name: String {
+        host.hasSuffix(".local") ? String(host.dropLast(".local".count)) : host
     }
 
     /// The relay wire, when the link carries a relay token.
