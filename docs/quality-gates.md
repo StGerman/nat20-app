@@ -14,6 +14,7 @@ gate, with no path filter, so `ci-ok` always reports. Run the same checks locall
 | Tests | `swift-test` | a failing test, or any compiler warning (`-warnings-as-errors`), in every package under `Packages/` | `cargo test --locked` |
 | Pinned dependencies | `swift-test` | a `Package.resolved` that doesn't match `Package.swift` (`--force-resolved-versions`) | `--locked` |
 | App build | `ios-app` | the Fine Print app (`ios/FinePrint`) not building for a real iPhone, unsigned, or any compiler warning | `cargo build` |
+| UI tests | `ios-app` | a failing XCUITest in `ios/FinePrint/UITests` on the simulator: the entry states, the scanner, a deep link, the camera refused, leave and return, the dock folded and whole, against a fake table on `127.0.0.1` | none |
 
 ## Limits (`.swiftlint.yml`)
 
@@ -38,8 +39,8 @@ N2), held by two custom rules: `screen_pure_imports` (imports `Foundation` and `
 ## Tests
 
 - Swift Testing (`@Test`, `#expect`, `#require`), no XCTest. `@Suite(.serialized)` where a fake holds
-  static state, such as a `URLProtocol` stub. XCTest only for UI or performance tests, should the app
-  ever need them, in their own target.
+  static state, such as a `URLProtocol` stub. XCTest only for UI tests, in their own target
+  (`FinePrintUITests`); what a UI test sets at launch (`-uitest…`) is read in a debug build only.
 - Fakes only: a `URLProtocol` stub or a real listener on `127.0.0.1`, never a real account or model
   (nat20-table decision 0080). The phone itself is Stas's run.
 - Logic lives in Swift packages under `Packages/`, tested with `swift test` on macOS; the app target
@@ -52,8 +53,6 @@ N2), held by two custom rules: `screen_pure_imports` (imports `Foundation` and `
   builds in CI.
 - `goldens-drift` (weekly, `.github/workflows/goldens-drift.yml`): the app's goldens against nat20-table
   `main`'s; red means `ci/pull-goldens.sh` is owed. Reads nat20-table with the `TABLE_READ_TOKEN` secret.
-- The sign-in spike `ios/SignInSpike/`: excluded from lint, tested by `ios-siwc.yml`, removed when the
-  app's sign-in lands.
 
 ## Adding a gate
 
