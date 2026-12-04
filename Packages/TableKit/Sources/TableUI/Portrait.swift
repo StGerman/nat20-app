@@ -6,6 +6,8 @@ import SwiftUI
 struct Portrait: View {
     /// The creature's handle, as the seat names it; nil draws the initial.
     let handle: String?
+    /// The engine's name for its kind (`Goblin Warrior`), the face a creature with no face of its own takes.
+    var kind: String?
     let name: String
     let size: CGFloat
     let art: ArtCache?
@@ -25,7 +27,7 @@ struct Portrait: View {
         .accessibilityHidden(true)
         .task(id: handle) {
             guard let art, let handle else { return }
-            for path in Self.paths(handle) {
+            for path in Self.paths(handle, kind: kind) {
                 if let image = try? await art.image(path, pixels: Int(size * 3)) {
                     picture = image
                     return
@@ -34,10 +36,13 @@ struct Portrait: View {
         }
     }
 
-    /// The files the table may serve for a handle, as its `faceFiles` names them: the handle, then the
-    /// handle without its number (`goblin_2` is `goblin`).
-    nonisolated static func paths(_ handle: String) -> [String] {
+    /// The files the table may serve for a handle, as its `faceFiles` names them: the handle, the handle
+    /// without its number (`goblin_2` is `goblin`), then the kind in lower case with `_` for spaces.
+    nonisolated static func paths(_ handle: String, kind: String? = nil) -> [String] {
         let bare = handle.replacingOccurrences(of: #"_\d+$"#, with: "", options: .regularExpression)
-        return (bare == handle ? [handle] : [handle, bare]).map { "portraits/\($0).jpg" }
+        let byKind = kind?.lowercased().split(separator: " ").joined(separator: "_")
+        var names: [String] = []
+        for name in [handle, bare, byKind ?? ""] where !name.isEmpty && !names.contains(name) { names.append(name) }
+        return names.map { "portraits/\($0).jpg" }
     }
 }

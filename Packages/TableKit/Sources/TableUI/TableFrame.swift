@@ -48,7 +48,7 @@ public struct TableFrame: View {
         } else {
             TabView(selection: $state.page) {
                 StoryView(screen: screen, art: art, words: words) { state.overlay = .roll($0) }.tag(TableViewState.Page.story)
-                PlaceholderPage(mark: .landPlot, word: screen.chrome.tabs.where).tag(TableViewState.Page.place)
+                WherePage(screen: screen, art: art) { state.page = .map }.tag(TableViewState.Page.place)
                 PlaceholderPage(mark: .map, word: words.map).tag(TableViewState.Page.map)
             }
             #if os(iOS)

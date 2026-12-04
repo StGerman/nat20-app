@@ -27,4 +27,5 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
 @Test func aFaceIsAskedForAsTheTableNamesIt() {
     #expect(Portrait.paths("ilsa") == ["portraits/ilsa.jpg"])
     #expect(Portrait.paths("goblin_2") == ["portraits/goblin_2.jpg", "portraits/goblin.jpg"])
+    #expect(Portrait.paths("gw_1", kind: "Goblin Warrior") == ["portraits/gw_1.jpg", "portraits/gw.jpg", "portraits/goblin_warrior.jpg"])
 }
