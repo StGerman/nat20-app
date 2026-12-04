@@ -7,13 +7,18 @@ public struct TableWords: Sendable {
     public let send: String
     public let developer: String
     let rollNo: String
+    /// A pick's way out, and what VoiceOver hears for the bar's dots.
+    let back: String
+    let questionWaiting: String
+    let mapUnopened: String
 
     public init(_ language: String) {
         self = language == "ru" ? .russian : .english
     }
 
-    private init(map: String, settings: String, leave: String, send: String, developer: String, rollNo: String) {
-        (self.map, self.settings, self.leave, self.send, self.developer, self.rollNo) = (map, settings, leave, send, developer, rollNo)
+    private init(_ lines: [String]) {
+        (map, settings, leave, send, developer, rollNo) = (lines[0], lines[1], lines[2], lines[3], lines[4], lines[5])
+        (back, questionWaiting, mapUnopened) = (lines[6], lines[7], lines[8])
     }
 
     /// "Roll no. 11", «Бросок № 11»: never the bare id (decision 0098); the log keeps `r11`.
@@ -22,8 +27,10 @@ public struct TableWords: Sendable {
         return rollNo.replacingOccurrences(of: "{0}", with: number)
     }
 
-    static let english = TableWords(
-        map: "Map", settings: "Settings", leave: "Leave the table", send: "Send", developer: "Dev", rollNo: "Roll no. {0}")
-    static let russian = TableWords(
-        map: "Карта", settings: "Настройки", leave: "Встать из-за стола", send: "Отправить", developer: "Dev", rollNo: "Бросок № {0}")
+    static let english = TableWords([
+        "Map", "Settings", "Leave the table", "Send", "Dev", "Roll no. {0}", "Back", "A question is waiting", "Not opened yet",
+    ])
+    static let russian = TableWords([
+        "Карта", "Настройки", "Встать из-за стола", "Отправить", "Dev", "Бросок № {0}", "Назад", "Ждёт вопрос", "Ещё не открыта",
+    ])
 }

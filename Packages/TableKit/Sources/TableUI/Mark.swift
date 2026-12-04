@@ -15,7 +15,8 @@ public enum Mark: String, CaseIterable, Sendable {
     case lock
 
     public var image: Image {
-        Image("Marks/\(rawValue)", bundle: .module).renderingMode(.template)
+        // Never without its word, so the word is what VoiceOver reads.
+        Image(decorative: "Marks/\(rawValue)", bundle: .module).renderingMode(.template)
     }
 }
 

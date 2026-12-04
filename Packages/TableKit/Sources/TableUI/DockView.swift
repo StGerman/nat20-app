@@ -12,14 +12,15 @@ struct DockView: View {
     let actions: TableActions
 
     private var dock: DockChrome { screen.chrome.dock }
-    private var whole: Bool { dock.open && (state.page == .story || state.page == .place) }
+    /// A card stays whole after the vote too, read-only, so the others' votes and the decision show.
+    private var whole: Bool { (dock.open || dock.card != nil) && (state.page == .story || state.page == .place) }
 
     var body: some View {
         Group {
             if whole {
                 VStack(alignment: .leading, spacing: 8) {
-                    DockLines(screen: screen, state: state, actions: actions)
-                    fieldRow
+                    DockLines(screen: screen, state: state, words: words, actions: actions)
+                    if dock.open { fieldRow }
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("dock.whole")
