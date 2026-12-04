@@ -1,45 +1,63 @@
 import SwiftUI
 import TableLink
+import TableUI
 
 @main
 struct FinePrintApp: App {
-    @State private var account = Account()
-    /// The table the player sits at, or nil on the connect screen.
-    @State private var table: TableLink?
-    /// The last table's link, so the app can sit down again after a restart. Its tokens live only as long as that run.
-    @AppStorage("table") private var kept = ""
-    /// A link opened from another app, waiting for the player's yes: a table the phone sits at runs its
-    /// model calls on the player's ChatGPT, so nobody else's link may start that on its own.
-    @State private var offered: TableLink?
+    @State private var flow = AppFlow()
+    @State private var sheet: Sheet?
+    @AppStorage(Preferences.appearance) private var appearance = Preferences.Appearance.phone
+    @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
     private let words = Words.current
+
+    /// What opens over any screen (system design §4.4).
+    enum Sheet: String, Identifiable {
+        case settings, developer
+        var id: String { rawValue }
+    }
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                if let table {
-                    // A new link is a new table: a new screen, with its own page and relay.
-                    TableScreen(link: table, account: account, leave: { self.table = nil }).id(table.text)
-                } else {
-                    ConnectScreen(account: account, kept: TableLink(kept)) { link in sit(at: link) }
+            root
+                .preferredColorScheme(appearance.scheme)
+                .tint(Theme.accent)
+                .onOpenURL { flow.open($0) }
+                .sheet(item: $sheet) { sheet in
+                    switch sheet {
+                    case .settings: SettingsSheet(account: flow.account) { self.sheet = .developer }
+                    case .developer:
+                        DeveloperScreen { text in
+                            guard let link = TableLink(text) else { return false }
+                            flow.sit(at: link)
+                            return true
+                        }
+                        .presentationDetents([.medium, .large])
+                    }
                 }
-            }
-            .onOpenURL { url in
-                offered = TableLink(url.absoluteString)
-            }
-            .alert(
-                words.tableAt, isPresented: Binding(get: { offered != nil }, set: { if !$0 { offered = nil } }),
-                presenting: offered
-            ) { link in
-                Button(words.sitDown) { sit(at: link) }
-                Button(words.cancel, role: .cancel) {}
-            } message: { _ in
-                Text(words.linkFromOutside)
-            }
+                .alert(
+                    words.tableAt, isPresented: Binding(get: { flow.asking }, set: { if !$0 { flow.offered = nil } }),
+                    presenting: flow.offered, actions: offeredActions, message: { _ in Text(words.linkFromOutside) })
         }
     }
 
-    private func sit(at link: TableLink) {
-        kept = link.text
-        table = link
+    /// "Sit at this table?" for a link opened from another app (A2): yes leaves any other table.
+    @ViewBuilder private func offeredActions(_ link: TableLink) -> some View {
+        Button(words.sitDown) { flow.sit(at: link) }
+        Button(words.cancel, role: .cancel) { flow.offered = nil }
+    }
+
+    @ViewBuilder private var root: some View {
+        switch flow.place {
+        case .starting: Theme.ground.ignoresSafeArea()
+        case .signedOut: SignInScreen(account: flow.account)
+        case .link: LinkScreen(lastTable: flow.lastTable, sit: flow.sit(at:)) { sheet = .settings }
+        case .table(let store):
+            // A new link is a new table: a new screen, with its own sockets.
+            TableScreen(
+                store: store, account: flow.account, leave: flow.leave, settings: { sheet = .settings },
+                developer: developerMode ? { sheet = .developer } : nil
+            )
+            .id(ObjectIdentifier(store))
+        }
     }
 }
