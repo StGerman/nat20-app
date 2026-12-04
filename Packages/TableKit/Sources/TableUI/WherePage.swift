@@ -31,15 +31,18 @@ struct YardView: View {
         GeometryReader { space in
             // Clamped while the fingers move too: never smaller than a face's room, never past four times.
             let scale = fit(space.size) * min(max(zoom * pinch, 1), 4)
+            let (width, height) = (bounds.width, bounds.height)
             ScrollView([.horizontal, .vertical]) {
                 // The yard at its own size, centred on the page when it is smaller than the page.
-                YardDrawing(yard: yard, scale: scale, words: words, art: art)
-                    .frame(width: yard.width * scale, height: yard.height * scale, alignment: .topLeading)
-                    .frame(width: max(yard.width * scale, space.size.width), height: max(yard.height * scale, space.size.height))
+                YardDrawing(yard: yard, scale: scale, shift: CGPoint(x: -bounds.minX, y: -bounds.minY), words: words, art: art)
+                    .frame(width: width * scale, height: height * scale, alignment: .topLeading)
+                    .frame(width: max(width * scale, space.size.width), height: max(height * scale, space.size.height))
             }
             .scrollIndicators(.hidden)
             // Opens on the player, wherever the yard puts them.
-            .defaultScrollAnchor(UnitPoint(x: yard.me.x / max(yard.width, 1), y: yard.me.y / max(yard.height, 1)))
+            .defaultScrollAnchor(
+                UnitPoint(x: (yard.me.x - bounds.minX) / max(bounds.width, 1), y: (yard.me.y - bounds.minY) / max(bounds.height, 1))
+            )
             .background(Theme.ground)
             .gesture(
                 MagnifyGesture().updating($pinch) { value, state, _ in state = value.magnification }
@@ -51,8 +54,15 @@ struct YardView: View {
     /// Points per foot: the whole yard on the page when it fits, but never so small that a face is less
     /// than the 3.8 feet the screen placed the names around (its marks are 1.9 feet in radius).
     private func fit(_ size: CGSize) -> CGFloat {
-        guard yard.width > 0, yard.height > 0 else { return YardDrawing.footForFace }
-        return max(YardDrawing.footForFace, min((size.width - 24) / yard.width, (size.height - 24) / yard.height))
+        guard bounds.width > 0, bounds.height > 0 else { return YardDrawing.footForFace }
+        return max(YardDrawing.footForFace, min((size.width - 24) / bounds.width, (size.height - 24) / bounds.height))
+    }
+
+    /// The yard and its plan together, in the yard's feet: the plan may reach past the marks.
+    private var bounds: CGRect {
+        let marks = CGRect(x: 0, y: 0, width: yard.width, height: yard.height)
+        guard let plan = yard.underlay else { return marks }
+        return marks.union(CGRect(x: plan.x, y: plan.y, width: plan.width, height: plan.height))
     }
 }
 
@@ -60,6 +70,8 @@ struct YardView: View {
 struct YardDrawing: View {
     let yard: Yard
     let scale: CGFloat
+    /// Feet added to every place, so a plan that reaches past the yard's top left is drawn whole.
+    let shift: CGPoint
     let words: Words
     let art: ArtCache?
 
@@ -71,6 +83,11 @@ struct YardDrawing: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            if let plan = yard.underlay {
+                PlanImage(plan: plan, art: art)
+                    .frame(width: plan.width * scale, height: plan.height * scale)
+                    .offset(x: (plan.x + shift.x) * scale, y: (plan.y + shift.y) * scale)
+            }
             if yard.walk > 0 { walkRing }
             ForEach(Array(yard.anchors.enumerated()), id: \.offset) { _, anchor in
                 Circle().fill(Theme.ink3).frame(width: 7, height: 7).position(at(anchor.x, anchor.y))
@@ -118,7 +135,10 @@ struct YardDrawing: View {
 
     /// A name where the screen placed it: its baseline at (x, y), anchored at its start, middle or end.
     private func label(at place: (x: Double, y: Double, anchor: String), text: String, color: Color, font: Font) -> some View {
+        // A wash of paper behind each name, so it reads on the painted plan.
         Text(text).font(font).foregroundStyle(color).fixedSize()
+            .padding(.horizontal, 3)
+            .background(Theme.ground.opacity(yard.underlay == nil ? 0 : 0.78), in: Capsule())
             .alignmentGuide(.leading) { size in
                 switch place.anchor {
                 case "start": 0
@@ -127,12 +147,38 @@ struct YardDrawing: View {
                 }
             }
             .alignmentGuide(.top) { $0[.lastTextBaseline] }
-            .offset(x: place.x * scale, y: place.y * scale)
+            .offset(x: (place.x + shift.x) * scale, y: (place.y + shift.y) * scale)
             .accessibilityHidden(true)
     }
 
     private func at(_ x: Double, _ y: Double) -> CGPoint {
-        CGPoint(x: x * scale, y: y * scale)
+        CGPoint(x: (x + shift.x) * scale, y: (y + shift.y) * scale)
+    }
+}
+
+/// The place's painted plan: its dark sheet in the dark, else the light one, dimmed in the dark.
+struct PlanImage: View {
+    let plan: Yard.Underlay
+    let art: ArtCache?
+    @Environment(\.colorScheme) private var scheme
+    @State private var image: CGImage?
+
+    var body: some View {
+        let path = scheme == .dark ? plan.dark ?? plan.light : plan.light
+        Group {
+            if let image {
+                Image(decorative: image, scale: 1).resizable()
+                    .brightness(scheme == .dark && plan.dark == nil ? -0.35 : 0)
+            } else {
+                Color.clear
+            }
+        }
+        .accessibilityHidden(true)
+        .task(id: path) {
+            image = nil
+            guard let art else { return }
+            image = try? await art.image(path, pixels: 2_400)
+        }
     }
 }
 
