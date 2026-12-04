@@ -1,0 +1,30 @@
+import SwiftUI
+
+/// The few choices kept across launches (spec §5.4), in `UserDefaults`.
+enum Preferences {
+    static let appearance = "appearance"
+    static let vibrate = "vibrate"
+    static let developer = "developer"
+
+    /// "As on the phone", "Light", "Dark".
+    enum Appearance: String, CaseIterable {
+        case phone, light, dark
+
+        var scheme: ColorScheme? {
+            switch self {
+            case .phone: nil
+            case .light: .light
+            case .dark: .dark
+            }
+        }
+    }
+
+    /// On in a debug build by default; seven taps on Version turn it on in any build (spec D1).
+    static var developerByDefault: Bool {
+        #if DEBUG
+            return true
+        #else
+            return false
+        #endif
+    }
+}
