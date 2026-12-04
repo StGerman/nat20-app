@@ -63,7 +63,7 @@ P0 unless marked. Each row is checkable; the layer that checks it is in §6.
 The game on the Mac shows its table link as a QR code, and the code holds the app's deep link (`fineprint://…`, the link format the app takes today). Stas, 2026-12-04, on the canvas: «Давай сделаем читалку QR кода с диплинк в приложение». *Change from the design:* the field, "Paste" and "Sit at the table" leave this screen.
 
 - **L1.** The screen holds the name, "Start the game on your Mac and scan the square code it shows.", one button "Scan the code", and "Last table" when there is one.
-- **L2.** "Scan the code" opens the camera inside the app, with "Point the camera at your Mac's screen." and "Cancel". A code that holds a table link sits the player at that table at once: they pointed the camera at the code themselves, so A2's question is not asked. Any other code shows "That is not the game's code. Scan the one on your Mac." and the camera stays open.
+- **L2.** "Scan the code" opens the camera inside the app, with "Point the camera at your Mac's screen." and "Cancel". A code that holds a table link sits the player at that table at once: they pointed the camera at the code themselves, so A2's question is not asked. Any other code is passed over without a word, and the camera stays open: the player is never told they scanned the wrong thing.
 - **L3.** The phone's own Camera app reads the same code and opens Fine Print through the deep link; that is a link from another app, so A2's question is asked.
 - **L4.** The camera refused: the screen shows "Fine Print needs the camera to read the code on your Mac." with "Allow the camera", which opens the phone's Settings page for Fine Print. Nothing else changes.
 - **L5.** "Last table: <Mac name>" appears only when there was a last table; the name has no `.local`. It sits the player at that table with no scan.
@@ -138,7 +138,7 @@ The Mac's wide window; the table list once a table server is deployed; the Live 
 | Goal 1, R2 | Each held line, death and map line, cut at the message before its narration | 0 shown early | test, no model |
 | R2a | A recording of each release (`unnarrated`, the next question) | held lines shown | test, no model |
 | R3 | Recorded messages decode; unknown kind skipped; bad known kind stops at the version notice | all pass | test, no model |
-| A1 to A3, S1, S2, L2 to L6, F2, P3, D2 | The entry states, a closed sign-in sheet, a table code and a wrong code fed to the scanner, a deep link from outside, the camera refused, leave and return, the legend open on the first look and folded after, developer mode on and off | all pass | UI test on the simulator (scans injected) |
+| A1 to A3, S1, S2, L2 to L6, F2, P3, D2 | The entry states, a closed sign-in sheet, a table code and another code fed to the scanner, a deep link from outside, the camera refused, leave and return, the legend open on the first look and folded after, developer mode on and off | all pass | UI test on the simulator (scans injected) |
 | L2, L8 | Stas scans the code the game prints on his Mac with his iPhone and sits | done | a person |
 | F5, R5 | No `pause` anywhere in the app, the seat wire, the page or the loop; a recording with a locked phone still resumes the same turn | none left; passes | test, no model (both repos) |
 | Goal 3 | Taps from Table link to the table with a code in view; from launch to the last table | 1 and a scan; 1 | UI test on the simulator |
@@ -149,14 +149,14 @@ The Mac's wide window; the table list once a table server is deployed; the Live 
 
 ## 7. Words
 
-New since Vera's last read, or never read by her: "Start the game on your Mac and scan the square code it shows.", "Scan the code", "Point the camera at your Mac's screen.", "Cancel", "That is not the game's code. Scan the one on your Mac.", "Fine Print needs the camera to read the code on your Mac.", "Allow the camera", "Settings", "Done", "Legend", "How much of your plan is left", "Vibrate when it is your turn", "Version", "Credits and licences", "Last table: stas-air". She read them with this spec (§11); the first line and the camera's line changed after her read. Gone from the player's screens: "Link to the table", "Paste", "That is not a link to a table. Copy it again on the Mac." The party-map design's legend lines are unchanged; only where they stand changes. Everything else is in `Words.swift`, the table's `UI_WORDS`, or the party-map design §6.3, and is unchanged. The Russian lines come with the PR that adds them and go to Vera again.
+New since Vera's last read, or never read by her: "Start the game on your Mac and scan the square code it shows.", "Scan the code", "Point the camera at your Mac's screen.", "Cancel", "Fine Print needs the camera to read the code on your Mac.", "Allow the camera", "Settings", "Done", "Legend", "How much of your plan is left", "Vibrate when it is your turn", "Version", "Credits and licences", "Last table: stas-air". She read them with this spec (§11); the first line and the camera's line changed after her read. Gone from the player's screens: "Link to the table", "Paste", "That is not a link to a table. Copy it again on the Mac." The party-map design's legend lines are unchanged; only where they stand changes. Everything else is in `Words.swift`, the table's `UI_WORDS`, or the party-map design §6.3, and is unchanged. The Russian lines come with the PR that adds them and go to Vera again.
 
 ## 8. What the canvas owes, once this is accepted
 
 The canvas draws each screen in one state. Drawn once, after acceptance, light and dark:
 
 1. Sign in: signing in, and the failure line. The button with words alone (S3).
-2. Table link redrawn for the code (L1), first visit and with a last table; the camera with its line; a wrong code; the camera refused (L4).
+2. Table link redrawn for the code (L1), first visit and with a last table; the camera with its line; the camera refused (L4).
 3. Settings over the live table, with the Developer row.
 4. Map with the legend folded into "Legend" (P3).
 5. The four notices over a page (F7).
