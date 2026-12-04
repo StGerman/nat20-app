@@ -40,6 +40,8 @@ What this document adds:
 4. One navigation proposal that differs from today's page: a bottom bar with all four pages (§7.1).
 5. Exit rows with the lowest layer that tests each (§12).
 
+What it reverses, so that it is not done quietly: the one-time swipe hint and the page dots (registries design §6.4 and §9.4, party-map exit row 5) give way to the worded bar; and a person only heard of loses the face they get today (§7.5, decision 6).
+
 ## 3. Earlier work this builds on
 
 **The October design system** ("Nat20 SwiftUI design system", 2026-10-30, https://claude.ai/artifact/78zLwdKabKmkyN7gSkioR9, copy in `/mnt/project-files/demo/swiftui-design-system/`) drew four screens (Lobby, Table, Combat turn, Character sheet) before the game had a name, a typeface or pictures. It is the first SwiftUI design of this table and this document is its successor.
@@ -68,16 +70,20 @@ The page's reducer (`game/src/page/reduce.ts`, 618 lines) is not layout. It is d
 |---|---|---|
 | How | Port the reducer to Swift. Seat wire v1 unchanged | The table runs the reducer it has and sends `screen` frames. Swift draws them |
 | Display rules | Two copies (TypeScript and Swift) until the page is deleted, kept in step by shared recordings | One copy, where its tests already are |
-| New code | About 1,000 lines of Swift rules, plus a parity check | About 150 lines of TypeScript (`screenOf`, grown from `chromeOf`), plus Swift types |
+| New code | The reducer in Swift (618 lines of TypeScript today), plus a parity check | `screenOf`, grown from `chromeOf`, and the rules that live in `page/app.ts` today moved behind the seat: the lens, label placement, sheet parsing. Moved, not rewritten |
 | Tests with no model | Swift only (macOS runner or the Mac) | TypeScript on Linux, as today |
 | "Swift holds no game rule" (0093) | Broken: the telling order becomes Swift | Kept |
 | Never ahead of the telling | A rule in the client; held lines sit on the phone | Structural: a held line never leaves the Mac, like the map's told-through mark |
-| Version skew | Wire only | The screen shape (hash check in `hello`, as now) |
+| Version skew | v1's hash skips event bodies, so an old app skews silently | The hash covers the screen shape, so every older app is refused until updated. With one Mac and one phone that is a line on the screen, not a problem |
 | If the agent loop moves to the device ("4b") | Already there | The Swift views and `Screen` types stay; a Swift reducer is written then, and `screenOf` is retired |
 
 **Recommendation: B.** `Screen` is the seam: SwiftUI views take a `Screen` value and nothing else. Who computes it is one swappable piece, on the table today and on the device if variant 4b ever happens. Decision 0093 rejected "fully native" for the cost of rewriting the reducer; B is fully native without that rewrite.
 
-**What B costs:** `chromeOf` and the reducer, which table #558 marks `DEPRECATED(CON-38)` together with the old shell, would stay and move behind the seat. That PR's marks on `chromeOf` need to come off if this is accepted.
+**What B costs, plainly:**
+
+- B saves the reducer and the display rules, nothing else. Decision 0093 priced "fully native" as the reducer, the story, the lenses and the sheet; the last three are written in Swift under A and under B alike.
+- Three things the page does at once on a tap wait for the table under B unless the phone does them itself: an answered question closes, a chosen move is marked, a replaced preview goes. The phone does them (§5, "what stays on the phone") and the next frame confirms or undoes them.
+- `chromeOf`, which the open table #558 marks `DEPRECATED(CON-38)` with the old shell, would stay and move behind the seat. That mark comes off if this is accepted.
 
 ## 5. The screen wire (seat wire v2)
 
@@ -85,7 +91,7 @@ A sketch; the exact fields land contract-first in PR 1 (zod schema, fixture, has
 
 Phone to table:
 
-- `attach {have?: rev}`: on connect and reconnect. The table answers with a full screen.
+- `attach`: on connect and reconnect. The table answers with a full screen.
 - `intent`, `command`: as in v1.
 
 Table to phone:
@@ -96,24 +102,26 @@ Table to phone:
 
 ```
 Line   { id, beat, spans, who?, to?, title?, cap?, meets?, opener?, picture? }
-beat   narration | speech | words | act | fact | place | opener | picture | info | end
+beat   narration | speech | words | act | fact | refused | place | opener | picture | note | info | end
 spans  [{ t, person? } | { roll }]            person makes a name tappable; roll is a token "no. 11"
 meets  [{ person, name, face? }]              the face at the line's start, once per chapter
 opener { name, look?, picture?: { url, focus, shows } }    no picture = title page
+note   { id }                                 "New ink on the map." with its button; opens the map at that note
+fresh  a mark on the row the scroll stops at, so a new picture is not scrolled past
 
 parts  top    { title, turn?, paused }
        me     { name, face, health, conditions }
-       dock   { ask?, chips, budget?, card?, moves? }
+       dock   { ask?, chips, budget?, moves?, card?: { choices, votes, own?, fell?, decided? } }
        where  { place: SeatPlace, plan?, tokens[], labels[], walk? }
        people { lists[] }                     grouped as PEOPLE_WORDS groups them today
        map    SeatMap                         as designed in party-map-design.md §5
        sheet  { groups[] }                    the hero's sheet as data
-       live   { busy?, preview?, stage?, answering? }
+       live   { busy?, preview?, stage?: { roll, faces }, answering? }
 ```
 
-What stays on the phone, because it is about this screen and not about the game: which page is shown, scroll position, which roll ids the die has already played, the text typed but not sent, and which map lines have already been drawn in.
+What stays on the phone, because it is about this screen and not about the game: which page is shown, scroll position, which roll ids the die has already played, the text typed but not sent, an answer just given (shown as sent until the next frame), and which map lines have already been drawn in.
 
-**Art.** Pictures, plans, portraits and map pieces are files the table serves at `GET /art/…` behind the seat's token; the screen carries their URLs, and the phone caches them. A map piece file is served only once its piece is told (MAP-40 row 1), so the gate is the table's, not the app's.
+**Art.** Pictures, plans, portraits and map pieces are files the table serves at `GET /art/…` behind the seat's token; the screen carries their URLs, and the phone caches them. The route serves a file only if that seat's last screen names it: a map piece once told (MAP-40 row 1), a portrait once met. So the gate is the table's, not the app's, and a guessed URL gets nothing.
 
 ## 6. The app
 
@@ -128,7 +136,7 @@ ios/FinePrint/App/    wiring: TableScreen picks the native table; Carrier, sign-
 - Views are functions of `Screen` plus the few local facts above. No view reads the socket.
 - **Bundled:** Literata (two variable fonts and `OFL.txt`), the 16 Lucide marks as template images (ISC licence beside them), the app icon. This amends 0098's "fonts live in the page"; the hand fonts of the map stay out of the app, as 0106 says.
 - **Limits:** SwiftLint's 300-line file and 40-line function limits hold; the story's paragraph view (§7.3) is the one UIKit bridge and gets its own file.
-- **Switch-over:** the WebView stays the default until the native table has played one scene on Stas's phone; then it is deleted from the app, the page is frozen, and the page leaves nat20-table after the native exit run. From then on cloud threads see the UI only through simulator pictures from macOS CI or Remote Control.
+- **Switch-over:** the WebView stays the default until the native table has played one scene on Stas's phone; then it is deleted from the app. The page stays in nat20-table as the reducer's test harness, as 0093's "revisit when" foresaw; whether it ever leaves is a later decision and no PR here.
 
 ## 7. The screens
 
@@ -136,12 +144,12 @@ All sizes are points on a 390 × 844 phone. Colours are Fine Print tokens; glass
 
 ### 7.1 The frame: bar, top, dock
 
-- **Bottom bar** (glass capsule, 56 high): four items, mark over word: Story, Who's where, Map, People. Tap or swipe; the four are one pager in that order, and a swipe keeps the 2026-11-24 transition (the next page slides over, the page beneath moves at a third of the speed and darkens). The current item is ink on `fill`, the rest `ink-2`.
+- **Bottom bar** (glass capsule, 56 high): four items, mark over word: Story, Who's where, Map, People. Tap any of the four. The swipe runs over the first three, as decided (story, Who's where, map), so the map has one edge to hand over at and not two; People opens from the bar only. A swipe keeps the 2026-11-24 transition (the next page slides over, the page beneath moves at a third of the speed and darkens). The current item is ink on `fill`, the rest `ink-2`.
   - The system tab bar is used if it can follow a swipe (`TabView` with the dock as its bottom accessory, minimising while the story scrolls back); if it cannot, the bar is our own glass capsule with the same look. PR 3 finds out on the simulator before anything is built on it.
-  - A dot in `accent` on Map when there is new ink ("New ink on the map."), and on Story when a question opens while the player is on another page.
+  - A dot in `accent` on Map from the start of a game until the map is first opened, so the legend is read before the first deed, and again on new ink (party-map §6.1). A dot on Story when a question opens while the player is on another page.
   - This replaces the top switch, the page dots and the one-time swipe hint of the current page. «Карта» is a button beside «Люди» and the third swipe page, as decided on 2026-11-28.
 - **Top** (glass, 44 high): leave `‹` on the left; a title pill in the middle (place name; the turn line in a fight); pause on the right, the mark with its word, as 0098 asks of every mark. Nothing else.
-- **Dock** (glass, above the bar, on Story and Who's where only): the hero's portrait (44, tap opens «Лист») with a health bar under it, the ask field, then chips for the moves the table offers, the budget in a fight, and the card when one is drawn. The health sentence lives on the sheet, not beside the question: Vera read "No serious wounds to be seen." next to "What do you do?" as its answer (§16). It follows the prompt:
+- **Dock** (glass, above the bar; whole on Story and Who's where, and on Map and People folded to one line while a question or a card is open, so a player reading the note that bears on a card still sees the card is waiting; a tap on the line returns to Story): the hero's portrait (44, tap opens «Лист») with a health bar under it, the ask field, then chips for the moves the table offers, the budget in a fight, and the card when one is drawn. The health sentence lives on the sheet, not beside the question: Vera read "No serious wounds to be seen." next to "What do you do?" as its answer (§16). It follows the prompt:
 
 | Prompt | Field | Extra |
 |---|---|---|
@@ -150,7 +158,8 @@ All sizes are points on a 390 × 844 phone. Colours are Fine Print tokens; glass
 | pick | closed | the pick list, back |
 | reaction | closed | two buttons |
 | answer | open, the Narrator's question above it | none |
-| card | closed until voted | the card: 2 or 3 choices, the player votes first (0062) |
+| card | open, "Or say your own": typed words are the player's own move (0083) | the card: 2 or 3 choices, the player votes first (0062); the others' votes, the line that fell and the decided mark as they arrive |
+| surrender, level-up, road | open for surrender, closed for the other two | the moves the table offers, as the page draws them today |
 | paused | closed | resume |
 
 ### 7.2 Story
@@ -164,6 +173,8 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 | words (the player's) | as speech, the name in `accent` |
 | act | one line in the system font, `ink-2` |
 | fact | the engine's fine print, 12.5/17 serif, roll tokens in it |
+| refused | the table's line when a move is refused or already spent, in the system font, `ink-2`; never "you typed it wrong" |
+| note | "New ink on the map." with «Показать», after the narration that told the deed |
 | place | an eyebrow in small caps over the next row |
 | opener | full bleed: the place's picture cropped around `focus`, height min(4:3 of the width, 70% of the screen), a scrim, the name 27/30 in white at the bottom left; parallax 0.85 capped at 8%, off under Reduce Motion |
 | opener without a picture | the title page: the name, and `look` in italics |
@@ -181,7 +192,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 
 - If the place has a painted plan for this time and theme, the plan fills the page, scaled to cover and centred on the party, and tokens sit on it. The plans are landscape (1600 × 893); fitted to a phone's width they would be a strip 218 high. Otherwise the table's layout is drawn: anchors as marks with their names, as the page does today. **Gap:** plan records have no feet-to-pixel frame yet; `frame_ft` on a plan record is new table data (PR 5).
 - **Tokens:** 40 portraits with a 2.5 ring: the player `accent` with the word "you", the party `ink`, hostile `harm`, others `line`. Labels are placed by the table (`labels[]`), not by the app.
-- On the player's turn the reach is a ring with the existing line "You can get here this turn"; tapping inside it offers the move in the dock.
+- On the player's turn the reach is a ring with the existing line "You can get here this turn". It is a picture of the reach, as on the page; moving stays a move chosen in the dock. Tapping the plan to move needs an intent that carries a point, which seat wire v1 does not have, and is not in this design.
 - A drag pans the plan and a pinch zooms it. At the plan's edge a further drag hands over to the pager, the same rule as the map (§7.4).
 - On the road, with no place: what the `where` part carries (the leg and the watch), and a link to Map.
 
@@ -192,7 +203,7 @@ Exactly MAP-40's PR 4, riding as the `map` part: a zooming scroll view (`UIScrol
 ### 7.5 People
 
 - A grid of portrait tiles (3 across, radius 14), grouped under the words the table already has: "With you", "You have met", "No longer alive", "Only heard of".
-- **A face only once met.** A person the company has only heard of gets an initial in a dashed ring, never a portrait: the picture is knowledge, and Rule 3 holds for faces as it does for numbers. The table decides by not sending `face`.
+- **A face only once met.** A person the company has only heard of gets an initial in a dashed ring, never a portrait: the picture is knowledge, and Rule 3 holds for faces as it does for numbers. The table decides by not sending `face`. This is a change: today a heard-of person gets the same portrait medal as anyone, and the registries design §6.2 keeps the dashed ring for nothing else. Vera read the ring as "someone people only talk about".
 - **Person card** (sheet, medium and large detents): the portrait large, the name in Literata, `look`, the state line (here, elsewhere, last seen), and "Remembers" with what the table recorded. The picture's `shows` line is the VoiceOver label.
 - **«Лист»** is the same sheet for the hero, opened from the dock portrait, drawn from the `sheet` part as grouped rows.
 
@@ -219,7 +230,7 @@ No new sentence. The bar uses the four existing page words; People uses `PEOPLE_
 |---|---|
 | The Mac is unreachable | The existing relay notice; the last screen stays readable; `attach` on return restores it |
 | The table is newer than the app | The existing version line, and nothing half-drawn |
-| A picture, plan or portrait fails to load | Its `shows` line, or the title page, or the initial ring; never an empty frame |
+| A picture, plan or portrait fails to load | Its `shows` line, or the title page, or the name alone; never an empty frame, and no lone initial (Vera read a foe's initial as a word) |
 | A frame the app cannot decode | That part keeps its last value; the story keeps scrolling; the fault is logged with the frame's `rev` |
 | The app is killed mid-scene | `attach` with no `have`: the full screen arrives; typed text is lost, nothing told is |
 
@@ -227,7 +238,7 @@ No new sentence. The bar uses the four existing page words; People uses `PEOPLE_
 
 | Row | Lowest layer that tests it |
 |---|---|
-| The screen built from recorded seat events equals the golden screens (Mill s1, s3, one road card) | Test with no model, TypeScript, Linux |
+| The screen built from recorded seat events equals the golden screens: Mill s1 and s3, one road card, and the moments a player would retell: the green reopened on the picture of what the party did, a death once told, a card decided, the bridge's ink struck and rewritten | Test with no model, TypeScript, Linux |
 | No `screen` frame carries a hidden field or an untold line | Test with no model, TypeScript |
 | The app decodes and applies the same golden frames to the same `Screen` | Test with no model, SwiftPM |
 | Each page matches the prototype in light and dark, English and Russian, at default and largest text, with Reduce Motion | Simulator tour pictures in the PR, by a person |
@@ -249,14 +260,15 @@ Also not here, and possible only now that the table is native: the Dynamic Islan
 5. `app:` Who's where; `table:` `frame_ft` on plan records.
 6. `app:` People, the person card, «Лист».
 7. `app:` Map (this is MAP-40's PR 4).
-8. `table:` the page leaves, after the native exit.
+
+PR 1 waits on work that is open in nat20-table: `SeatPlace` on main is still `{name, plate, plan}` (AGT-159 gives it `id` and `time`), the place records' page half (MAP-39), and the seat's `map` (MAP-40 PR 3).
 
 The registries rows CON-28 to CON-31, written for the page, would be rewritten for nat20-app.
 
 ## 15. Decisions for Stas
 
 1. **Who makes the screen?** Recommended: B, the table (§4).
-2. **Is variant 4b (the agent loop on the device) planned?** If yes within this milestone, A is the honest choice and costs about a week more; if "maybe later", B stands.
+2. **Variant 4b.** Decision 0105 rejected it (the agent loop on each device), and this design does not reopen it. Stas named it on 2026-12-03 when asking for the table to be simplified "before 4b". If he means to go there within this milestone, A is the honest choice; if not, B stands.
 3. **Navigation:** one bottom bar with four pages (recommended), or today's top switch with People as a sheet?
 4. **Does the WebView leave the app** once the native table has played a scene on the phone? Recommended: yes.
 5. **The die:** wireframe in the first version, chrome later (recommended), or chrome from the start?
@@ -281,7 +293,17 @@ What changed here because of her: the health sentence left the dock (§7.1), and
 
 **Zoya** was not asked: no pack, scene, card or told line changes here.
 
-**Lev:** see the PR.
+**Lev** (the `lev` subagent, 2026-12-04) read the first draft against nat20-table main 8643f77 and found no case at the table where B is wrong against A. His findings, all folded in above:
+
+- Must: the card closed the field "until voted", which rebuilds the corridor decision 0083 removed (`page/chrome.ts:79`, "Or say your own"). Fixed in §7.1.
+- Must: "New ink on the map." with «Показать» and the dot from game start had no carrier in the wire. Added: the `note` beat, the dot's two causes.
+- Should: no field for refusal lines, a card's votes and decided mark, roll faces, or the row the scroll stops at; no surrender, level-up or road prompt. Added in §5 and §7.1.
+- Should: the goldens held no come-back moment. Added in §12.
+- Should: B's costs were understated (rules in `page/app.ts`, what the page does at once on a tap, the hash). §4 says them now.
+- Should: People in the swipe gave the map a second edge; no dock on Map hid an open card. Changed in §7.1.
+- Should: reversals of accepted designs were unlisted, PR 8 contradicted 0093's "revisit when", and 4b was reopened in passing. §2, §6 and §15.2 changed; PR 8 cut.
+- Cut at his word: tap-to-move, `attach.have`, PR 8.
+- Kept against his word: §3, because Stas asked where the earlier designs were.
 
 ## 17. Sources
 
