@@ -1,7 +1,7 @@
 # The picture book on the iPhone: product spec
 
 - **Status:** Proposed, 2026-12-04. For Stas's review; no task rows until he accepts it.
-- **What it is:** what each screen does, the states it can be in, and how we know it works. Pixels, type and colour stay in the design (`docs/picture-book-design.md`, nat20-app #13 at `e2abe06`) and the canvas (https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw). Where this file and the design differ on behaviour, this file wins and the design gets fixed; on looks, the design wins.
+- **What it is:** what each screen does, the states it can be in, and how we know it works. Pixels, type and colour stay in the design (`docs/picture-book-design.md`, nat20-app #13 at `606ab0b`) and the canvas (https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw). Where this file and the design differ on behaviour, this file wins and the design gets fixed; on looks, the design wins.
 - **Then:** once Stas accepts this, the canvas is updated once, from §8.
 
 ## 1. Problem
@@ -175,9 +175,9 @@ The design owes the same pass: §7.1's dock table gains a row with no question (
 | 3 | The table's paused lines ask for `/pause`, which the phone cannot type | Pause goes entirely: «Убираем паузу совсем она не нужна, делаем потом менеджмент сессий если понадобится отдельной задачей» (F5, R5) |
 | 4 | Keep the Table link screen, or move it into Settings? | Keep it, with a QR code from the Mac in place of pasting: «игра на Mac показывает QR-код. Да!», then «Давай сделаем читалку QR кода с диплинк в приложение» (§5.3) |
 | 5 | What the dock shows with no question open (the 14 Pro Max board) | One line, the portrait with its health; whole when a question opens: «Согласен добавь F4» (F4) |
-| 6 | The dock's layout with a question open, from four drawn on the canvas | Moves first: «"C" Moves first - хорошо» (F4, design §7.1). The dock's other states (fight turn, card after the vote, reaction) are recommended as drawn and wait for Stas |
+| 6 | The dock's layout with a question open, from four drawn on the canvas | Moves first: «"C" Moves first - хорошо» (F4, design §7.1). Its other states as drawn, but for one: «Мне нравится C все кроме reaction там бы красить рекомендуемое действие», so in a reaction the offered answer is filled with the accent and "no" stays quiet (design §7.1) |
 
-Open: the dock's other states under moves first (row 6).
+No question is open.
 
 ## 10. Order
 
