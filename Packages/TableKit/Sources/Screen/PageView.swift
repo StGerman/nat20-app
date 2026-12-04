@@ -1,0 +1,181 @@
+import Seat
+
+/// A roll the seat was shown: the engine's player view, never a target number (Rule 3).
+public struct RollToken: Equatable, Sendable, Encodable {
+    public var id: String
+    /// Who rolled, as the seat names them, and their handle.
+    public var roller: String
+    public var by: String
+    public var label: String
+    public var kind: String
+    /// Each d20's faces, kept and dropped: the stage shows these and nothing else (Rule 4).
+    public var d20: [Double]
+    public var total: Double
+    public var outcome: String
+    /// The engine line as the seat reads it.
+    public var text: String
+    /// It happened on the human's own turn.
+    public var own: Bool
+}
+
+/// What a story row is: the screen lays each out its own way.
+public enum Beat: String, Equatable, Sendable, Encodable {
+    case narration, speech, words, act, fact, place, plate, info, end
+}
+
+/// One row of the story; a row still held for its narration has no `id` yet. Every word is the table's.
+public struct StoryLine: Equatable, Sendable, Encodable {
+    public var id: Int?
+    public var beat: Beat
+    public var text: String
+    /// The roll tokens drawn in it.
+    public var rolls: [String] = []
+    /// Who speaks or acts, as the seat names them, and their handle.
+    public var who: String?
+    public var person: String?
+    /// Whom it is said to, as the seat names them.
+    public var to: String?
+    /// An info row's title, or a plate's picture.
+    public var title: String?
+    /// The Narrator asks the human (written only when true).
+    public var asks: Bool?
+    /// The same speaker as the row above (written only when true).
+    public var cont: Bool?
+    /// A fact's engine event kind and who did it, so the rolls that belong to it can join it.
+    public var event: String?
+    public var actor: String?
+
+    init(_ beat: Beat, _ text: String, rolls: [String] = []) {
+        self.beat = beat
+        self.text = text
+        self.rolls = rolls
+    }
+}
+
+/// The dock's form: what the bottom of the screen offers now.
+public enum Dock: Equatable, Sendable, Encodable {
+    /// Nobody asks the human: who the table waits on, if anyone is named.
+    case waiting(on: String?)
+    /// Numbered moves: a combat turn, a pick, a card, a level-up, the road, a surrender.
+    case moves(ask: String, prompt: Prompt, options: TableEvent?)
+    /// A reaction the engine offers.
+    case reaction(ask: String, reaction: TableEvent?)
+    /// The Narrator's question, answered in words.
+    case answer(ask: String, question: String?)
+    /// Out of a fight: the human says what their character does.
+    case input(ask: String, options: TableEvent?)
+    /// The run is over.
+    case ended(text: String)
+
+    public var form: String {
+        switch self {
+        case .waiting: "waiting"
+        case .moves: "moves"
+        case .reaction: "reaction"
+        case .answer: "answer"
+        case .input: "input"
+        case .ended: "ended"
+        }
+    }
+
+    /// The open ask's id, for the forms that answer one.
+    public var ask: String? {
+        switch self {
+        case .moves(let ask, _, _), .reaction(let ask, _), .answer(let ask, _), .input(let ask, _): ask
+        case .waiting, .ended: nil
+        }
+    }
+
+    /// The numbered list the dock offers, for the forms that hold one.
+    public var options: TableEvent? {
+        switch self {
+        case .moves(_, _, let options), .input(_, let options): options
+        default: nil
+        }
+    }
+
+    private enum Keys: String, CodingKey { case form, on, ask, prompt, options, reaction, question, text }
+
+    public func encode(to encoder: Encoder) throws {
+        var out = encoder.container(keyedBy: Keys.self)
+        try out.encode(form, forKey: .form)
+        try out.encodeIfPresent(ask, forKey: .ask)
+        switch self {
+        case .waiting(let on): try out.encodeIfPresent(on, forKey: .on)
+        case .moves(_, let prompt, let options):
+            try out.encode(prompt, forKey: .prompt)
+            try out.encodeIfPresent(options, forKey: .options)
+        case .reaction(_, let reaction): try out.encodeIfPresent(reaction, forKey: .reaction)
+        case .answer(_, let question): try out.encodeIfPresent(question, forKey: .question)
+        case .input(_, let options): try out.encodeIfPresent(options, forKey: .options)
+        case .ended(let text): try out.encode(text, forKey: .text)
+        }
+    }
+}
+
+/// A road card on the dock: the card as the seat read it, and the table's word on it as it comes.
+public struct CardView: Equatable, Sendable, Encodable {
+    public struct Vote: Equatable, Sendable, Encodable {
+        public var who: String
+        public var name: String
+        public var choice: String
+    }
+
+    public var card: JSONValue
+    /// Who said which choice, in order: the human first (0062), then the others.
+    public var votes: [Vote]
+    /// An own move on the card: `who`, `name`, `words`.
+    public var own: JSONValue?
+    /// The choice the card was decided on.
+    public var decided: String?
+}
+
+/// The open ask, or the one the human last answered.
+public struct Asked: Equatable, Sendable, Encodable {
+    public var id: String
+    public var prompt: Prompt
+}
+
+/// A command's answer laid over the story (/where, /log, /usage, /options).
+public struct Overlay: Equatable, Sendable, Encodable {
+    public var title: String
+    public var text: String
+    public var data: TableEvent?
+    /// Counts each new one.
+    public var number: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case number = "n"
+        case title, text, data
+    }
+}
+
+/// The character sheet the seat showed last; `me` and `at` tell when it is old.
+public struct SheetMark: Equatable, Sendable, Encodable {
+    public var title: String
+    public var text: String
+    /// Counts each new one.
+    public var number: Int
+    public var me: String
+    public var at: Int
+
+    private enum CodingKeys: String, CodingKey {
+        case number = "n"
+        case title, text, me, at
+    }
+}
+
+/// Suggestions for the open ask.
+public struct Suggestions: Equatable, Sendable, Encodable {
+    public var state: SeatMessage.Suggest
+    public var rows: [String]?
+}
+
+/// The `hello` the screen took, written back as the table sent it.
+public struct Greeting: Equatable, Sendable, Encodable {
+    public var hello: SeatMessage.Hello
+
+    public func encode(to encoder: Encoder) throws {
+        try SeatMessage.hello(hello).encode(to: encoder)
+    }
+}

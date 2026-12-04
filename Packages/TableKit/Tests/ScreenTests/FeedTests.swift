@@ -1,0 +1,53 @@
+import Foundation
+import Testing
+
+@testable import Screen
+@testable import Seat
+
+private func message(_ frame: String) throws -> Action {
+    .message(try JSONDecoder().decode(SeatMessage.self, from: Data(frame.utf8)))
+}
+
+private func hello(seq: Int) -> String {
+    #"{"type":"hello","wire":\#(Wire.version),"hash":"\#(Wire.hash)","seq":\#(seq),"run":"r","language":"en","handle":"bren","title":"T"}"#
+}
+
+private func narration(_ seq: Int) -> String {
+    #"{"type":"event","seq":\#(seq),"event":{"kind":"narration","speaker":"dm","text":"Line \#(seq)."}}"#
+}
+
+@Suite struct FeedTests {
+    @Test func catchingUpPublishesNothingUntilTheMark() async throws {
+        let feed = Feed()
+        #expect(await feed.apply([try message(hello(seq: 3)), try message(narration(1)), try message(narration(2))]) == nil)
+        #expect(await feed.catchingUp)
+        let screen = await feed.apply([try message(narration(3))])
+        #expect(screen?.view.story.map(\.text) == ["Line 1.", "Line 2.", "Line 3."])
+    }
+
+    @Test func aFaultStopsTheScreenWithItsSeqKept() async throws {
+        let feed = Feed()
+        await feed.apply([try message(hello(seq: 0)), try message(narration(1))])
+        await feed.stop("event field text is missing")
+        await feed.apply([try message(narration(2))])
+        #expect(await feed.lastSeq == 1)
+        #expect(await feed.fault == "event field text is missing")
+    }
+
+    @Test func anUnknownKindIsSkippedAndTheNextApplies() async throws {
+        let feed = Feed()
+        let later = #"{"type":"event","seq":2,"event":{"kind":"map_line","x":1}}"#
+        let screen = await feed.apply([
+            try message(hello(seq: 0)), try message(narration(1)), try message(later), try message(narration(3)),
+        ])
+        #expect(screen?.view.story.map(\.text) == ["Line 1.", "Line 3."])
+        #expect(await feed.lastSeq == 3)
+    }
+
+    @Test func anotherWireIsRefused() async throws {
+        let feed = Feed(built: Built(wire: 1, hash: "another"))
+        let screen = await feed.apply([try message(hello(seq: 0)), try message(narration(1))])
+        #expect(screen?.view.refused != nil)
+        #expect(screen?.view.story.isEmpty == true)
+    }
+}

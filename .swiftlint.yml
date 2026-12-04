@@ -63,6 +63,21 @@ custom_rules:
     match_kinds: [comment]
     message: "Say why on the same line: // swiftlint:disable:next rule_name - because …"
     severity: warning
+  # The screen is a pure function of what the table sent (picture-book system design §8, N2): held
+  # by the gate, not by review.
+  screen_pure_imports:
+    name: "Screen imports Foundation and Seat only"
+    included: "Packages/TableKit/Sources/Screen/.*\\.swift"
+    regex: "^\\s*import\\s+(?!Foundation\\b|Seat\\b)\\w+"
+    message: "Screen is pure: import only Foundation and Seat."
+    severity: warning
+  screen_no_world:
+    name: "Screen reads no clock, chance, network or thread"
+    included: "Packages/TableKit/Sources/Screen/.*\\.swift"
+    regex: "(\\bDate\\(|\\.now\\b|\\brandom|\\bUUID\\(|\\bURLSession\\b|\\bDispatchQueue\\b|\\bTask\\s*\\{)"
+    match_kinds: [identifier, keyword, typeidentifier]
+    message: "Screen is pure: no clock, random number, UUID, URLSession, DispatchQueue or Task."
+    severity: warning
 
 # Formatting is swift-format's, which puts trailing commas in multi-line literals.
 disabled_rules:

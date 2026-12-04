@@ -31,6 +31,10 @@ gate, with no path filter, so `ci-ok` always reports. Run the same checks locall
 Plus opt-in rules that catch real bugs (`force_unwrapping`, `implicitly_unwrapped_optional` and others
 listed in `.swiftlint.yml`; `force_try` is on by default). A `swiftlint:disable` says why on the same line.
 
+`Packages/TableKit/Sources/Screen` is a pure function of what the table sent (picture-book system design
+N2), held by two custom rules: `screen_pure_imports` (imports `Foundation` and `Seat` only) and
+`screen_no_world` (no `Date(`, `.now`, `random`, `UUID(`, `URLSession`, `DispatchQueue`, `Task {`).
+
 ## Tests
 
 - Swift Testing (`@Test`, `#expect`, `#require`), no XCTest. `@Suite(.serialized)` where a fake holds
@@ -46,6 +50,8 @@ listed in `.swiftlint.yml`; `force_try` is on by default). A `swiftlint:disable`
 
 - `swiftlint analyze` (`unused_import`, `unused_declaration`): needs a build log; it joins when a package
   builds in CI.
+- `goldens-drift` (weekly, `.github/workflows/goldens-drift.yml`): the app's goldens against nat20-table
+  `main`'s; red means `ci/pull-goldens.sh` is owed. Reads nat20-table with the `TABLE_READ_TOKEN` secret.
 - The sign-in spike `ios/SignInSpike/`: excluded from lint, tested by `ios-siwc.yml`, removed when the
   app's sign-in lands.
 
