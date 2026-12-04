@@ -7,21 +7,24 @@ public struct TableWords: Sendable {
     public let send: String
     public let developer: String
     let rollNo: String
-    /// «Люди»'s groups and a person's card (design §7.5); the table sends no words for them.
+    /// «Люди»'s groups and a person's card, word for word the table's `PEOPLE_WORDS` (`ui/people.ts`),
+    /// which `words.json` does not carry yet: a table PR adds them there, and these come from it.
     let withYou: String
     let met: String
     let dead: String
     let heard: String
     let lastSeen: String
     let remembers: String
+    let states: [String: String]
 
     public init(_ language: String) {
         self = language == "ru" ? .russian : .english
     }
 
-    private init(_ frame: [String], people: [String]) {
+    private init(_ frame: [String], people: [String], states: [String: String]) {
         (map, settings, leave, send, developer, rollNo) = (frame[0], frame[1], frame[2], frame[3], frame[4], frame[5])
         (withYou, met, dead, heard, lastSeen, remembers) = (people[0], people[1], people[2], people[3], people[4], people[5])
+        self.states = states
     }
 
     /// "Roll no. 11", «Бросок № 11»: never the bare id (decision 0098); the log keeps `r11`.
@@ -32,8 +35,18 @@ public struct TableWords: Sendable {
 
     static let english = TableWords(
         ["Map", "Settings", "Leave the table", "Send", "Dev", "Roll no. {0}"],
-        people: ["With you", "You have met", "No longer alive", "Only heard of", "Last seen: {0}", "Remembers"])
+        people: ["With you", "You have met", "No longer alive", "Only heard of", "Last seen at {0}.", "Remembers"],
+        states: [
+            "here": "Here with you now.", "unconscious": "Lying unconscious.", "elsewhere": "Not here now.",
+            "companion": "Travels with you.",
+            "heard": "You have only heard this name.", "dead": "No longer alive.",
+        ])
     static let russian = TableWords(
         ["Карта", "Настройки", "Встать из-за стола", "Отправить", "Dev", "Бросок № {0}"],
-        people: ["С вами", "Вы встречали", "Нет в живых", "Только слышали", "Последний раз: {0}", "Помнит"])
+        people: ["С вами идут", "Вы встречали", "Нет в живых", "Только слышали", "Последняя встреча: {0}.", "Помнит"],
+        states: [
+            "here": "Сейчас рядом с вами.", "unconscious": "Лежит без сознания.", "elsewhere": "Сейчас не рядом.",
+            "companion": "Идёт с вами.",
+            "heard": "Вы только слышали это имя.", "dead": "Нет в живых.",
+        ])
 }

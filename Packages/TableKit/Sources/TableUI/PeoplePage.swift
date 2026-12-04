@@ -33,11 +33,11 @@ struct PeoplePage: View {
 
     private var people: [Person] { screen.view.people.map(Person.init) }
 
-    /// With you, you have met, no longer alive, only heard of: in that order, empty groups left out.
+    /// With you, you have met, no longer alive, only heard of, as the table's `/кто` groups them; empty ones left out.
     private var groups: [(title: String, people: [Person])] {
         let order: [(String, (Person) -> Bool)] = [
-            (words.withYou, { $0.state == "here" || $0.state == "unconscious" }),
-            (words.met, { $0.state == "elsewhere" }),
+            (words.withYou, { $0.state == "companion" }),
+            (words.met, { ["here", "elsewhere", "unconscious"].contains($0.state) }),
             (words.dead, { $0.state == "dead" }),
             (words.heard, { $0.state == "heard" }),
         ]
@@ -106,8 +106,9 @@ struct PersonCard: View {
         VStack(alignment: .leading, spacing: 14) {
             PersonFace(person: person, size: 120, art: art).frame(maxWidth: .infinity)
             Text(person.name).font(Typeface.place)
-            if let look = person.look { Text(look).font(Typeface.line).foregroundStyle(Theme.ink2) }
-            if let seen = person.lastSeen, person.state != "here" {
+            if let state = words.states[person.state] { Text(state).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink2) }
+            if let look = person.look, person.state != "heard" { Text(look).font(Typeface.line).foregroundStyle(Theme.ink2) }
+            if let seen = person.lastSeen {
                 Text(words.lastSeen.replacingOccurrences(of: "{0}", with: seen)).font(.subheadline).foregroundStyle(Theme.ink2)
             }
             if !person.remembers.isEmpty {
