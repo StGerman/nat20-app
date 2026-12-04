@@ -40,7 +40,7 @@ What this document adds:
 4. One navigation proposal that differs from today's page: a bottom bar with all four pages (§7.1).
 5. Exit rows with the lowest layer that tests each (§12).
 
-What it reverses, so that it is not done quietly: the one-time swipe hint and the page dots (registries design §6.4 and §9.4, party-map exit row 5) give way to the worded bar; a person only heard of loses the face they get today (§7.5, decision 6); and decision 0093's line that Swift holds no game rule no longer holds, since the display rules now live in Swift (§4). That last one needs a decision record in nat20-table, written with the rows.
+What it reverses, so that it is not done quietly: the one-time swipe hint and the page dots (registries design §6.4 and §9.4, party-map exit row 5) give way to the worded bar; a person only heard of loses the face they get today (§7.5, decision 6); and decision 0093's line that Swift holds no game rule no longer holds, since the display rules now live in Swift (§4). That last one needs a decision record in nat20-table, a `table:` PR of its own.
 
 ## 3. Earlier work this builds on
 
@@ -69,7 +69,7 @@ The page's reducer (`game/src/page/reduce.ts`, 618 lines) is not layout. It is d
 | | A. The phone makes the screen (**decided**) | B. The table makes the screen (was recommended) |
 |---|---|---|
 | How | Port the reducer to Swift. Seat wire v1 unchanged | The table runs the reducer it has and sends `screen` frames. Swift draws them |
-| Display rules | Two copies (TypeScript and Swift) while the page lives, kept in step by shared recordings | One copy, where its tests already are |
+| Display rules | Two copies (TypeScript and Swift) for the port only, checked against each other on shared recordings; then the page is frozen and a new rule is written once, in Swift (§15, row 15) | One copy, where its tests already are |
 | New code | The reducer in Swift (618 lines of TypeScript today) and the rules that live in `page/chrome.ts` and `page/app.ts`: dock state, the lens, label placement, sheet parsing | `screenOf` and those rules moved behind the seat. Moved, not rewritten |
 | Tests with no model | SwiftPM, on the macOS runner or the Mac | TypeScript on Linux, as today |
 | "Swift holds no game rule" (0093) | Superseded: the telling order becomes Swift | Kept |
@@ -81,10 +81,11 @@ The page's reducer (`game/src/page/reduce.ts`, 618 lines) is not layout. It is d
 
 **What A asks, so that the second copy of the rules does not drift:**
 
-- **The page's screen is the oracle, all of it.** nat20-table gets a script that replays recorded seat traffic (the table's messages and the page's own actions, §5) and writes after each step the whole `Screen` of §5 as a golden file: `reduce`, then `chromeOf`, then the lens, the label placement and the sheet parsing. Those last three live inside the React file `page/app.ts` today, so PR 1 first moves them into a pure module that the page and the script share; a golden written from `reduce` alone would leave the dock, the lens, the labels and the sheet in Swift checked by nobody. nat20-app carries the files with the table commit they came from, and the Swift reducer must build the same screens from the same recordings (§12). A table PR that touches `page/reduce.ts`, `page/chrome.ts`, that module or the seat's events regenerates them.
+- **The page's screen is the oracle for the port, all of it.** nat20-table gets a script that replays recorded seat traffic (the table's messages and the page's own actions, §5) and writes after each step the whole `Screen` of §5 as a golden file: `reduce`, then `chromeOf`, then the lens, the label placement and the sheet parsing. Those last three live inside the React file `page/app.ts` today, so PR 1 first moves them into a pure module that the page and the script share; a golden written from `reduce` alone would leave the dock, the lens, the labels and the sheet in Swift checked by nobody. nat20-app carries the files with the table commit they came from, and the Swift reducer must build the same screens from the same recordings (§12). Until PR 3 is green, a table PR that touches `page/reduce.ts`, `page/chrome.ts`, that module or the seat's events regenerates them.
+- **After the port Swift leads, and the page is frozen** (Stas, 2026-12-04; §15, row 15). The goldens stay as a regression suite for the ported rules. `page/reduce.ts`, `page/chrome.ts` and that module take no new feature; the browser seat (`--seat web`) keeps what it draws today. Each new screen feature (the opener, the meeting face, the map) is written once, in Swift: a `table:` PR sends the data and adds a recording that shows it, an `app:` PR builds it, and its check is Swift's own tests on that recording. There is no second copy to compare with; that is the price of writing each rule once. How it runs: `docs/picture-book-system-design.md` §6.3.
 - **The telling order is a tested rule, not structure.** The cases are named in §12: a held engine line, a death not yet told, a map line not yet told.
 - **The hash should cover event bodies.** Today `hello`'s hash is taken over the message schema, in which an event is any object with a `kind` (`seat-wire/messages.ts`), so a changed event body passes the check. PR 1 extends the hash; until then the goldens are the only guard.
-- **0093 is superseded in part.** It chose a shell over the page and kept game rules out of Swift; this takes its option C for the table. The record is written in nat20-table with the rows, and CLAUDE.md's Architecture paragraph follows it.
+- **0093 is superseded in part.** It chose a shell over the page and kept game rules out of Swift; this takes its option C for the table. The record is a `table:` PR of its own, and CLAUDE.md's Architecture paragraph follows it.
 - **4b is not decided here.** Decision 0105 rejected the agent loop on each device. Stas chose the port on question 2 as well, which makes the reducer ready for it; moving the loop is its own design and its own decision.
 
 ## 5. The wire and the screen
@@ -106,7 +107,7 @@ The Swift types for messages, events and prompts are written by hand as `Codable
 
 **Art.** Pictures, plans, portraits and map pieces are files the table serves at `GET /art/…` behind the seat's token; the app caches them. The route serves a file only if that seat's data has named it: a map piece once its line is told (MAP-40 row 1), a portrait once the person is met. So the gate is the table's, and a guessed URL gets nothing from this route.
 
-The gate covers this route and not the page. Today the same listener hands out the page's files with no token, with every portrait inside `main.js` and every picture of a place beside it (`page/build.ts`, `play/page-host.ts`). While it does, a face not yet met is withheld from the app and not from the network. That is today's state, and nothing here makes it worse; reworking the page onto the route would be work on a client the phone is about to drop. It closes with the WebView (§6): from that PR a table started for the phone (`--seat-lan`) no longer serves the page, and the browser page on this Mac (`--seat web` alone, on 127.0.0.1) keeps its files as a developer's tool.
+The gate covers this route and not the page. Today the same listener hands out the page's files with no token, with every portrait inside `main.js` and every picture of a place beside it (`page/build.ts`, `play/page-host.ts`). While it does, a face not yet met is withheld from the app and not from the network. That is today's state, and nothing here makes it worse; reworking the page onto the route would be work on a client the phone is about to drop. It closes once the phone no longer loads the page: PR 4 deletes the WebView (§6), and CON-38, which takes the page's app mode out of the table, also stops a table started for the phone (`--seat-lan`) serving the page's files. The browser page on this Mac (`--seat web` alone, on 127.0.0.1) keeps its files as a developer's tool.
 
 **The `Screen` the reducer builds** (a sketch; the Swift types land with the reducer):
 
@@ -150,7 +151,7 @@ ios/FinePrint/App/    wiring: TableScreen picks the native table; Carrier, sign-
 - A `TableStore` (`@Observable`, in the app's wiring) feeds the seat's messages and the app's own actions (§5) to the reducer and holds the current `Screen`.
 - **Bundled:** Literata (two variable fonts and `OFL.txt`), the 16 Lucide marks as template images (ISC licence beside them), the app icon. This amends 0098's "fonts live in the page"; the hand fonts of the map stay out of the app, as 0106 says.
 - **Limits:** SwiftLint's 300-line file and 40-line function limits hold; the story's paragraph view (§7.2) is the one UIKit bridge and gets its own file. The reducer is split by concern across files, as `reduce.ts`, `chrome.ts` and the rules in `app.ts` already suggest.
-- **Switch-over:** the WebView stays the default until the native table has played one scene on Stas's phone; then it is deleted from the app, and in the same step a table started for the phone stops serving the page's files (§5, Art). The page stays in nat20-table as the oracle for the Swift reducer (§4), which is what 0093's "revisit when" foresaw for it; whether it ever leaves is a later decision and no PR here.
+- **No switch-over** (Stas, 2026-12-04; §15, row 16). Stas plays the 4a exit (CON-37: Mill s1 and s3) on today's app, with the page in its WebView. PR 4 then deletes the WebView outright, with no switch between the two tables, and waits for CON-37 if it has not been played. Between PR 4 and PR 8 the native table has no Who's where, Map or People. The page stays in nat20-table, frozen, for the browser seat and as the source of the goldens (§4), which is what 0093's "revisit when" foresaw for it; whether it ever leaves is a later decision and no PR here.
 
 ## 7. The screens
 
@@ -277,7 +278,7 @@ Text size, Reduce Motion and the language follow the phone and get no row. Nothi
 | Table | host, port and the socket's state; the wire's version, the `hello` hash and whether it matches the app's; the run; "Paste a link" with its "Sit at the table", because the simulator has no camera and a developer still needs the link |
 | Seat | the last `seq`; how many lines are held for their telling; the open ask's kind; faults, which opens the log of §11 |
 | Relay | calls carried; how long the last one took; when the sign-in refreshes. Never a token |
-| Switches | "Developer mode" (above). "Native table": off shows the table's page in the WebView during the switch-over of §6, and the row goes with the WebView. "Name missing art": the page's `?dev=1` of AGT-159. "Record this table" and "Share the recording" |
+| Switches | "Developer mode" (above). "Name missing art": the page's `?dev=1` of AGT-159. "Record this table" and "Share the recording" |
 
 A recording is the seat's messages and the app's own actions (§5) in the order they came, in the form the golden script replays (§4): a moment found on the phone becomes a fixture. It holds only what the table sent this seat, so Rule 3 stands; it can hold a line not yet told, which is why the screen is the developer's and not the player's.
 
@@ -322,7 +323,8 @@ The marks these screens use that the guide's 16 lack (settings, the code to scan
 
 | Row | Lowest layer that tests it |
 |---|---|
-| From the same recorded seat messages the Swift reducer builds the same screens as the page's reducer: Mill s1 and s3, one road card, and the moments a player would retell: the green reopened on the picture of what the party did, a death once told, a card decided, the bridge's ink struck and rewritten | Test with no model, SwiftPM, against goldens written by nat20-table |
+| From the same recorded seat messages the Swift reducer builds the same screens as the page's reducer, for everything the page draws today: Mill s1 and s3, one road card, a death once told, a card decided | Test with no model, SwiftPM, against goldens written by nat20-table |
+| What only the phone draws (§4, Swift first) is right on the table's recording of it: the green reopened on the picture of what the party did, the meeting face, the bridge's ink struck and rewritten | Test with no model, SwiftPM (the fields asserted by name on that recording; no golden) |
 | Never ahead of the telling: another creature's engine line, a death and a map line each appear in the screen only after the narration that covers them | Test with no model, SwiftPM (the same goldens, cut at the message before the narration) |
 | Never stuck behind a telling that did not come: held engine lines are shown when the table says the narration failed (`unnarrated`) and when the table asks the player, as `reduce.ts` releases them today | Test with no model, SwiftPM (a recording of each release) |
 | Every recorded message decodes; an unknown event kind is skipped and the next message still applies; a known kind that does not decode stops the screen on the version line and `seq` does not move | Test with no model, SwiftPM |
@@ -344,7 +346,7 @@ Before PR 1, two `table:` PRs (Stas's decisions of 2026-12-04, §15): the pause 
 1. `table:` the lens, labels and sheet rules moved out of `page/app.ts` into a pure module; the golden screens script and its check; the art route; the `hello` hash over event bodies.
 2. `app:` the `Seat` module: socket, messages, events, prompts, with the recordings as fixtures.
 3. `app:` the `Screen` module: the reducer in Swift, green against the goldens.
-4. `app:` theme, fonts, marks, the frame (pager, bar, top, dock) and a plain story; sign-in, the table link with its scanner, and Settings (§7.6).
+4. `app:` theme, fonts, marks, the frame (pager, bar, top, dock) and a plain story; sign-in, the table link with its scanner, and Settings (§7.6). The WebView leaves the app here, after CON-37 (§6).
 5. `app:` the picture book in the story: opener, title page, drop cap, meetings, card picture, roll token, die.
 6. `app:` Who's where; `table:` `frame_ft` on plan records and `plan_frame_ft` on `SeatPlace`.
 7. `app:` People, the person card, «Лист».
@@ -352,6 +354,8 @@ Before PR 1, two `table:` PRs (Stas's decisions of 2026-12-04, §15): the pause 
 9. `app:` developer mode, its screen with "Paste a link", the capsule at the table and the recording (§7.6); it needs PR 3 and nothing else. Until it lands, a debug build keeps today's pasted link for the simulator.
 
 PRs 1 to 4 wait on nothing. PR 5 needs the picture pick and `SeatPlace` with `id`, `time`, `look`, `focus` and `shows` (AGT-159 with §5's addition; on main it is still `{name, plate, plan}`), PR 6 the place records' client half (MAP-39), PR 8 the seat's `map` (MAP-40 PR 3).
+
+From PR 5 on, a feature that needs new data is a `table:` PR that sends it with a recording, then the `app:` PR; the page gets none of it (§4).
 
 The registries rows CON-28 to CON-31, written for the page, would be rewritten for nat20-app.
 
@@ -366,7 +370,7 @@ The registries rows CON-28 to CON-31, written for the page, would be rewritten f
 | 5 | The die | Wireframe only | Wireframe first, chrome later |
 | 6 | A face only once met on the People page | Yes | Yes |
 | 7 | Three existing lines Vera stumbled on ("Roll no. 11", "What else", "You can get here this turn") | Left as they are here; to the tone guide | The same |
-Decided later the same day, on the prototype and on the product spec (`docs/picture-book-spec.md` §9):
+Decided later the same day, on the prototype, on the product spec (`docs/picture-book-spec.md` §9) and, rows 15 and 16, on the system design (`docs/picture-book-system-design.md`):
 
 | # | Question | Decided | Recommended was |
 |---|---|---|---|
@@ -377,6 +381,8 @@ Decided later the same day, on the prototype and on the product spec (`docs/pict
 | 12 | The dock with no question open | One line: the portrait and its health | Not drawn; raised by the layout read of the prototype |
 | 13 | The dock's layout, from four on the prototype | Moves first: each move a whole line, the field under them, and its other states as drawn (§7.1) | The same |
 | 14 | A reaction in that layout | The reaction on offer is filled with the accent | No fill: two lines of one weight, so the dock does not lean on "yes" |
+| 15 | Which reducer gets a new screen feature first | Swift, and the page is frozen: its reducer is the oracle for the port only (§4) | The same (the system design had first written TypeScript first) |
+| 16 | When the WebView leaves the app; replaces row 4 | In PR 4, with no switch: Stas plays the 4a exit (CON-37) on today's app first (§6) | The same |
 
 
 ## 16. Read by
