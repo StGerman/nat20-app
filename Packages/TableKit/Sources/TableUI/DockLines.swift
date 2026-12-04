@@ -8,6 +8,7 @@ import SwiftUI
 struct DockLines: View {
     let screen: Screen
     @Bindable var state: TableViewState
+    let words: TableWords
     let actions: TableActions
 
     private var dock: DockChrome { screen.chrome.dock }
@@ -18,23 +19,40 @@ struct DockLines: View {
             ForEach(dock.spent, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.ink2) }
             if let text = screen.view.card?.card["text"]?.string { Text(text).font(Typeface.narration) }
             if let lead = dock.sheet?.lead ?? dock.sheet?.question { Text(lead).font(Typeface.narration).foregroundStyle(Theme.ink) }
-            moves
+            if lineCount > 6 {
+                // A long pick scrolls within the dock rather than run off the screen.
+                ScrollView { VStack(alignment: .leading, spacing: 6) { moves } }.frame(height: 340)
+            } else {
+                moves
+            }
         }
     }
+
+    private var lineCount: Int {
+        dock.sheet?.forced == true ? (dock.sheet?.groups.flatMap(\.moves).count ?? 0) : dock.chips.count
+    }
+
+    private var isPick: Bool { screen.view.ask?.prompt.kind == .pick }
 
     @ViewBuilder private var moves: some View {
         if let reaction = dock.sheet?.reaction {
             reactionLines(reaction)
         } else if let card = dock.card {
             ForEach(card.choices, id: \.id) { choice in
-                MoveLine(text: choice.text, votes: choice.votes, style: .plain) { choice.number.map { actions.send(.option($0)) } }
-                    .disabled(choice.number == nil || !card.asked)
+                MoveLine(text: choice.text, votes: choice.votes, style: choice.id == card.decided ? .accent : .plain) {
+                    choice.number.map { actions.send(.option($0)) }
+                }
+                .disabled(choice.number == nil || !card.asked || !dock.open)
             }
             if let own = card.own { Text(own).font(.footnote).foregroundStyle(Theme.ink2) }
+            // The line that fell once the card was decided (the table's words).
+            if let fell = card.fell { Text(fell).font(Typeface.narration).foregroundStyle(Theme.ink) }
         } else if dock.sheet?.forced == true {
             ForEach(dock.sheet?.groups.flatMap(\.moves) ?? [], id: \.number) { move in
                 MoveLine(text: move.label, side: move.side, style: .plain) { actions.send(.option(move.number)) }
             }
+            // A pick (whom to strike, where to move) can be left without choosing.
+            if isPick { MoveLine(text: words.back, style: .quiet) { actions.send(.back) } }
         } else if dock.budget != nil {
             tiles
         } else {

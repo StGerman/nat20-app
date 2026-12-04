@@ -64,6 +64,12 @@ final class Carrier {
         Task { await client.signedIn() }
     }
 
+    /// The player signed out in Settings: the calls in hand stop and the table hears it at once.
+    func signedOut() {
+        guard let client else { return }
+        Task { await client.signedOut() }
+    }
+
     /// The player left the table: the phone stops carrying its calls.
     func stop() {
         guard let client else { return }

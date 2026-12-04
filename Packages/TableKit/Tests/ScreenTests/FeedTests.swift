@@ -53,4 +53,30 @@ private func narration(_ seq: Int) -> String {
         #expect(late?.view.refused != nil)
         #expect(screen?.view.story.isEmpty == true)
     }
+
+    /// A roll from before the catch-up mark was shown long ago: the caught-up screen has no die on its stage.
+    @Test func catchingUpLeavesTheStageEmpty() async throws {
+        let tape = try Goldens.lines("yard.tape.jsonl").reduce(into: Data()) { $0 += $1 + [10] }
+        let actions = try Tape.read(tape).map(Action.init)
+        var live = PageView()
+        var staged: Int?
+        for (index, action) in actions.enumerated() {
+            live = live.reduce(action)
+            if live.stage != nil { staged = index; break }
+        }
+        let at = try #require(staged)
+        let feed = Feed()
+        let hello = try message(hello(seq: live.seq))
+        let messages = actions[1...at].filter { if case .message = $0 { true } else { false } }
+        let screen = await feed.apply([hello] + messages)
+        #expect(screen != nil)
+        #expect(screen?.view.stage == nil)
+    }
+
+    /// `settle` clears only the roll it names: a newer roll on the stage stays until it was shown.
+    @Test func settleNamesItsRoll() async throws {
+        let feed = Feed()
+        await feed.apply([try message(hello(seq: 0))])
+        #expect(await feed.settle("r99") == nil)
+    }
 }
