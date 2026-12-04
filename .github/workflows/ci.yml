@@ -84,8 +84,16 @@ jobs:
       - name: UI tests on the simulator
         run: |
           set -o pipefail
-          # The first iPhone simulator the image has, whatever its name this year.
-          device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r in d.values() for x in r if x["name"].startswith("iPhone")))')"
+          # An iPhone on the newest iOS runtime the image has, at least the app's iOS 26, whatever its name this year.
+          device="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          def version(key):
+              m = re.search(r"iOS-(\d+)-(\d+)", key)
+              return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+          ios = sorted((k for k in runtimes if version(k) >= (26, 0)), key=version, reverse=True)
+          print(next(d["udid"] for k in ios for d in runtimes[k] if d["name"].startswith("iPhone")))
+          ')"
           xcodebuild -project FinePrint.xcodeproj -scheme FinePrint -sdk iphonesimulator -destination "id=$device" \
             -derivedDataPath build-sim SWIFT_TREAT_WARNINGS_AS_ERRORS=YES test 2>&1 | tee ui-test.log \
             | grep -E 'error:|warning:|Test Case|TEST (SUCCEEDED|FAILED)' || true
