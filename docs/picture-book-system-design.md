@@ -96,7 +96,7 @@ TableUI ── tap / send ──► TableStore.answer(intent): Feed.apply([.answ
 ```
 
 - **Order.** One `SeatClient` per table, one stream, one `Feed`: messages are applied in the order they arrived, never in parallel. `Feed` is an actor so a replay of thousands of messages runs off the main thread (N4). Live messages take the same path; there is one path, not two.
-- **Coalescing.** `Feed` publishes the newest `Screen` to the store at most once per display frame. A replay burst therefore paints once, at its end. The die and the fresh-row mark read the screen as published, so a burst never plays a die for a roll told before the reconnect (§4.3).
+- **Catching up.** `hello` carries the table's last event `seq` at connect (an optional field, added in table PR 1). Until `Feed` has applied that `seq`, it is catching up: it publishes nothing, so the old screen (or the empty one after a kill) stays, and it reports the mark to the store. When it reaches the mark it publishes once, and every roll id and map line in that screen is marked already played (§4.3). After that, `Feed` publishes the newest `Screen` at most once per display frame. A die therefore plays only for a roll that arrived after the mark, however many frames a replay takes.
 - **Decode faults.** `SeatClient` decodes. An unknown event kind or host message type becomes `.unknown` and the reducer skips it. A known kind that fails to decode is passed on as `.fault(seq, kind, error)`; `Feed` stops there, keeps `lastSeq`, and the store shows the version notice (spec R3). Nothing after a fault is applied until the app is updated and the table is joined again.
 - **`hello`.** The app is built with the table's `WIRE_VERSION` and `WIRE_HASH` (§6.2). A different pair makes the reducer's refused screen, as `reduce.ts` does with `Built`, and the store shows the version notice.
 
@@ -118,7 +118,7 @@ The scanner is `DataScannerViewController` (VisionKit) for QR codes only, in a `
 
 An actor around `URLSessionWebSocketTask`, opened at `ws://<host>:<port>/?token=<seat>`:
 
-1. On open, send `resume {seq: lastSeq}`, where `lastSeq` comes from `Feed` (0 on a new store).
+1. On open, read `hello` (its `seq` is the catch-up mark, §4.2), then send `resume {seq: lastSeq}`, where `lastSeq` comes from `Feed` (0 on a new store).
 2. Read frames, decode, yield `.message` in order.
 3. On a close or error: yield `.state(.offline)`, reconnect after 1, 2, 4, then every 5 s while the app is in front, and resume again from `Feed`'s `lastSeq`.
 4. On close code 4001 (`CLOSE_REPLACED`): yield `.state(.replaced)` and stop; it is not retried (design §5).
@@ -135,7 +135,9 @@ No `pause`, no `command` frames: the app sends `intent` and `resume` only (spec 
 | Comes back after iOS killed it | new store, `resume {seq: 0}` | as above | rebuilt off the main thread (N4) |
 | Phone locked at the table | as background | as background: the table waits (CON-36) | nothing new is drawn; no pause state |
 
-The seat socket is never kept alive in the background: nothing on it needs the phone, and the table keeps every message for `resume`. `isIdleTimerDisabled` stays on at the table, as today.
+The seat socket is never kept alive in the background: nothing on it needs the phone, and the table keeps what `resume` needs.
+
+**Resume must be lossless, and is not today.** `WebSeat`'s `resume` replays the numbered events and then only what stands now (busy, preview, answering, the open ask). It does not replay a past `unnarrated` or a past `ask`, and both release held lines in the reducer. So a screen rebuilt from `seq` 0 can attach an engine line that was released live to a later narration, and differ from the screen the player saw; the page has the same fault on a reload today. Table PR 1 fixes it before anything relies on a rebuild: `WebSeat` keeps those two in its replay log in the order they were sent and replays them in place, and a test with no model checks, on every tape, that the screen built live equals the screen rebuilt from `resume {seq: 0}` and from a `resume` cut at each checkpoint. `isIdleTimerDisabled` stays on at the table, as today.
 
 ### 5.3 Notices
 
@@ -147,7 +149,7 @@ The store derives one notice from the two clients and the account, highest first
 
 - **Tapes.** A tape is a `seat-wire.jsonl` as `WebSeat` writes it (`{seq, seat, event}` and `{seat, message}` lines), plus page action lines `{action: "answered" | "settle" | "replaced", text?}`. The app's recorder (Developer, PR 9) writes this format directly. For tapes cut from a run, the script inserts `answered` before each `said` event and `settle` after each own roll, which is when the page does them. The starting set: the four recorded fixtures in `game/test/fixtures/` (`green`, `yard`, `night-wolves-ru`, `the-way-back-ru`), the narrated fight of `page-wires.ts`, and the moments of design §12 as each lands.
 - **Script.** `npm run screens:golden` replays each tape through `reduce`, `chromeOf`, and the pure module of lens, labels and sheet, and writes `game/test/goldens/<tape>.screens.jsonl`: one line per **checkpoint**, `{step, seq, screen}`. Checkpoints are every `ask`, every `unnarrated`, the end, and the cut points the tape names (the message before each narration that tells a held line, a death or a map line). Full screens at every step would grow with the square of the story; checkpoints keep a tape under about 2 MB.
-- **Canonical JSON.** Keys sorted, `undefined` dropped, numbers as JSON writes them. Swift encodes with `.sortedKeys` and drops nil. The test compares every key the golden holds and ignores keys only Swift has (the features of §6.3); on a mismatch it prints the first differing JSON path.
+- **Canonical JSON.** Keys sorted, `undefined` dropped, numbers as JSON writes them. Swift encodes with `.sortedKeys` and drops nil. The test compares both ways: every key the golden holds must be equal in Swift, and every key Swift writes must be in the golden, so a field Swift fails to clear (a `stage` left standing) fails. The only exceptions are the Swift-only fields of §6.3, named in one allowlist in `ScreenTests` that grows with each feature PR. On a mismatch the test prints the first differing JSON path.
 - **Words.** The reducer reads the table's words (`SEAT_WORDS` to recognise a sheet, an overlay or a refusal; `UI_WORDS` for the dock and the lens). The script writes the subset it reads as `goldens/words.json`, and the wire's `WIRE_VERSION` and `WIRE_HASH` as `goldens/wire.json`. Swift never holds a hand-copied table word.
 - **Check.** `npm run screens:check` regenerates and fails on any diff, in the `ts` CI job. With the page frozen, the goldens change only when a table PR changes something the page already shows (an existing event's body, a word the reducer reads); that PR commits them regenerated and says why.
 - **The `DEPRECATED(CON-38)` marks on `chromeOf` and `game/test/page-chrome.test.ts` come off in this PR:** the golden script reads `chromeOf`, so it no longer goes with `shell/`.
@@ -208,7 +210,7 @@ The order is design §14's, with its two `table:` PRs before PR 1 (the pause lea
 
 | PR | Adds from this file |
 |---|---|
-| 1 `table:` | tapes with page actions, `screens:golden` and `screens:check`, checkpoints, `words.json` and `wire.json`, the art route with the header token, the CON-38 marks off `chromeOf` and onto `app=fineprint` |
+| 1 `table:` | lossless `resume` (past `unnarrated` and `ask` replayed in place) with its live-equals-resumed test (§5.2); `hello` carries the last event `seq` (§4.2); tapes with page actions, `screens:golden` and `screens:check`, checkpoints, `words.json` and `wire.json`, the art route with the header token, the CON-38 marks off `chromeOf` and onto `app=fineprint` |
 | 2 `app:` Seat | `SeatMessage`, `TableEvent`, `Prompt`, `Intent`, `SeatClient`, `Tape`, `Wire.generated.swift`; `SeatTests` |
 | 3 `app:` Screen | `Screen`, `Action`, `reduce` and the ported rules, `Feed`, `Words.generated.swift`, `pull-goldens.sh`, the two custom lint rules, `goldens-drift`; `ScreenTests` |
 | 4 `app:` frame and entry | `AppFlow`, `TableStore`, notices, `Scanner`, `ArtCache`, Settings; the link to the Keychain; the WebView, `ConnectScreen` and the spike out (after CON-37, §9); the UI test target |
