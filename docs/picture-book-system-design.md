@@ -227,6 +227,6 @@ The order is design §14's, with its two `table:` PRs before PR 1 (the pause lea
 
 ## 12. Owed outside this file
 
-- **A decision record in nat20-table**, superseding decision 0093 in part: the native table holds the display rules in Swift (0093's option C), the page's reducer is the oracle for the port and then frozen, and CLAUDE.md's Architecture paragraph follows it. Drafted as a `table:` PR (Proposed), linked from this PR.
+- **A decision record in nat20-table**, superseding decision 0093 in part: the native table holds the display rules in Swift (0093's option C), the page's reducer is the oracle for the port and then frozen, and CLAUDE.md's Architecture paragraph follows it. Proposed in nat20-table #569 (decision 0113).
 - **The rows**: design §14's PRs, with the notes of §9 for CON-38 and §5 of the design for AGT-159.
 - **Not asked:** Vera (no line a player sees), Zoya (no pack, scene or card), Lev (no world mechanic; he read #13).
