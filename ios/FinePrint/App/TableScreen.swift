@@ -45,7 +45,10 @@ struct TableScreen: View {
         }
         .onChange(of: account.status) { _, now in
             if now == .signedIn { store.carrier.signedIn() }
+            // Signed out in Settings mid-game: the relay stops its calls and the table hears it now.
+            if now == .signedOut { store.carrier.signedOut() }
         }
+        .onChange(of: store.view.mapSeen) { _, _ in store.mapOpened() }
     }
 
     private var actions: TableActions {

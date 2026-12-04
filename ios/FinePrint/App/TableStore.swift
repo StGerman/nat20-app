@@ -26,6 +26,8 @@ final class TableStore {
     private(set) var fault: SeatClient.Fault?
     /// Either socket has been offline for more than 2 s: a quick reconnect shows nothing.
     private(set) var offlineLong = false
+    /// The seat dropped and has not been back online since: its retries keep it down.
+    private var seatDown = false
     private let seat: SeatClient
     private let feed = Feed()
     private var listening: Task<Void, Never>?
@@ -55,13 +57,17 @@ final class TableStore {
     }
 
     /// In front, the seat's socket and the relay run; in the background both let go (system design §5.2).
-    /// Another phone took the seat, or the player left: coming back to the front starts nothing.
+    /// Another phone took the seat, or the player left: coming back to the front starts nothing, but
+    /// going to the background always lets go of what is still open.
     func phase(_ phase: ScenePhase) {
-        guard !stopped, seatState != .replaced, carrier.state != .replaced else { return }
-        carrier.phase(phase)
+        guard !stopped else { return }
         switch phase {
-        case .active: chain { seat in await seat.start() }
-        case .background: chain { seat in await seat.stop() }
+        case .active:
+            if carrier.state != .replaced { carrier.phase(phase) }
+            if seatState != .replaced { chain { seat in await seat.start() } }
+        case .background:
+            carrier.phase(phase)
+            chain { seat in await seat.stop() }
         default: break
         }
     }
@@ -77,7 +83,8 @@ final class TableStore {
     /// The player's answer: the dock closes at once, then the intent goes to the open ask. With the seat
     /// offline nothing is sent, and typed words go back into the field.
     func answer(_ intent: Intent) {
-        guard seatState == .online else {
+        // Under any notice (a stopped screen, another phone, signed out, no connection) nothing is sent.
+        guard seatState == .online, notice == nil else {
             if case .text(let text, _) = intent { view.typed = text }
             return
         }
@@ -89,8 +96,13 @@ final class TableStore {
 
     /// The stage has shown the player's own roll; a roll that no longer stands there settles nothing.
     func settle(_ id: String) {
-        guard screen?.view.stage == id else { return }
-        Task { show(await feed.apply([.settle])) }
+        Task { show(await feed.settle(id)) }
+    }
+
+    /// The map was opened: kept for this run at once, not only with the next screen (spec F3).
+    func mapOpened() {
+        guard view.mapSeen, let run = screen?.view.hello?.hello.run else { return }
+        MapSeen.add(run)
     }
 
     /// The player left: both sockets close and stay closed.
@@ -111,6 +123,8 @@ final class TableStore {
             self.fault = fault
         case .state(let state):
             seatState = state
+            if state == .online { seatDown = false }
+            if state == .offline { seatDown = true }
             if state == .replaced { show(await feed.apply([.replaced(Words.current.otherPhone)])) }
             watchOffline()
         }
@@ -123,17 +137,20 @@ final class TableStore {
         if view.mapSeen, let run = screen.view.hello?.hello.run { MapSeen.add(run) }
     }
 
+    /// One outage, one timer: retries in between keep it running, and only a socket back online ends it.
     private func watchOffline() {
-        offlineWait?.cancel()
-        let offline = seatState == .offline || carrier.state == .offline
-        guard offline else {
+        guard seatDown || carrier.state == .offline else {
+            offlineWait?.cancel()
+            offlineWait = nil
             offlineLong = false
             return
         }
+        guard offlineWait == nil, !offlineLong else { return }
         offlineWait = Task {
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled else { return }
             offlineLong = true
+            offlineWait = nil
         }
     }
 

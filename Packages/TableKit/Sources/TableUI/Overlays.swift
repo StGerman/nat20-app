@@ -102,8 +102,11 @@ struct Stage: View {
         if let id = screen.view.stage, let token = screen.view.rolls[id] {
             Text(face(token))
                 .font(Typeface.literata(56, relativeTo: .largeTitle).weight(.semibold))
+                .minimumScaleFactor(0.4)
+                .lineLimit(1)
                 .foregroundStyle(Theme.accent)
-                .frame(width: 120, height: 120)
+                .padding(.horizontal, 16)
+                .frame(minWidth: 120, maxWidth: 260, minHeight: 120, maxHeight: 120)
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
                 .accessibilityIdentifier("stage")
                 .task(id: id) {
@@ -114,8 +117,9 @@ struct Stage: View {
         }
     }
 
+    /// Every face the engine rolled, in its order (advantage and disadvantage roll two).
     private func face(_ token: RollToken) -> String {
-        let number = token.d20.first ?? token.total
-        return number == number.rounded() ? String(Int(number)) : String(number)
+        let faces = token.d20.isEmpty ? [token.total] : token.d20
+        return faces.map { $0 == $0.rounded() ? String(Int($0)) : String($0) }.joined(separator: " · ")
     }
 }

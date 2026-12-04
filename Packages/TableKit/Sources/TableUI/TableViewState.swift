@@ -40,6 +40,8 @@ public final class TableViewState {
     /// The map was opened once in this game (spec F3, P3): kept by the store under the run.
     public var mapSeen: Bool
     /// The ask the player last saw, kept after it closes: a refused answer reopens the same ask, which is not new.
+    /// The ask «Лист» last asked a fresh sheet at, so it asks once per question.
+    var sheetAsked: String?
     var seenAsk: String?
     /// Counts the questions that opened for the player: the app vibrates once for each (spec §5.4).
     public private(set) var questions = 0
