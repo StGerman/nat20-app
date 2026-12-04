@@ -1,6 +1,6 @@
 import ArtCache
-import Seat
 import Screen
+import Seat
 import SwiftUI
 
 /// «Люди» (design §7.5, spec P4): everyone the character knows, grouped as the table groups them, a
