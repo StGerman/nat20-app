@@ -39,6 +39,18 @@ public struct Yard: Equatable, Sendable, Encodable {
     public var me: YardToken
     public var who: [YardToken]
     public var anchors: [Anchor]
+    /// Swift's own (system design §6.3): the place's painted plan and the ground it covers, in the
+    /// yard's feet from its top left; it may reach past the yard's edges (MAP-39, nat20-table #590).
+    public var underlay: Underlay?
+
+    public struct Underlay: Equatable, Sendable, Encodable {
+        public var light: String
+        public var dark: String?
+        public var x: Double
+        public var y: Double
+        public var width: Double
+        public var height: Double
+    }
 }
 
 /// What «Где все» shows: the yard, or the road.
@@ -110,7 +122,7 @@ extension PageView {
             anchors: anchors.map { anchor, at in
                 let id = anchor["id"]?.string ?? ""
                 return .init(id: id, name: anchor["name"]?.string ?? "", x: frame.x(at), y: frame.y(at), label: label("place:\(id)"))
-            })
+            }, underlay: underlay(frame))
     }
 
     /// Each name placed where no other name or mark covers it, by its key.
@@ -142,6 +154,18 @@ extension PageView {
         return YardToken(
             handle: handle, name: name, kind: creature?["kind"]?.string, x: at.x, y: at.y,
             cls: "\(creature?["side"]?.string ?? "gone")\(down)", title: title, label: label)
+    }
+
+    /// The plan under the yard, when the place has one and the ground it covers.
+    private func underlay(_ frame: YardFrame) -> Yard.Underlay? {
+        let place = situation?.body["place"]
+        guard let light = place?["plan_art"]?["light"]?.string, let ground = place?["plan_frame_ft"],
+            let west = ground["west_ft"]?.number, let east = ground["east_ft"]?.number,
+            let south = ground["south_ft"]?.number, let north = ground["north_ft"]?.number, east > west, north > south
+        else { return nil }
+        return Yard.Underlay(
+            light: light, dark: place?["plan_art"]?["dark"]?.string, x: west - frame.x0, y: frame.y1 - north, width: east - west,
+            height: north - south)
     }
 
     /// How far the human may still walk this turn.

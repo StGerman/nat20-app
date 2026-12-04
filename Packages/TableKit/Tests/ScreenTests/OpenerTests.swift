@@ -31,3 +31,17 @@ import Testing
         #expect(view.story.map(\.meets) == [true, false, false])
     }
 }
+
+/// The painted plan under Who's where (MAP-39, nat20-table #590): the ground it covers, in the yard's feet.
+@Test func theYardCarriesThePlanAndItsGround() throws {
+    let tape = try Goldens.lines("place-pictures-ru.tape.jsonl").reduce(into: Data()) { $0 += $1 + [10] }
+    var view = PageView()
+    var plans: [Yard.Underlay] = []
+    for action in try Tape.read(tape).map(Action.init) {
+        view = view.reduce(action)
+        if case .yard(let yard) = view.lens(), let plan = yard.underlay { plans.append(plan) }
+    }
+    let plan = try #require(plans.first)
+    #expect(plan.light == "plans/wend/green-day-light.jpg")
+    #expect(plan.width == 96 && plan.height == 53.5)
+}
