@@ -30,10 +30,16 @@ struct Portrait: View {
         .task(id: handle) {
             picture = nil
             guard let art, let handle else { return }
-            for path in Self.paths(handle, kind: kind) {
-                if let image = try? await art.image(path, pixels: Int(size * 3)) {
-                    picture = image
-                    return
+            // The table serves a face once its data has shown that person, which can be a moment after
+            // this view first asks (the hero at `hello`): ask again a few times, waiting longer each time.
+            for wait in [0, 2, 5, 10, 20, 40] {
+                if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+                if Task.isCancelled { return }
+                for path in Self.paths(handle, kind: kind) {
+                    if let image = try? await art.image(path, pixels: Int(size * 3)) {
+                        picture = image
+                        return
+                    }
                 }
             }
         }

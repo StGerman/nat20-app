@@ -29,3 +29,21 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
     #expect(Portrait.paths("goblin_2") == ["portraits/goblin_2.jpg", "portraits/goblin.jpg"])
     #expect(Portrait.paths("gw_1", kind: "Goblin Warrior") == ["portraits/gw_1.jpg", "portraits/gw.jpg", "portraits/goblin_warrior.jpg"])
 }
+
+/// Past three, the rolls after the first go by number only.
+@Test func aRollAfterTheFirstGoesByNumber() {
+    #expect(TableWords("ru").rollNumber("r12") == "№ 12")
+    #expect(TableWords("en").rollNumber("r12") == "no. 12")
+}
+
+/// Fifteen roll marks wrap as whole marks: none is cut, none passes the row, and they take few rows.
+@Test func rollMarksWrapWhole() {
+    let sizes = [CGSize(width: 90, height: 17)] + Array(repeating: CGSize(width: 40, height: 17), count: 14)
+    let frames = FlowLayout.frames(sizes, width: 340, spacing: 10, rowSpacing: 4)
+    #expect(frames.map(\.size) == sizes)
+    #expect(frames.allSatisfy { $0.maxX <= 340 })
+    #expect(Set(frames.map(\.minY)).count <= 3)
+    // A mark wider than the row takes a row of its own rather than being squeezed.
+    let wide = FlowLayout.frames([CGSize(width: 500, height: 17), CGSize(width: 40, height: 17)], width: 340, spacing: 10, rowSpacing: 4)
+    #expect(wide[0].width == 500 && wide[1].minY > 0)
+}

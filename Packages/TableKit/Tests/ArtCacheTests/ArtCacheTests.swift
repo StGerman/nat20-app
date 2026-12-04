@@ -32,10 +32,12 @@ private let pixel =
         base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==") ?? Data()
 
 @Suite(.serialized) struct ArtCacheTests {
-    private func cache() -> ArtCache {
+    private func cache(refusalHeld: Duration = .seconds(5)) -> ArtCache {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubTable.self]
-        return ArtCache(token: "seat-token", address: { URL(string: "http://mac.local:4000/art/\($0)") }, configuration: config)
+        return ArtCache(
+            token: "seat-token", address: { URL(string: "http://mac.local:4000/art/\($0)") }, configuration: config,
+            refusalHeld: refusalHeld)
     }
 
     @Test func theTokenRidesInAHeaderNotTheAddress() async throws {
@@ -68,6 +70,19 @@ private let pixel =
         _ = try await art.image("portraits/bren.jpg", pixels: 64)
         _ = try? await art.image("portraits/goblin.jpg", pixels: 64)
         _ = try? await art.image("portraits/goblin.jpg", pixels: 64)
+        #expect(StubTable.asked.count == 2)
+    }
+
+    /// The table names a face once its data has shown it: a refusal at the first frame is not for good.
+    @Test func aRefusedPictureIsAskedForAgainLater() async throws {
+        StubTable.asked = []
+        nonisolated(unsafe) var named = false
+        StubTable.respond = { _ in named ? (200, pixel) : (404, Data()) }
+        let art = cache(refusalHeld: .zero)
+        _ = try? await art.image("portraits/bren.jpg", pixels: 64)
+        named = true
+        let image = try await art.image("portraits/bren.jpg", pixels: 64)
+        #expect(image.width == 1)
         #expect(StubTable.asked.count == 2)
     }
 }

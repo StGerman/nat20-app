@@ -29,8 +29,17 @@ public struct TableWords: Sendable {
 
     /// "Roll no. 11", «Бросок № 11»: never the bare id (decision 0098); the log keeps `r11`.
     public func roll(_ id: String) -> String {
-        let number = id.hasPrefix("r") ? String(id.dropFirst()) : id
-        return rollNo.replacingOccurrences(of: "{0}", with: number)
+        rollNo.replacingOccurrences(of: "{0}", with: Self.number(id))
+    }
+
+    /// The short mark after the first of many: "no. 12", «№ 12».
+    public func rollNumber(_ id: String) -> String {
+        let short = rollNo.range(of: "no. {0}") != nil ? "no. {0}" : "№ {0}"
+        return short.replacingOccurrences(of: "{0}", with: Self.number(id))
+    }
+
+    private static func number(_ id: String) -> String {
+        id.hasPrefix("r") ? String(id.dropFirst()) : id
     }
 
     static let english = TableWords(
