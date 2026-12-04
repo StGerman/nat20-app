@@ -1,9 +1,9 @@
 # The native table: how it is built
 
 - **Status:** Proposed, 2026-12-04, for Stas's review. No task rows until he accepts it.
-- **What it is:** the engineering half of the native picture book: modules, state and data flow, persistence, reconnect and background, the golden pipeline, lint, and how the WebView and the old shell leave. It decides nothing about looks or behaviour.
+- **What it is:** the engineering half of the native picture book: modules, state and data flow, persistence, reconnect and background, the golden pipeline, lint, and how the WebView and the old shell leave (the WebView in PR 4, after Stas plays CON-37 on it: his card, 2026-12-04). It decides nothing about looks or behaviour.
 - **Reads with:** the design, nat20-app #13 (`docs/picture-book-design.md`: screens, looks, and Stas's decisions of 2026-12-04), and the product spec, nat20-app #14 (`docs/picture-book-spec.md`: behaviour and acceptance). Where this file touches a screen, those win. The 4a design (`docs/system-design.md`) still holds for the relay and the sign-in, which this file leaves as they are.
-- **Fixed inputs (Stas, 2026-12-04):** the phone makes the screen, with the page's reducer ported to Swift as a pure `Screen` module; the seat wire stays v1; the page's reducer in nat20-table stays the oracle through golden screens; variant 4a only, 4b not in scope; no pause anywhere; dock C "Moves first"; the QR link; developer mode.
+- **Fixed inputs (Stas, 2026-12-04):** the phone makes the screen, with the page's reducer ported to Swift as a pure `Screen` module; the seat wire stays v1; the page's reducer in nat20-table is the oracle for the port through golden screens, and after the port **Swift goes first and the page is frozen** (Stas's card, 2026-12-04, §6.3); variant 4a only, 4b not in scope; no pause anywhere; dock C "Moves first"; the QR link; developer mode.
 
 ## 1. Summary
 
@@ -16,7 +16,7 @@ Three new modules join `TableKit`, and the app's wiring gets one store:
  │ GET /art/… (seat token in a header) ─────┼──────┼─► ArtCache                         │              │
  │ RelayHub ── ws /relay (relay wire) ──────┼──────┼─► Relay: Carrier (as today)        ▼              │
  │                                          │      │   TableStore (@MainActor) ─► Feed (actor)         │
- │ page reducer + golden script (oracle) ───┼─ CI ─┼─►   reduce(Screen, Action) -> Screen  (Screen)    │
+ │ page reducer, frozen + golden script ────┼─ CI ─┼─►   reduce(Screen, Action) -> Screen  (Screen)    │
  └──────────────────────────────────────────┘      │                                    │              │
                                                    │   TableUI: views of Screen + ViewState ◄┘          │
                                                    └───────────────────────────────────────────────────┘
@@ -24,13 +24,13 @@ Three new modules join `TableKit`, and the app's wiring gets one store:
 
 - **One way in for the game:** the seat socket. **One way to change the screen:** `reduce`. **One way out:** an `intent` through the store.
 - **The table is the only memory of the game.** The phone keeps no game state on disk; after a kill it resumes from `seq` 0 and builds the screen again.
-- **The page's reducer is the oracle.** Every field of `Screen` is written in TypeScript first, recorded as a golden, then ported. Swift never leads.
+- **The page's reducer is the oracle for the port, then frozen.** Everything the page draws today is ported and must match its goldens. Every new screen feature after that is written in Swift first, and only there; the page gets none (§6.3).
 
 ## 2. Requirements this design is held to
 
 | # | Requirement | Target | Checked by |
 |---|---|---|---|
-| N1 | Same screen as the page from the same tape | 0 differences at every checkpoint | golden test, SwiftPM |
+| N1 | Same screen as the page on everything the page draws, from the same tape | 0 differences on the golden's keys at every checkpoint | golden test, SwiftPM |
 | N2 | `Screen` is deterministic | no clock, random number, I/O or UI import in `Sources/Screen` | SwiftLint custom rules (§8) |
 | N3 | A live message costs little | `reduce` under 2 ms per message for a 1,000-line story | a SwiftPM benchmark on the Mac, reported not gated; on the phone, the Developer screen's timing |
 | N4 | A rebuild after a kill is quick | 2,000 messages to a screen in under 500 ms on the phone, off the main thread | the same benchmark, and the Developer screen's last rebuild time |
@@ -76,7 +76,7 @@ ios/FinePrint/App/
 
 - **Seat messages** are `enum SeatMessage: Decodable, Sendable`, one case per host message of `seat-wire/messages.ts`. An event is `enum TableEvent` with a case per kind the reducer reads and `.unknown(kind)` for the rest. Each case decodes **only the fields the TypeScript reducer reads**; the rest of the JSON is ignored, as the wire's rule for clients asks. So the Swift types are a projection of the wire, not a mirror of it, and an added field on the table costs the app nothing. The engine's `Event` inside an `engine` line is decoded the same way: roll id, roller, label, kind, d20 faces, total, outcome, actor.
 - **Hand-written, not generated.** The seat wire is zod with loose event bodies, so there is no schema to generate Swift from today. When PR 1 makes the hash cover event bodies (design §4), the JSON Schema it hashes can feed a generator; that is a later choice and no PR here.
-- **`Screen`** is a tree of `struct`s, `Equatable`, `Codable`, `Sendable`, field for field the shapes the TypeScript side writes as goldens: `PageView` plus `Chrome`, the lens, the labels and the sheet (§6.1). Keys match the TypeScript names, so a golden compares as JSON. The grouping drawn in design §5 (`lines`, `top`, `me`, `dock`, `where`, `people`, `map`, `sheet`, `live`) is how `TableUI` reads it, through computed properties; it is not a second model.
+- **`Screen`** is a tree of `struct`s, `Equatable`, `Codable`, `Sendable`. Its ported part is field for field the shapes the TypeScript side writes as goldens: `PageView` plus `Chrome`, the lens, the labels and the sheet (§6.1). Keys match the TypeScript names, so a golden compares as JSON. Fields added after the port (the opener, the meeting face, the map) are Swift's own and have no TypeScript twin. The grouping drawn in design §5 (`lines`, `top`, `me`, `dock`, `where`, `people`, `map`, `sheet`, `live`) is how `TableUI` reads it, through computed properties; it is not a second model.
 - **`Action`** is `.message(SeatMessage)`, `.answered`, `.settle`, `.replaced(String)`: the seat's messages and the page's own three actions (design §5).
 
 ### 4.2 The loop
@@ -147,9 +147,9 @@ The store derives one notice from the two clients and the account, highest first
 
 - **Tapes.** A tape is a `seat-wire.jsonl` as `WebSeat` writes it (`{seq, seat, event}` and `{seat, message}` lines), plus page action lines `{action: "answered" | "settle" | "replaced", text?}`. The app's recorder (Developer, PR 9) writes this format directly. For tapes cut from a run, the script inserts `answered` before each `said` event and `settle` after each own roll, which is when the page does them. The starting set: the four recorded fixtures in `game/test/fixtures/` (`green`, `yard`, `night-wolves-ru`, `the-way-back-ru`), the narrated fight of `page-wires.ts`, and the moments of design §12 as each lands.
 - **Script.** `npm run screens:golden` replays each tape through `reduce`, `chromeOf`, and the pure module of lens, labels and sheet, and writes `game/test/goldens/<tape>.screens.jsonl`: one line per **checkpoint**, `{step, seq, screen}`. Checkpoints are every `ask`, every `unnarrated`, the end, and the cut points the tape names (the message before each narration that tells a held line, a death or a map line). Full screens at every step would grow with the square of the story; checkpoints keep a tape under about 2 MB.
-- **Canonical JSON.** Keys sorted, `undefined` dropped, numbers as JSON writes them. Swift encodes with `.sortedKeys` and drops nil, so the two compare byte for byte; on a mismatch the test prints the first differing JSON path.
+- **Canonical JSON.** Keys sorted, `undefined` dropped, numbers as JSON writes them. Swift encodes with `.sortedKeys` and drops nil. The test compares every key the golden holds and ignores keys only Swift has (the features of §6.3); on a mismatch it prints the first differing JSON path.
 - **Words.** The reducer reads the table's words (`SEAT_WORDS` to recognise a sheet, an overlay or a refusal; `UI_WORDS` for the dock and the lens). The script writes the subset it reads as `goldens/words.json`, and the wire's `WIRE_VERSION` and `WIRE_HASH` as `goldens/wire.json`. Swift never holds a hand-copied table word.
-- **Check.** `npm run screens:check` regenerates and fails on any diff, in the `ts` CI job. A table PR that touches `page/reduce.ts`, `page/chrome.ts`, the pure module, `ui/people.ts`, `ui/lines.ts`, the words the reducer reads, or the seat's events commits regenerated goldens.
+- **Check.** `npm run screens:check` regenerates and fails on any diff, in the `ts` CI job. With the page frozen, the goldens change only when a table PR changes something the page already shows (an existing event's body, a word the reducer reads); that PR commits them regenerated and says why.
 - **The `DEPRECATED(CON-38)` marks on `chromeOf` and `game/test/page-chrome.test.ts` come off in this PR:** the golden script reads `chromeOf`, so it no longer goes with `shell/`.
 
 ### 6.2 In nat20-app (PR 3)
@@ -158,11 +158,16 @@ The store derives one notice from the two clients and the account, highest first
 - `ci/pull-goldens.sh <table-commit>` fetches them with `gh api` and rewrites `SOURCE`. Moving to a new table commit is its own PR, `app: Goldens from table <sha>`, with whatever Swift change makes them pass.
 - `words.json` and `wire.json` become `Screen/Words.generated.swift` and `Seat/Wire.generated.swift` through a small script in the same PR, never by hand. A test checks the generated files against the JSON beside them.
 - **The test:** `@Test(arguments: tapes)` replays a tape through `Feed`'s reducer and compares every checkpoint. A second test feeds every recorded message to the decoder: all decode, an unknown kind is skipped and the next still applies, a known kind with a broken body stops with `seq` unmoved (design §12, row 4).
-- **Drift:** a weekly, non-gating job `goldens-drift` compares `SOURCE` with nat20-table `main`'s goldens and opens nothing; a red run tells us the Swift reducer is behind. That is the only cost of two reducers, and it is visible.
+- **Drift:** a weekly, non-gating job `goldens-drift` compares `SOURCE` with nat20-table `main`'s goldens and opens nothing; a red run means the table changed something the page shows, and the app has not caught up.
 
-### 6.3 What Swift may not do
+### 6.3 Swift first, the page frozen (Stas, 2026-12-04)
 
-Add a field to `Screen` that the TypeScript side does not write. A new screen feature (the opener of AGT-159, the seat's `map` of MAP-40) lands in the page's reducer and its goldens first, in a `table:` PR, and in Swift after. That keeps the oracle whole and one place to read what the screen is.
+Once PR 3 matches the goldens, the Swift reducer leads.
+
+- **The page is frozen.** `page/reduce.ts`, `page/chrome.ts` and the pure module of PR 1 take no new feature. A table PR may still fix them for the browser seat (`--seat web`), which keeps what it draws today and nothing more.
+- **A new screen feature** (the opener of AGT-159, the meeting face, the seat's `map` of MAP-40) is two PRs, as any wire change is: a `table:` PR that sends the data and adds a tape that shows it (in `game/test/fixtures/`, which its own wire tests need anyway), then an `app:` PR that pulls the tape and builds the feature in `Screen` and `TableUI`.
+- **Its check is Swift's alone.** `ScreenTests` asserts the new fields on that tape by name, including the telling-order cases (design §12: a map line and an opener appear only after the narration that tells them). There is no second copy to compare with; that is the price of writing each rule once.
+- **Words.** Words the table already has keep coming from `words.json`. A word a new phone feature needs lives in the app beside `Words.swift`, in English and Russian, and goes to Vera like any line a player sees.
 
 ## 7. Art
 
@@ -186,14 +191,14 @@ Add a field to `Screen` that the TypeScript side does not write. A new screen fe
 
 | Step | When | What leaves | Marker until then |
 |---|---|---|---|
-| 1 | PR 4 lands the native frame | `ConnectScreen.swift` (replaced by Sign in and Table link); `ios/SignInSpike/` and `ios-siwc.yml` if still there (4a §5.6 owed it to PR 7) | none: deleted in the same PR |
-| 2 | PR 4 to the first native scene | nothing; the WebView path in `TableScreen.swift` stays, behind Developer's "Native table" switch, off by default | `DEPRECATED(CON-38)` on the WebView path, `reloadIfGone`, the page insets in `TableLink.pageURL`, and in nat20-table the page's `app=fineprint` mode (`main.ts:102`, its CSS) |
-| 3 | Stas plays one native scene on his phone (design decision 4) | the default flips to native | as above |
-| 4 | The next PR | in nat20-app: the WebView path, the switch, `pageURL`; in nat20-table: `app=fineprint` | gone |
-| 5 | CON-38 as written, after CON-37 | `shell/`, `shell.yml`, `shell=native`, `WebSeat.listen()`, the "old app" line | its own list in CON-38 |
+| 1 | Before PR 4 merges | nothing: Stas plays CON-37 (the 4a exit, Mill s1 and s3) on today's app, with the page in its WebView | none |
+| 2 | PR 4, the native frame | in nat20-app: the WebView path of `TableScreen.swift`, `reloadIfGone`, `TableLink.pageURL` and the page insets; `ConnectScreen.swift` (replaced by Sign in and Table link); `ios/SignInSpike/` and `ios-siwc.yml` if still there (4a §5.6 owed it to PR 7) | none: deleted in the same PR, so there is no "Native table" switch |
+| 3 | CON-38, after CON-37 | in nat20-table: `shell/`, `shell.yml`, `shell=native`, `WebSeat.listen()`, the "old app" line, and the page's `app=fineprint` mode (`main.ts:102`, its CSS) | `DEPRECATED(CON-38)` on `app=fineprint`, added in table PR 1 |
 
-- **CON-38 grows** by the app's WebView path and the page's `app=fineprint` mode, and loses `chromeOf` and its test (§6.1). That edit goes into the row when rows are written.
-- **The page stays** in nat20-table for the browser seat (`--seat web`) and as the oracle. Whether it ever leaves is a later decision.
+- **Why PR 4 can delete the WebView** (Stas, 2026-12-04): CON-37 closes on today's app first, so the phone never needs the page again. Between PR 4 and PR 8 the native table plays without Who's where, Map or People; a run in that time that needs them is an all-AI run on the Mac, or waits for them.
+- **If CON-37 is not played by the time PR 4 is ready,** PR 4 waits for it rather than bringing the switch back.
+- **CON-38 grows** by the page's `app=fineprint` mode and loses `chromeOf` and its test (§6.1). Nothing on the app side joins it. That edit goes into the row when rows are written.
+- **The page stays**, frozen, in nat20-table for the browser seat (`--seat web`) and as the source of the goldens. Whether it ever leaves is a later decision.
 - **The last-table link** sits in `UserDefaults` today with its seat and relay tokens. It moves to the Keychain with `SignIn`'s `SecretStore` in PR 4: the tokens only live as long as the run, but a token is a token.
 
 ## 10. PRs
@@ -202,18 +207,18 @@ The order is design §14's, with its two `table:` PRs before PR 1 (the pause lea
 
 | PR | Adds from this file |
 |---|---|
-| 1 `table:` | tapes with page actions, `screens:golden` and `screens:check`, checkpoints, `words.json` and `wire.json`, the art route with the header token, the CON-38 marks off `chromeOf` |
+| 1 `table:` | tapes with page actions, `screens:golden` and `screens:check`, checkpoints, `words.json` and `wire.json`, the art route with the header token, the CON-38 marks off `chromeOf` and onto `app=fineprint` |
 | 2 `app:` Seat | `SeatMessage`, `TableEvent`, `Prompt`, `Intent`, `SeatClient`, `Tape`, `Wire.generated.swift`; `SeatTests` |
 | 3 `app:` Screen | `Screen`, `Action`, `reduce` and the ported rules, `Feed`, `Words.generated.swift`, `pull-goldens.sh`, the two custom lint rules, `goldens-drift`; `ScreenTests` |
-| 4 `app:` frame and entry | `AppFlow`, `TableStore`, notices, `Scanner`, `ArtCache`, Settings; the link to the Keychain; `ConnectScreen` and the spike out; the WebView behind the switch with its markers; the UI test target |
+| 4 `app:` frame and entry | `AppFlow`, `TableStore`, notices, `Scanner`, `ArtCache`, Settings; the link to the Keychain; the WebView, `ConnectScreen` and the spike out (after CON-37, §9); the UI test target |
 | 5 to 8 | views only, each with previews from goldens and its tour pictures |
-| 9 Developer | the recorder writes tapes (§6.1), the counts from `Feed` and `Carrier`, the reduce and rebuild times (N3, N4), "Paste a link" |
+| 9 Developer | the recorder writes tapes (§6.1), the counts from `Feed` and `Carrier`, the reduce and rebuild times (N3, N4), "Paste a link"; no "Native table" switch (§9) |
 
 ## 11. Trade-offs, and when to look again
 
 | Choice | Paid | Look again when |
 |---|---|---|
-| Two reducers, one oracle (Stas's A) | every change to the screen is two PRs, one per repo | `goldens-drift` is red more than two weeks in a month |
+| Swift first, page frozen (Stas, 2026-12-04) | a new rule is checked by its own Swift tests only, and the browser seat falls behind the phone | a bug reaches the phone that a second copy of the rule would have caught, or someone needs the browser seat to play a new feature |
 | Decode only what the reducer reads | a renamed field the reducer needs shows up as a golden failure, not a compile error | the hash covers event bodies (PR 1) and a schema exists to generate from |
 | Checkpoints, not every step | a wrong screen that is right again by the next checkpoint goes unseen | a bug is found on the phone that the goldens passed; add its step as a cut point |
 | No game state on the phone | a rebuild from `seq` 0 after every kill | a run's tape passes 5,000 messages and N4 fails |
@@ -222,6 +227,6 @@ The order is design §14's, with its two `table:` PRs before PR 1 (the pause lea
 
 ## 12. Owed outside this file
 
-- **A decision record in nat20-table**, superseding decision 0093 in part: game display rules now live in Swift as well, with the page's reducer as the oracle (0093's option C for the table). Written with the rows after #13 is merged; CLAUDE.md's Architecture paragraph follows it.
+- **A decision record in nat20-table**, superseding decision 0093 in part: the native table holds the display rules in Swift (0093's option C), the page's reducer is the oracle for the port and then frozen, and CLAUDE.md's Architecture paragraph follows it. Drafted as a `table:` PR (Proposed), linked from this PR.
 - **The rows**: design §14's PRs, with the notes of §9 for CON-38 and §5 of the design for AGT-159.
 - **Not asked:** Vera (no line a player sees), Zoya (no pack, scene or card), Lev (no world mechanic; he read #13).
