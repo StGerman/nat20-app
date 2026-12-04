@@ -17,7 +17,7 @@ import SwiftUI
         }
 
         func sizeThatFits(_ proposal: ProposedViewSize, uiView: CapTextView, context: Context) -> CGSize? {
-            let width = proposal.width ?? 320
+            guard let width = proposal.width, width.isFinite, width > 0 else { return nil }
             return CGSize(width: width, height: uiView.height(for: width))
         }
     }
@@ -25,6 +25,8 @@ import SwiftUI
     /// A text view that draws no frame of its own and keeps its cap beside the first three lines.
     final class CapTextView: UITextView {
         private let cap = UILabel()
+        /// What is shown, so an update that changes nothing lays nothing out again.
+        private var shown: (text: String, read: Bool, size: UIContentSizeCategory)?
 
         init() {
             super.init(frame: .zero, textContainer: nil)
@@ -34,6 +36,7 @@ import SwiftUI
             backgroundColor = .clear
             textContainerInset = .zero
             textContainer.lineFragmentPadding = 0
+            cap.isAccessibilityElement = false
             addSubview(cap)
         }
 
@@ -41,6 +44,11 @@ import SwiftUI
         required init?(coder: NSCoder) { nil }
 
         func show(_ text: String, read: Bool) {
+            let size = traitCollection.preferredContentSizeCategory
+            if let shown, shown.text == text, shown.read == read, shown.size == size { return }
+            shown = (text, read, size)
+            // VoiceOver reads the paragraph whole, the cap's letter included.
+            accessibilityLabel = text
             let body = TextStyle.narration
             let first = text.prefix(1)
             cap.attributedText = NSAttributedString(
