@@ -13,10 +13,8 @@ head="$(gh api "repos/$repo/commits/main" --jq .sha)"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
-if ! names="$(gh api "repos/$repo/contents/game/test/goldens?ref=$head" --jq '.[] | select(.type == "file") | .name' 2>/dev/null)"; then
-  echo "nat20-table main ($head) has no golden screens yet: nothing to compare."
-  exit 0
-fi
+# Any API error fails the job: a drift check that compared nothing must not pass.
+names="$(gh api "repos/$repo/contents/game/test/goldens?ref=$head" --jq '.[] | select(.type == "file") | .name')"
 for name in $names; do
   gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/game/test/goldens/$name?ref=$head" > "$scratch/$name"
 done

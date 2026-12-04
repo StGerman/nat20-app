@@ -29,18 +29,19 @@ public struct Words: Sendable {
         if values.first.flatMap({ $0 }) == nil, let none = entry["none"]?.string { return none }
         var out = entry["template"]?.string ?? ""
         if let plural = entry["plural"], let arg = plural["arg"]?.int, arg < values.count {
-            out = plural[form(Int(values[arg] ?? "") ?? 0)]?.string ?? ""
+            out = plural[form(Double(values[arg] ?? "") ?? 0)]?.string ?? ""
         }
         for (index, value) in values.enumerated() { out = out.replacingOccurrences(of: "{\(index)}", with: value ?? "") }
         return out
     }
 
-    /// The plural form a number takes: Russian one, few or many; English one or many.
-    func form(_ count: Int) -> String {
+    /// The plural form a number takes, as the table's `plural.ts` reckons it on any number (2.5 is
+    /// «фута»): Russian one, few or many; English one or many.
+    func form(_ count: Double) -> String {
         guard language == "ru" else { return count == 1 ? "one" : "many" }
-        let ten = count % 10, hundred = count % 100
+        let ten = count.truncatingRemainder(dividingBy: 10), hundred = count.truncatingRemainder(dividingBy: 100)
         if ten == 1, hundred != 11 { return "one" }
-        return (2...4).contains(ten) && !(12...14).contains(hundred) ? "few" : "many"
+        return ten >= 2 && ten <= 4 && (hundred < 12 || hundred > 14) ? "few" : "many"
     }
 
     private func node(_ path: String) -> JSONValue? {

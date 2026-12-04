@@ -69,6 +69,28 @@ public struct TableEvent: Equatable, Sendable, Codable {
                 throw WireError("\(kind.rawValue) field \(key) is of another type")
             }
         }
+        if kind == .engine, body["event"]?["kind"]?.string == "roll" { try checkRoll(body["event"]?["roll"]) }
+    }
+
+    /// The fields of a player-view roll the screen draws (the engine's `RollView`, `view: "player"`).
+    private static let rollFields: [(String, Shape)] = [
+        ("id", .string), ("kind", .string), ("label", .string), ("outcome", .string), ("roller", .string), ("total", .number),
+        ("dice", .array),
+    ]
+
+    /// A roll the seat was shown must carry what the screen draws of it: a broken one is a fault, never a roll of 0.
+    private static func checkRoll(_ roll: JSONValue?) throws {
+        guard let roll, Shape.object.fits(roll) else { throw WireError("engine roll is missing or of another type") }
+        guard roll["view"]?.string == "player" else { return }
+        for (key, shape) in rollFields where !shape.fits(roll[key]) {
+            throw WireError("engine roll field \(key) is missing or of another type")
+        }
+        for die in roll["dice"]?.array ?? [] {
+            let results = die["results"]?.array
+            guard Shape.string.fits(die["dice"]), let results, results.allSatisfy({ Shape.number.fits($0) }) else {
+                throw WireError("engine roll dice are of another type")
+            }
+        }
     }
 }
 

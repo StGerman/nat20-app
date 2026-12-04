@@ -34,8 +34,9 @@ public actor Feed {
     /// The last event `seq` applied: a resume asks for what follows it.
     public var lastSeq: Int { view.seq }
 
-    /// Still replaying what the table sent before this socket opened.
-    public var catchingUp: Bool { view.seq < mark }
+    /// Still replaying what the table sent before this socket opened. A refused `hello` shows at once:
+    /// the events it is followed by are not applied, so the mark would never be reached.
+    public var catchingUp: Bool { view.seq < mark && view.refused == nil }
 
     /// Applies the actions in order, and nothing after a fault. Returns the screen once caught up, nil before.
     @discardableResult

@@ -48,6 +48,9 @@ private func narration(_ seq: Int) -> String {
         let feed = Feed(built: Built(wire: 1, hash: "another"))
         let screen = await feed.apply([try message(hello(seq: 0)), try message(narration(1))])
         #expect(screen?.view.refused != nil)
+        // A table well into its run: the refusal still shows instead of waiting for a mark it never reaches.
+        let late = await Feed(built: Built(wire: 1, hash: "another")).apply([try message(hello(seq: 40)), try message(narration(1))])
+        #expect(late?.view.refused != nil)
         #expect(screen?.view.story.isEmpty == true)
     }
 }

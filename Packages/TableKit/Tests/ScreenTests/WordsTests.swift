@@ -12,6 +12,8 @@ import Testing
         #expect(words.fill("ui.page.feet", "2") == "2 фута пути")
         #expect(words.fill("ui.page.feet", "12") == "12 футов пути")
         #expect(words.fill("ui.page.feet", "22") == "22 фута пути")
+        #expect(words.fill("ui.page.feet", "2.5") == "2.5 фута пути")
+        #expect(words.fill("ui.page.feet", "7.5") == "7.5 футов пути")
         #expect(Words("en").fill("ui.page.feet", "2") == "2 ft to move")
     }
 
