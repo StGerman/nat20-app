@@ -158,7 +158,8 @@ All sizes are points on a 390 × 844 phone. Colours are Fine Print tokens; glass
   - The system tab bar is used if it can follow a swipe (`TabView` with the dock as its bottom accessory, minimising while the story scrolls back); if it cannot, the bar is our own glass capsule with the same look. PR 3 finds out on the simulator before anything is built on it.
   - A dot in `accent` on Map from the start of a game until the map is first opened, so the legend is read before the first deed, and again on new ink (party-map §6.1). A dot on Story when a question opens while the player is on another page.
   - This replaces the top switch, the page dots and the one-time swipe hint of the current page. «Карта» is a button beside «Люди» and the third swipe page, as decided on 2026-11-28.
-- **Top** (glass, 44 high): leave `‹` on the left; a title pill in the middle (place name; the turn line in a fight); pause on the right, the mark with its word, as 0098 asks of every mark. Nothing else.
+- **Top** (glass, 44 high): leave `‹` on the left; a title pill in the middle (place name; the turn line in a fight); "Settings" on the right, the mark with its word, as 0098 asks of every mark. Nothing else.
+  - **No pause control** (Stas, 2026-12-04, on the prototype). The page's pause came down from the terminal's `/pause`. On the phone its work is done without a button: a locked or backgrounded phone pauses the table with no time limit (CON-36, decision 0105), and on the player's own turn the table waits for the answer anyway. The wire's `pause` command and the paused state stay: a table paused from the Mac shows as paused here, with resume in the dock.
 - **Dock** (glass, above the bar; whole on Story and Who's where, and on Map and People folded to one line while a question or a card is open, so a player reading the note that bears on a card still sees the card is waiting; a tap on the line returns to Story): the hero's portrait (44, tap opens «Лист») with a health bar under it, the ask field, then chips for the moves the table offers, the budget in a fight, and the card when one is drawn. The health sentence lives on the sheet, not beside the question: Vera read "No serious wounds to be seen." next to "What do you do?" as its answer (§16). It follows the prompt:
 
 | Prompt | Field | Extra |
@@ -170,7 +171,7 @@ All sizes are points on a 390 × 844 phone. Colours are Fine Print tokens; glass
 | answer | open, the Narrator's question above it | none |
 | card | open, "Or say your own": typed words are the player's own move (0083) | the card: 2 or 3 choices, the player votes first (0062); the others' votes, the line that fell and the decided mark as they arrive |
 | surrender, level-up, road | open for surrender, closed for the other two | the moves the table offers, as the page draws them today |
-| paused | closed | resume, and "Settings" (§7.6) |
+| paused (from the Mac) | closed | resume |
 
 ### 7.2 Story
 
@@ -239,7 +240,7 @@ Asked for by Stas on 2026-12-04, and decided by him the same day on four points:
 - "Settings", the mark with its word, sits at the top right.
 - **This screen is a stage, not the end** (Stas, 2026-12-04): a deployed table server is to give the player a table with no link to carry, and then the pasted link moves to the developer screen. He left the timing to me. It stays the player's screen for now, because until that deployment exists a pasted link is the only way to sit; when the link moves, this page shows the tables the player can sit at, and that page is designed with the deployment.
 
-**Settings** (a sheet; from the link screen, and at the table from the paused dock, beside resume). Three groups, and no more (decided).
+**Settings** (a sheet; from the link screen, and at the table from the top right, where the page had pause). Three groups, and no more (decided).
 
 | Group | Rows |
 |---|---|
@@ -252,7 +253,7 @@ Text size, Reduce Motion and the language follow the phone and get no row. Nothi
 **Developer.** English only. No player meets it, so its words are not Vera's.
 
 - **Developer mode** is a state of the app: on in a debug build, and turned on in any build by seven taps on "Version". Its switch is the first row of the screen, and turns it off again.
-- While it is on, the screen opens from two places: a "Developer" row in Settings, and at the table a small "Dev" capsule under the pause control (decided: a way from the table). There it opens as a sheet over the live table, at the medium detent, so the story stays in view above it and the seat's numbers move as the table plays. With the mode off, neither the row nor the capsule exists, and the top of the table is as §7.1 draws it.
+- While it is on, the screen opens from two places: a "Developer" row in Settings, and at the table a small "Dev" capsule under "Settings" (decided: a way from the table). There it opens as a sheet over the live table, at the medium detent, so the story stays in view above it and the seat's numbers move as the table plays. With the mode off, neither the row nor the capsule exists, and the top of the table is as §7.1 draws it.
 
 | Group | Rows |
 |---|---|
@@ -359,7 +360,7 @@ The registries rows CON-28 to CON-31, written for the page, would be rewritten f
 
 Where she nearly became a passenger: "If the game has already asked for thirty on my behalf, then the three buttons are just decoration." That was my sample card line, not the design; a card's "Remembers" must only ever hold what the player saw happen.
 
-What changed here because of her: the health sentence left the dock (§7.1), and pause carries its word. What did not change, because the words are decided and in the table already: "Roll no. 11" (0098; tapping it explains it), "What else" and "You can get here this turn" (`UI_WORDS`). Stas left the three as they are (decision 7).
+What changed here because of her: the health sentence left the dock (§7.1), and pause carried its word, until Stas removed the control the same day (§7.1). What did not change, because the words are decided and in the table already: "Roll no. 11" (0098; tapping it explains it), "What else" and "You can get here this turn" (`UI_WORDS`). Stas left the three as they are (decision 7).
 
 **Vera on the screens before the table** (the `vera` subagent, 2026-12-04) read the words of sign-in, the table link and Settings; not the developer screen. She would not have got through alone, twice over:
 
