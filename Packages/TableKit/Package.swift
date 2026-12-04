@@ -10,13 +10,17 @@ let package = Package(
         .library(name: "SignIn", targets: ["SignIn"]),
         .library(name: "TableLink", targets: ["TableLink"]),
         .library(name: "Relay", targets: ["Relay"]),
+        .library(name: "Seat", targets: ["Seat"]),
     ],
     targets: [
         .target(name: "SignIn"),
         .target(name: "TableLink"),
         .target(name: "Relay"),
+        .target(name: "Seat", dependencies: ["Relay"]),
         .testTarget(name: "SignInTests", dependencies: ["SignIn"]),
         .testTarget(name: "TableLinkTests", dependencies: ["TableLink"]),
         .testTarget(name: "RelayTests", dependencies: ["Relay"]),
+        // Reads the tapes in Tests/Goldens/ (ci/pull-goldens.sh) by path, so no target copies 6 MB.
+        .testTarget(name: "SeatTests", dependencies: ["Seat", "Relay"]),
     ]
 )
