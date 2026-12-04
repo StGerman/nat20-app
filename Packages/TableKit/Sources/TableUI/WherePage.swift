@@ -29,9 +29,12 @@ struct YardView: View {
 
     var body: some View {
         GeometryReader { space in
-            let scale = fit(space.size) * zoom * pinch
+            // Clamped while the fingers move too: never smaller than a face's room, never past four times.
+            let scale = fit(space.size) * min(max(zoom * pinch, 1), 4)
             ScrollView([.horizontal, .vertical]) {
+                // The yard at its own size, centred on the page when it is smaller than the page.
                 YardDrawing(yard: yard, scale: scale, words: words, art: art)
+                    .frame(width: yard.width * scale, height: yard.height * scale, alignment: .topLeading)
                     .frame(width: max(yard.width * scale, space.size.width), height: max(yard.height * scale, space.size.height))
             }
             .scrollIndicators(.hidden)
@@ -40,7 +43,7 @@ struct YardView: View {
             .background(Theme.ground)
             .gesture(
                 MagnifyGesture().updating($pinch) { value, state, _ in state = value.magnification }
-                    .onEnded { zoom = min(max(zoom * $0.magnification, 0.6), 4) })
+                    .onEnded { zoom = min(max(zoom * $0.magnification, 1), 4) })
         }
         .accessibilityIdentifier("where.yard")
     }
@@ -69,8 +72,9 @@ struct YardDrawing: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if yard.walk > 0 { walkRing }
-            ForEach(yard.anchors, id: \.id) { anchor in
+            ForEach(Array(yard.anchors.enumerated()), id: \.offset) { _, anchor in
                 Circle().fill(Theme.ink3).frame(width: 7, height: 7).position(at(anchor.x, anchor.y))
+                    .accessibilityLabel(anchor.name)
                 label(
                     at: (anchor.label.x, anchor.label.y, anchor.label.anchor), text: anchor.name, color: Theme.ink3,
                     font: .system(size: nameSize))
@@ -97,7 +101,7 @@ struct YardDrawing: View {
                 .overlay(Circle().strokeBorder(ring(token.cls), lineWidth: 2.5))
                 .opacity(gone ? 0.45 : 1)
                 .position(at(token.x, token.y))
-                .accessibilityLabel(token.title)
+                .accessibilityLabel(token.cls == "me" ? "\(token.title), \(words.text("ui.page.you"))" : token.title)
             label(
                 at: (token.label.x, token.label.y, token.label.anchor), text: token.label.text ?? token.name,
                 color: token.cls == "me" ? Theme.accent : Theme.ink, font: .system(size: nameSize, weight: .semibold))
