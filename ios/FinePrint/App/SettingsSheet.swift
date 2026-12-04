@@ -1,0 +1,112 @@
+import SafariServices
+import SwiftUI
+import TableUI
+
+/// Settings (spec §5.4): ChatGPT, Reading and About, and no more (T1). From Table link and from the
+/// table's top right; at the table, the table keeps playing under it.
+struct SettingsSheet: View {
+    let account: Account
+    let developer: () -> Void
+    @AppStorage(Preferences.appearance) private var appearance = Preferences.Appearance.phone
+    @AppStorage(Preferences.vibrate) private var vibrate = true
+    @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
+    @State private var taps = 0
+    @State private var usage = false
+    @Environment(\.dismiss) private var dismiss
+    private let words = Words.current
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(words.chatGPT) { chatGPT }
+                Section(words.settings.reading) {
+                    Picker(words.settings.appearance, selection: $appearance) {
+                        Text(words.settings.asPhone).tag(Preferences.Appearance.phone)
+                        Text(words.settings.light).tag(Preferences.Appearance.light)
+                        Text(words.settings.dark).tag(Preferences.Appearance.dark)
+                    }
+                    Toggle(words.settings.vibrate, isOn: $vibrate)
+                }
+                Section(words.settings.about) { about }
+            }
+            .navigationTitle(words.settings.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button(words.settings.done) { dismiss() } }
+            }
+            .sheet(isPresented: $usage) { UsagePage().ignoresSafeArea() }
+        }
+        .accessibilityIdentifier("settings")
+    }
+
+    @ViewBuilder private var chatGPT: some View {
+        if account.status == .signedIn {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(words.signedIn)
+                Text(words.settings.plan).font(.footnote).foregroundStyle(.secondary)
+            }
+            Button(words.settings.planLeft) { usage = true }
+            Button(words.signOut, role: .destructive) { account.signOut() }
+        } else {
+            Button(words.signIn) { account.signIn() }.disabled(account.status == .signingIn)
+        }
+    }
+
+    @ViewBuilder private var about: some View {
+        // Seven taps on Version turn developer mode on (spec D1).
+        LabeledContent(words.settings.version, value: Self.version)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                taps += 1
+                if taps >= 7 { developerMode = true }
+            }
+        NavigationLink(words.settings.credits) { CreditsScreen() }
+        if developerMode { Button("Developer", action: developer) }
+    }
+
+    static var version: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "?"
+        return "\(short) (\(info?["CFBundleVersion"] as? String ?? "?"))"
+    }
+}
+
+/// chatgpt.com/settings/usage in a browser sheet over the app.
+struct UsagePage: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: URL(string: "https://chatgpt.com/settings/usage") ?? URL(fileURLWithPath: "/"))
+    }
+
+    func updateUIViewController(_ page: SFSafariViewController, context: Context) {}
+}
+
+/// The developer's screen, English only (spec D3). PR 9 fills it; this PR brings its switch and the
+/// link the simulator cannot scan (L6).
+struct DeveloperScreen: View {
+    let sit: (String) -> Bool
+    @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
+    @State private var text = ""
+    @State private var refused = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Toggle("Developer mode", isOn: $developerMode)
+                Section("Table") {
+                    TextField("fineprint://table?…", text: $text, axis: .vertical)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled().lineLimit(1...3)
+                    Button("Paste a link") { text = UIPasteboard.general.string ?? "" }
+                    Button("Sit at the table") {
+                        refused = !sit(text)
+                        if !refused { dismiss() }
+                    }
+                    .disabled(text.isEmpty)
+                    if refused { Text("Not a table link.").foregroundStyle(.red) }
+                }
+            }
+            .navigationTitle("Developer")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
