@@ -2,6 +2,8 @@ import CoreText
 import Foundation
 import Testing
 
+@testable import Screen
+@testable import Seat
 @testable import TableUI
 
 /// "Roll no. 11", «Бросок № 11»: the player never reads the bare id (decision 0098).
@@ -46,4 +48,15 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
     // A mark wider than the row takes a row of its own rather than being squeezed.
     let wide = FlowLayout.frames([CGSize(width: 500, height: 17), CGSize(width: 40, height: 17)], width: 340, spacing: 10, rowSpacing: 4)
     #expect(wide[0].width == 500 && wide[1].minY > 0)
+}
+
+/// The dock asks for the hero's face only once a situation has named it, never at `hello` alone.
+@Test func theHerosFaceWaitsForTheFirstSituation() throws {
+    let hello = SeatMessage.Hello(wire: Wire.version, hash: Wire.hash, run: "r", language: "ru", handle: "bren", title: "t")
+    var view = PageView().reduce(.message(.hello(hello)))
+    #expect(heroHandle(Screen(view)) == nil)
+    let json = try JSONValue(
+        parsing: Data(#"{"kind":"situation","text":"","situation":{"me":{"handle":"bren","hp":20,"hp_max":20}}}"#.utf8))
+    view = view.reduce(.message(.event(seq: 1, event: try TableEvent(json: json)))).reduce(.message(.unnarrated))
+    #expect(heroHandle(Screen(view)) == "bren")
 }
