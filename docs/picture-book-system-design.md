@@ -46,7 +46,7 @@ Packages/TableKit/Sources/
   Relay/       unchanged
   TableLink/   + seatURL, artURL; parses the QR's text the same way as a pasted or opened link
   Seat/        SeatMessage, TableEvent, Prompt, Intent (Codable); SeatClient; Tape (record and read)
-  Screen/      Screen and its parts; Action; reduce; the ported rules; Words (generated, §6.3)
+  Screen/      Screen and its parts; Action; reduce; the ported rules; Words (generated, §6.2)
   TableUI/     views, theme tokens, Literata, the marks; ViewState; previews from goldens
   ArtCache/    fetch and cache of art by URL, seat token in a header
 ios/FinePrint/App/
@@ -83,7 +83,7 @@ ios/FinePrint/App/
 
 ```
 SeatClient ──AsyncStream<SeatClient.Output>──► TableStore (@MainActor, @Observable)
-  .message(m) / .state(s)                         │ .state  → notices (§5.3)
+  .message / .fault / .state                      │ .state  → notices (§5.3)
                                                   │ .message → Feed.apply([.message(m)])
                                                   ▼
                                     Feed (actor): screen, lastSeq, fault
@@ -98,7 +98,7 @@ TableUI ── tap / send ──► TableStore.answer(intent): Feed.apply([.answ
 - **Order.** One `SeatClient` per table, one stream, one `Feed`: messages are applied in the order they arrived, never in parallel. `Feed` is an actor so a replay of thousands of messages runs off the main thread (N4). Live messages take the same path; there is one path, not two.
 - **Coalescing.** `Feed` publishes the newest `Screen` to the store at most once per display frame. A replay burst therefore paints once, at its end. The die and the fresh-row mark read the screen as published, so a burst never plays a die for a roll told before the reconnect (§4.3).
 - **Decode faults.** `SeatClient` decodes. An unknown event kind or host message type becomes `.unknown` and the reducer skips it. A known kind that fails to decode is passed on as `.fault(seq, kind, error)`; `Feed` stops there, keeps `lastSeq`, and the store shows the version notice (spec R3). Nothing after a fault is applied until the app is updated and the table is joined again.
-- **`hello`.** The app is built with the table's `WIRE_VERSION` and `WIRE_HASH` (§6.3). A different pair makes the reducer's refused screen, as `reduce.ts` does with `Built`, and the store shows the version notice.
+- **`hello`.** The app is built with the table's `WIRE_VERSION` and `WIRE_HASH` (§6.2). A different pair makes the reducer's refused screen, as `reduce.ts` does with `Built`, and the store shows the version notice.
 
 ### 4.3 View state
 
