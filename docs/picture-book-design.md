@@ -1,6 +1,6 @@
 # The picture book in SwiftUI: system design
 
-Status: **Decided by Stas on 2026-12-04** on the seven questions of §15; this revision follows his picks, and the first of them (the phone makes the screen) changed §4, §5, §6, §10, §11, §12 and §14. Merging the PR accepts the text. No task rows exist yet. §7.6 (sign-in, the table link, settings, the developer screen) was added on 2026-12-04 at Stas's ask and has not been read by him yet.
+Status: **Decided by Stas on 2026-12-04** on the seven questions of §15; this revision follows his picks, and the first of them (the phone makes the screen) changed §4, §5, §6, §10, §11, §12 and §14. Merging the PR accepts the text. No task rows exist yet. §7.6 (sign-in, the table link, settings, the developer screen) was added on 2026-12-04 at Stas's ask; he answered its four questions the same day, and the section follows his answers.
 
 Prototype of the screens: https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw (phone, light and dark).
 
@@ -219,13 +219,17 @@ Exactly MAP-40's PR 4, riding as the `map` part: a zooming scroll view (`UIScrol
 
 ### 7.6 Before the table: sign-in, the link, settings, the developer screen
 
-Asked for by Stas on 2026-12-04. Today `ConnectScreen.swift` is one system form that holds the link and the account together, and the app has no settings. Four screens replace it, in the picture book's own means: paper, Literata for the name and the one told line, the system font for everything the app says, one accent button.
+Asked for by Stas on 2026-12-04, and decided by him the same day on four points: the link only after the sign-in; Settings in three groups and no more; a way to the developer screen from the table while developer mode is on; the ChatGPT mark on the button, from OpenAI's own brand material. Today `ConnectScreen.swift` is one system form that holds the link and the account together, and the app has no settings. Four screens replace it, in the picture book's own means: paper, Literata for the name and the one told line, the system font for everything the app says, one accent button.
 
 **Sign in** (shown while the phone is signed out).
 
-- A title page: the app icon (88), the name in Literata 40/44, one line in italics that says who plays the others and on whose plan, and at the foot the accent button "Sign in with ChatGPT" (56 high). While it works the button holds a spinner and "Signing in…"; after a failure "The sign-in did not work. Try again." stands over it in `harm`.
-- **Change from today:** the link screen comes only after the sign-in. Today a player can sit signed out and meets "Sign in with ChatGPT so the table can go on." at a table that cannot move. A sign-in that runs out mid-game still shows that notice at the table. A link opened from another app while signed out keeps its question ("Sit at this table?") and waits behind the sign-in.
-- OpenAI's guidance for this button (developers.openai.com/siwc/ui-ux-guidelines, read 2026-12-04; written for its partner programme, which this app is not in): the label is "Continue with ChatGPT" or "Sign in with ChatGPT", the button carries the ChatGPT mark from approved assets, and the app says that requests run on the player's ChatGPT plan, apart from any charge of its own. The italic line says both. **Open:** the prototype draws the button without the mark; it is added when we hold the approved asset. The guidance does not say whether the label may be translated; the Russian label stays as it is in `Words.swift`.
+- A title page: the app icon (88), the name in Literata 40/44, one line in italics that says who plays the others and on whose plan, and at the foot the button "Sign in with ChatGPT" (56 high) with the ChatGPT mark before the words. The button is black with a white mark on light and white with a black mark on dark; the accent stays for what needs the player at the table. While it works the button holds a spinner and "Signing in…"; after a failure "The sign-in did not work. Try again." stands over it in `harm`.
+- **Change from today (decided):** the link screen comes only after the sign-in. Today a player can sit signed out and meets "Sign in with ChatGPT so the table can go on." at a table that cannot move. A sign-in that runs out mid-game still shows that notice at the table. A link opened from another app while signed out keeps its question ("Sit at this table?") and waits behind the sign-in.
+- **The mark and its rules** (read 2026-12-04):
+  - OpenAI publishes the button's mark as two files, white and black: `developers.openai.com/assets/siwc/sign-in-buttons/chatgpt-logo-white.svg` and `…/chatgpt-logo-black.svg` (21 by 21, one path). The app bundles both and draws them as provided: no tint, no redraw, not as a template image.
+  - Its sign-in pages (`developers.openai.com/siwc/website` and `…/siwc/ui-ux-guidelines`) give the label as "Continue with ChatGPT" or "Sign in with ChatGPT", ask for "approved OpenAI branding and assets, with a clear, accessible label", show the button in black and in white, and ask the app to say that requests run on the player's ChatGPT plan, apart from any charge of its own. The italic line says both. They give no size, radius or colour beyond that, and do not say whether the label may be translated; the Russian label stays as it is in `Words.swift`.
+  - Its brand page (`openai.com/brand`) allows the logo "only when it directly relates to OpenAI services", exactly as provided, never recoloured, never more prominent than the app's own name, and not "without permission or outside OpenAI's terms"; requests go to partnercomms@openai.com. The name in Literata 40 over a 21-point mark keeps the proportion.
+  - **Open, and Stas's to settle with OpenAI:** those sign-in pages describe a limited trial for selected partners, and this app signs in through the loopback flow of the spike, outside that trial. So the mark is drawn in the design and in the prototype, and ships once OpenAI has said yes; until then the same button ships with its words alone.
 
 **Table link** (signed in, no table).
 
@@ -233,8 +237,9 @@ Asked for by Stas on 2026-12-04. Today `ConnectScreen.swift` is one system form 
 - "Paste" is the system's `PasteButton`, so the phone does not ask whether Fine Print may paste.
 - "Last table: stas-air" is a row under the button, only when there is a last table. The Mac's name is shown without `.local`: Vera asked why a table had her computer's name with something on the end.
 - "Settings", the mark with its word, sits at the top right.
+- **This screen is a stage, not the end** (Stas, 2026-12-04): a deployed table server is to give the player a table with no link to carry, and then the pasted link moves to the developer screen. He left the timing to me. It stays the player's screen for now, because until that deployment exists a pasted link is the only way to sit; when the link moves, this page shows the tables the player can sit at, and that page is designed with the deployment.
 
-**Settings** (a sheet; from the link screen, and at the table from the paused dock, beside resume).
+**Settings** (a sheet; from the link screen, and at the table from the paused dock, beside resume). Three groups, and no more (decided).
 
 | Group | Rows |
 |---|---|
@@ -244,14 +249,17 @@ Asked for by Stas on 2026-12-04. Today `ConnectScreen.swift` is one system form 
 
 Text size, Reduce Motion and the language follow the phone and get no row. Nothing about the game is set here: the Narrator's voice belongs to the adventure, the die is one.
 
-**Developer** (from Settings; the row shows in a debug build, or after seven taps on "Version"). English only. No player meets it, so its words are not Vera's.
+**Developer.** English only. No player meets it, so its words are not Vera's.
+
+- **Developer mode** is a state of the app: on in a debug build, and turned on in any build by seven taps on "Version". Its switch is the first row of the screen, and turns it off again.
+- While it is on, the screen opens from two places: a "Developer" row in Settings, and at the table a small "Dev" capsule under the pause control (decided: a way from the table). There it opens as a sheet over the live table, at the medium detent, so the story stays in view above it and the seat's numbers move as the table plays. With the mode off, neither the row nor the capsule exists, and the top of the table is as §7.1 draws it.
 
 | Group | Rows |
 |---|---|
-| Table | host and port; the socket's state and the wire's version; the `hello` hash and whether it matches the app's; the run |
+| Table | host, port and the socket's state; the wire's version, the `hello` hash and whether it matches the app's; the run. Later the pasted link, when it leaves the player's screen |
 | Seat | the last `seq`; how many lines are held for their telling; the open ask's kind; faults, which opens the log of §11 |
 | Relay | calls carried; how long the last one took; when the sign-in refreshes. Never a token |
-| Switches | "Native table": off shows the table's page in the WebView during the switch-over of §6, and the row goes with the WebView. "Name missing art": the page's `?dev=1` of AGT-159. "Record this table" and "Share the recording" |
+| Switches | "Developer mode" (above). "Native table": off shows the table's page in the WebView during the switch-over of §6, and the row goes with the WebView. "Name missing art": the page's `?dev=1` of AGT-159. "Record this table" and "Share the recording" |
 
 A recording is the seat's messages and the app's own actions (§5) in the order they came, in the form the golden script replays (§4): a moment found on the phone becomes a fixture. It holds only what the table sent this seat, so Rule 3 stands; it can hold a line not yet told, which is why the screen is the developer's and not the player's.
 
@@ -273,7 +281,7 @@ The screens before the table (§7.6) add these lines, in English here; the Russi
 - "Playing on your ChatGPT plan." From the same table.
 - "How much of your plan is left", "Settings", "Done", "Reading", "Appearance", "As on the phone", "Light", "Dark", "Vibrate when it is your turn", "About", "Version", "Credits and licences".
 
-The marks these screens use that the guide's 16 lack (settings, a link that leaves the app, a row's arrow, the check) join the guide first.
+The marks these screens use that the guide's 16 lack (settings, a link that leaves the app, a row's arrow, the check, the developer capsule's) join the guide first. The ChatGPT mark is not one of ours and is bundled as OpenAI provides it (§7.6).
 
 ## 10. Rules 3 and 4
 
@@ -319,7 +327,7 @@ Also not here, and possible only now that the table is native: the Dynamic Islan
 6. `app:` Who's where; `table:` `frame_ft` on plan records.
 7. `app:` People, the person card, «Лист».
 8. `app:` Map (this is MAP-40's PR 4).
-9. `app:` the developer screen and the recording (§7.6); it needs PR 3 and nothing else.
+9. `app:` developer mode, its screen, the capsule at the table and the recording (§7.6); it needs PR 3 and nothing else.
 
 PRs 1 to 4 wait on nothing. PR 5 needs the picture pick and `SeatPlace` with `id`, `time`, `look`, `focus` and `shows` (AGT-159 with §5's addition; on main it is still `{name, plate, plan}`), PR 6 the place records' client half (MAP-39), PR 8 the seat's `map` (MAP-40 PR 3).
 
