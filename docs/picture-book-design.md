@@ -177,10 +177,12 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
 
 - With a question open the dock is, top to bottom: the moves the table offers, each a whole line (44 high, the sentence in full); then the row with the portrait and the field. The field reads "Or say your own", so the offered moves lead and the player's own words stay in plain sight. Send appears once the field holds words.
 - "What else" is the last line, drawn quieter, and only when the table has more moves than the lines show.
-- A card's choices and a reaction's answers are the same lines, with the card's text or the reaction's lead above them. Votes arrive as faces at a line's right; the player's own vote is ringed in `accent`. No line is filled with the accent: the dock does not lean on an answer.
-- A fight turn uses tiles in two columns in place of lines: each move with what it costs under its name, "What else" as the last tile, "End turn" beside the field.
-- On a 390 width it stands 224 high with three moves and 190 on a fight turn, against 126 for today's dock, whose one line of chips runs off the screen at three moves. The fold with no question open is what pays for it.
-- The states other than the open question are drawn for this layout on the same page. They are recommended as drawn and not yet confirmed by Stas. "End turn" beside the field is to be checked with the Russian labels, and moves into the tiles if the field's line does not fit.
+- A card's choices and a reaction's answers are the same lines, with the card's text or the reaction's lead above them. Votes arrive as faces at a line's right; the player's own vote is ringed in `accent`. A move and a card's choice are never filled with the accent: the dock does not lean on an answer there.
+- A reaction is the exception (Stas, 2026-12-04: «красить рекомендуемое действие»): the reaction on offer is filled with `accent`, and "no" under it is the quiet line. With several reactions on offer nothing is filled, because the table names none of them over the others; each is an ordinary line and "no" stays quiet.
+- A fight turn uses tiles in two columns in place of lines: each move with what it costs under its name, "What else" as the last tile, and "End turn" as one line of its own under the tiles. Beside the field it fits in English and not in Russian («Закончить ход» leaves the field too narrow for «Или скажите своё»), and the layout is one for both.
+- On a 390 width it stands 224 high with three moves and 244 on a fight turn, against 126 for today's dock, whose one line of chips runs off the screen at three moves. The fold with no question open is what pays for it.
+- The states other than the open question (the player's own words, a fight turn, a card after the vote, a reaction, no question open) are drawn for this layout on the same page, in English, in Russian and in the dark theme, with the keyboard up beside them. Stas took them as drawn, with the reaction's fill as his one change.
+- With the keyboard up the bar gives way, the dock rides on the keyboard with its lines still in reach, and the last lines told stay above it.
 
 ### 7.2 Story
 
@@ -369,10 +371,9 @@ Decided later the same day, on the prototype and on the product spec (`docs/pict
 | 10 | The table link | A QR code on the Mac and a scanner in the app; pasting moves to the developer screen | Keep the pasted link until a deployed table server |
 | 11 | The map's legend | Open on the first look, folded into "Legend" after | Always shown, as party-map-design.md §6.1 has it |
 | 12 | The dock with no question open | One line: the portrait and its health | Not drawn; raised by the layout read of the prototype |
-| 13 | The dock's layout with a question open, from four on the prototype | Moves first: each move a whole line, the field under them (§7.1) | The same |
+| 13 | The dock's layout, from four on the prototype | Moves first: each move a whole line, the field under them, and its other states as drawn (§7.1) | The same |
+| 14 | A reaction in that layout | The reaction on offer is filled with the accent | No fill: two lines of one weight, so the dock does not lean on "yes" |
 
-
-Open with him: whether the other states of that layout stand as drawn (§7.1).
 
 ## 16. Read by
 
