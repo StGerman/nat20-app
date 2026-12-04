@@ -184,7 +184,7 @@ Once PR 3 matches the goldens, the Swift reducer leads.
   This is N2, held by the gate and not by review.
 - **Package tests** (Swift Testing, `ci/test.sh`): `SeatTests` (decode every tape, `SeatClient` against a local WebSocket fake on `127.0.0.1`: resume, backoff, 4001), `ScreenTests` (goldens, decode faults, the benchmark of N3 and N4, reported in the job summary), `ArtCacheTests` (`URLProtocol` stub: header, cache hit, failure), `TableLinkTests` (+ the QR payload is the same link).
 - **App UI tests** (XCUITest, their own target, the `ios-app` job on the simulator): the spec §6 rows marked "UI test on the simulator", with the scan injected and a recorded tape served by a local fake table. This is the one XCTest target, as quality-gates allows.
-- **Previews:** every `TableUI` view has previews built from golden screens, so a reviewer sees real states and not invented ones.
+- **Previews:** every `TableUI` view has previews built from screens the reducer makes from recorded tapes, so a reviewer sees real states and not invented ones.
 - **Not here:** image snapshot tests. The simulator tour pictures in each PR, light and dark, are the check (design §12); a snapshot library would be a new dependency for a team of one reviewer.
 
 ## 9. Migration and the old code
@@ -211,7 +211,7 @@ The order is design §14's, with its two `table:` PRs before PR 1 (the pause lea
 | 2 `app:` Seat | `SeatMessage`, `TableEvent`, `Prompt`, `Intent`, `SeatClient`, `Tape`, `Wire.generated.swift`; `SeatTests` |
 | 3 `app:` Screen | `Screen`, `Action`, `reduce` and the ported rules, `Feed`, `Words.generated.swift`, `pull-goldens.sh`, the two custom lint rules, `goldens-drift`; `ScreenTests` |
 | 4 `app:` frame and entry | `AppFlow`, `TableStore`, notices, `Scanner`, `ArtCache`, Settings; the link to the Keychain; the WebView, `ConnectScreen` and the spike out (after CON-37, §9); the UI test target |
-| 5 to 8 | views only, each with previews from goldens and its tour pictures |
+| 5 to 8 | each feature's fields in `Screen` with their tests on a tape (§6.3), and its views, with previews from tapes and its tour pictures |
 | 9 Developer | the recorder writes tapes (§6.1), the counts from `Feed` and `Carrier`, the reduce and rebuild times (N3, N4), "Paste a link"; no "Native table" switch (§9) |
 
 ## 11. Trade-offs, and when to look again
