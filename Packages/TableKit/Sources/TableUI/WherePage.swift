@@ -135,7 +135,10 @@ struct YardDrawing: View {
 
     /// A name where the screen placed it: its baseline at (x, y), anchored at its start, middle or end.
     private func label(at place: (x: Double, y: Double, anchor: String), text: String, color: Color, font: Font) -> some View {
+        // A wash of paper behind each name, so it reads on the painted plan.
         Text(text).font(font).foregroundStyle(color).fixedSize()
+            .padding(.horizontal, 3)
+            .background(Theme.ground.opacity(yard.underlay == nil ? 0 : 0.78), in: Capsule())
             .alignmentGuide(.leading) { size in
                 switch place.anchor {
                 case "start": 0
