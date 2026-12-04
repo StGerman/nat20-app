@@ -65,4 +65,13 @@ private func output(_ frame: String) -> SeatClient.Output { SeatClient.output(of
                 == #"{"id":"a4","intent":{"kind":"command","name":"sheet"},"type":"intent"}"#)
         #expect(SeatReply.intent(id: "a5", intent: .back).frame == #"{"id":"a5","intent":{"kind":"back"},"type":"intent"}"#)
     }
+
+    @Test func theReaderTakesEscapesNumbersAndNesting() throws {
+        let text = #"{"a":["\u00e9\ud83d\ude00\n\"",-1.5e2,true,null,{}],"b":{"c":[]}}"#
+        let value = try JSONValue(parsing: Data(text.utf8))
+        #expect(value["a"]?.array == [.string("é😀\n\""), .number(-150), .bool(true), .null, .object([:])])
+        #expect(value["b"]?["c"] == .array([]))
+        #expect(throws: (any Error).self) { try JSONValue(parsing: Data(#"{"a":1,}"#.utf8)) }
+        #expect(throws: (any Error).self) { try JSONValue(parsing: Data(#"[1] 2"#.utf8)) }
+    }
 }

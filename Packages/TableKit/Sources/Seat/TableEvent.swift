@@ -18,12 +18,16 @@ public struct TableEvent: Equatable, Sendable, Codable {
     public let body: JSONValue
 
     public init(from decoder: Decoder) throws {
-        let body = try JSONValue(from: decoder)
-        guard let name = body["kind"]?.string else { throw Self.broken(decoder, "kind") }
+        try self.init(json: JSONValue(from: decoder))
+    }
+
+    /// The event from its JSON; throws `WireError` when a known kind lacks a field the reducer reads.
+    public init(json body: JSONValue) throws {
+        guard let name = body["kind"]?.string else { throw WireError("an event has no kind") }
         self.name = name
         self.kind = Kind(rawValue: name)
         self.body = body
-        if let kind { try Self.check(kind, body, decoder) }
+        if let kind { try Self.check(kind, body) }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -56,18 +60,24 @@ public struct TableEvent: Equatable, Sendable, Codable {
         .situation: [("situation", .object), ("positions", .object), ("road", .object), ("place", .object)],
     ]
 
-    private static func check(_ kind: Kind, _ body: JSONValue, _ decoder: Decoder) throws {
+    private static func check(_ kind: Kind, _ body: JSONValue) throws {
         for (key, shape) in required[kind] ?? [] where !shape.fits(body[key]) {
-            throw broken(decoder, key)
+            throw WireError("\(kind.rawValue) field \(key) is missing or of another type")
         }
         for (key, shape) in optional[kind] ?? [] {
-            if let value = body[key], value != .null, !shape.fits(value) { throw broken(decoder, key) }
+            if let value = body[key], value != .null, !shape.fits(value) {
+                throw WireError("\(kind.rawValue) field \(key) is of another type")
+            }
         }
     }
+}
 
-    private static func broken(_ decoder: Decoder, _ key: String) -> DecodingError {
-        .dataCorrupted(
-            DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "event field \(key) is missing or of another type"))
+/// A message the app cannot apply: a known type or kind without a field it reads, or of another type.
+public struct WireError: Error, Equatable, CustomStringConvertible {
+    public let description: String
+
+    init(_ why: String) {
+        description = why
     }
 }
 

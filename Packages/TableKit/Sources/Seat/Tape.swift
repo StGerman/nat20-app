@@ -17,23 +17,25 @@ public enum TapeLine: Equatable, Sendable, Codable {
     private enum Keys: String, CodingKey { case action, text, seq, seat, event, message }
 
     public init(from decoder: Decoder) throws {
-        let fields = try decoder.container(keyedBy: Keys.self)
-        if let action = try fields.decodeIfPresent(String.self, forKey: .action) {
+        try self.init(json: JSONValue(from: decoder))
+    }
+
+    public init(json: JSONValue) throws {
+        let fields = Fields(json)
+        if let action = json["action"]?.string {
             switch action {
             case "answered": self = .answered
             case "settle": self = .settle
-            case "replaced": self = .replaced(try fields.decode(String.self, forKey: .text))
-            default: throw DecodingError.dataCorruptedError(forKey: .action, in: fields, debugDescription: "no action \(action)")
+            case "replaced": self = .replaced(try fields.string("text"))
+            default: throw WireError("no action \(action)")
             }
             return
         }
-        let seat = try fields.decodeIfPresent(String.self, forKey: .seat)
-        if fields.contains(.event) {
-            let event = SeatMessage.event(
-                seq: try fields.decode(Int.self, forKey: .seq), event: try fields.decode(TableEvent.self, forKey: .event))
-            self = .message(event, seat: seat)
+        let seat = try fields.optional("seat", \.string)
+        if json["event"] != nil {
+            self = .message(.event(seq: try fields.int("seq"), event: try TableEvent(json: try fields.value("event"))), seat: seat)
         } else {
-            self = .message(try fields.decode(SeatMessage.self, forKey: .message), seat: seat)
+            self = .message(try SeatMessage(json: try fields.value("message")), seat: seat)
         }
     }
 
@@ -73,10 +75,9 @@ public enum Tape {
     }()
 
     public static func read(_ data: Data) throws -> [TapeLine] {
-        let decoder = JSONDecoder()
         var lines: [TapeLine] = []
         for (number, line) in data.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false).enumerated() where !line.isEmpty {
-            do { lines.append(try decoder.decode(TapeLine.self, from: Data(line))) } catch { throw Broken(line: number + 1, error: error) }
+            do { lines.append(try TapeLine(json: JSONValue(parsing: Data(line)))) } catch { throw Broken(line: number + 1, error: error) }
         }
         return lines
     }

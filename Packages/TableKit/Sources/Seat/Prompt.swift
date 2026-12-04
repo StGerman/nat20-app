@@ -15,11 +15,11 @@ public struct Prompt: Equatable, Sendable, Codable {
     public let body: JSONValue
 
     public init(from decoder: Decoder) throws {
-        let body = try JSONValue(from: decoder)
-        guard let name = body["kind"]?.string else {
-            throw DecodingError.dataCorrupted(
-                DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "a prompt has no kind"))
-        }
+        try self.init(json: JSONValue(from: decoder))
+    }
+
+    public init(json body: JSONValue) throws {
+        guard let name = body["kind"]?.string else { throw WireError("a prompt has no kind") }
         self.name = name
         self.kind = Kind(rawValue: name)
         self.body = body

@@ -41,6 +41,16 @@ public enum SeatMessage: Equatable, Sendable, Codable {
         /// How the seat names each party character, by handle.
         public let names: [String: String]?
 
+        init(_ fields: Fields) throws {
+            let names = try fields.optional("names") { names in
+                names.object.flatMap { all in all.values.allSatisfy { $0.string != nil } ? all.compactMapValues(\.string) : nil }
+            }
+            self.init(
+                wire: try fields.int("wire"), hash: try fields.string("hash"), seq: try fields.optional("seq") { $0.integral },
+                run: try fields.string("run"), language: try fields.string("language"), handle: try fields.string("handle"),
+                title: try fields.string("title"), names: names)
+        }
+
         public init(
             wire: Int, hash: String, seq: Int? = nil, run: String, language: String, handle: String, title: String,
             names: [String: String]? = nil
@@ -53,20 +63,29 @@ public enum SeatMessage: Equatable, Sendable, Codable {
     private enum Keys: String, CodingKey { case type, seq, event, id, prompt, on, text, state, rows, why }
 
     public init(from decoder: Decoder) throws {
-        let fields = try decoder.container(keyedBy: Keys.self)
-        let type = try fields.decode(String.self, forKey: .type)
+        try self.init(json: JSONValue(from: decoder))
+    }
+
+    /// The message from its JSON; throws `WireError` when a known type lacks a field or has one of another type.
+    public init(json: JSONValue) throws {
+        let fields = Fields(json)
+        let type = try fields.string("type")
         switch type {
-        case "hello": self = .hello(try Hello(from: decoder))
-        case "event":
-            self = .event(seq: try fields.decode(Int.self, forKey: .seq), event: try fields.decode(TableEvent.self, forKey: .event))
-        case "ask": self = .ask(id: try fields.decode(String.self, forKey: .id), prompt: try fields.decode(Prompt.self, forKey: .prompt))
-        case "busy": self = .busy(on: try fields.decodeIfPresent(String.self, forKey: .on))
-        case "preview": self = .preview(text: try fields.decodeIfPresent(String.self, forKey: .text))
+        case "hello": self = .hello(try Hello(fields))
+        case "event": self = .event(seq: try fields.int("seq"), event: try TableEvent(json: try fields.value("event")))
+        case "ask": self = .ask(id: try fields.string("id"), prompt: try Prompt(json: try fields.value("prompt")))
+        case "busy": self = .busy(on: try fields.optional("on", \.string))
+        case "preview": self = .preview(text: try fields.optional("text", \.string))
         case "suggest":
-            self = .suggest(try fields.decode(Suggest.self, forKey: .state), rows: try fields.decodeIfPresent([String].self, forKey: .rows))
+            guard let state = Suggest(rawValue: try fields.string("state")) else { throw WireError("suggest state") }
+            self = .suggest(
+                state,
+                rows: try fields.optional("rows") {
+                    $0.array.flatMap { items in items.allSatisfy { $0.string != nil } ? items.compactMap(\.string) : nil }
+                })
         case "unnarrated": self = .unnarrated
-        case "answering": self = .answering(try fields.decode(Bool.self, forKey: .on))
-        case "refused": self = .refused(why: try fields.decode(String.self, forKey: .why))
+        case "answering": self = .answering(try fields.bool("on"))
+        case "refused": self = .refused(why: try fields.string("why"))
         default: self = .unknown(type: type)
         }
     }
@@ -133,5 +152,49 @@ public enum SeatReply: Equatable, Sendable, Encodable {
     public var frame: String {
         let data = (try? Tape.encoder.encode(self)) ?? Data()
         return String(decoding: data, as: UTF8.self)
+    }
+}
+
+/// A message's fields, each read as the type the table declares it with.
+struct Fields {
+    let json: JSONValue
+
+    init(_ json: JSONValue) {
+        self.json = json
+    }
+
+    func value(_ key: String) throws -> JSONValue {
+        guard let value = json[key], value != .null else { throw WireError("field \(key) is missing") }
+        return value
+    }
+
+    func string(_ key: String) throws -> String {
+        guard let value = try value(key).string else { throw WireError("field \(key) is not text") }
+        return value
+    }
+
+    func int(_ key: String) throws -> Int {
+        guard let value = try value(key).integral else { throw WireError("field \(key) is not a whole number") }
+        return value
+    }
+
+    func bool(_ key: String) throws -> Bool {
+        guard let value = try value(key).bool else { throw WireError("field \(key) is not yes or no") }
+        return value
+    }
+
+    /// The field read by `read`, nil when absent; throws when it is there and `read` gives nil.
+    func optional<T>(_ key: String, _ read: (JSONValue) -> T?) throws -> T? {
+        guard let value = json[key], value != .null else { return nil }
+        guard let read = read(value) else { throw WireError("field \(key) is of another type") }
+        return read
+    }
+}
+
+extension JSONValue {
+    /// A number that is whole, as the table's `z.int()` takes one.
+    var integral: Int? {
+        guard let number, number == number.rounded(), abs(number) < 9e15 else { return nil }
+        return Int(number)
     }
 }

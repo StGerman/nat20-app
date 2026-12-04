@@ -64,4 +64,30 @@ public enum JSONValue: Equatable, Sendable, Codable {
         if case .array(let value) = self { return value }
         return nil
     }
+
+    public var object: [String: JSONValue]? {
+        if case .object(let value) = self { return value }
+        return nil
+    }
+
+    /// A number as a whole number; nil for anything else.
+    public var int: Int? { number.map { Int($0) } }
+
+    /// Whether JavaScript would take it as true: what the table's page tests with `if (x)`.
+    public var truthy: Bool {
+        switch self {
+        case .null: false
+        case .bool(let value): value
+        case .number(let value): value != 0 && !value.isNaN
+        case .string(let value): !value.isEmpty
+        case .array, .object: true
+        }
+    }
+
+    /// The object with `key` set to `value`, or taken out when `value` is nil.
+    public func setting(_ key: String, _ value: JSONValue?) -> JSONValue {
+        guard case .object(var fields) = self else { return self }
+        fields[key] = value
+        return .object(fields)
+    }
 }
