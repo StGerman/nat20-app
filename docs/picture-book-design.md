@@ -198,7 +198,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 
 ### 7.4 Map
 
-Exactly MAP-40's PR 4, riding as the `map` part: a zooming scroll view (`UIScrollView` / `NSScrollView`), the sheet's base by theme, pieces by id, the two-sheet switch, the legend in both hands at the foot, the new-ink dot and «Показать», the draw-in of a fresh piece once, the dark sheet. At the sheet's left or right edge a further drag hands over to the pager.
+Exactly MAP-40's PR 4, riding as the `map` part: a zooming scroll view (`UIScrollView` / `NSScrollView`), the sheet's base by theme, pieces by id, the two-sheet switch, the legend in both hands at the foot, the new-ink dot and «Показать», the draw-in of a fresh piece once, the dark sheet. At the sheet's left edge a further drag hands over to the pager, back to Who's where; the map is the last page of the swipe.
 
 ### 7.5 People
 
@@ -232,7 +232,7 @@ No new sentence. The bar uses the four existing page words; People uses `PEOPLE_
 | The table is newer than the app | The existing version line, and nothing half-drawn |
 | A picture, plan or portrait fails to load | Its `shows` line, or the title page, or the name alone; never an empty frame, and no lone initial (Vera read a foe's initial as a word) |
 | A frame the app cannot decode | That part keeps its last value; the story keeps scrolling; the fault is logged with the frame's `rev` |
-| The app is killed mid-scene | `attach` with no `have`: the full screen arrives; typed text is lost, nothing told is |
+| The app is killed mid-scene | `attach`: the full screen arrives; typed text is lost, nothing told is |
 
 ## 12. Exit rows
 
