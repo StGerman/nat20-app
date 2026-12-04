@@ -160,12 +160,12 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
   - This replaces the top switch, the page dots and the one-time swipe hint of the current page. «Карта» is a button beside «Люди» and the third swipe page, as decided on 2026-11-28.
 - **Top** (glass, 44 high): leave `‹` on the left; a title pill in the middle (place name; the turn line in a fight); "Settings" on the right, the mark with its word, as 0098 asks of every mark. Nothing else.
   - **No pause** (Stas, 2026-12-04). First the control went, on the prototype; then the pause itself: «Убираем паузу совсем она не нужна». The app sends no `pause` and draws no paused state, and the table drops its own pause before the goldens are written (§14), so no golden holds it. A locked or backgrounded phone still makes the table wait, because the relay waits for it (CON-36, decision 0105); that is not a pause and shows nothing new. Managing a session, if it is ever wanted, is its own task later.
-- **Dock** (glass, above the bar; with no question open it is one line on every page; with a question or a card open it is whole on Story and Who's where, and on Map and People one line that says so, so a player reading the note that bears on a card still sees the card is waiting; a tap on that line returns to Story): the hero's portrait (44, tap opens «Лист») with a health bar under it, the ask field, then chips for the moves the table offers, the budget in a fight, and the card when one is drawn. The health sentence lives on the sheet, not beside the question: Vera read "No serious wounds to be seen." next to "What do you do?" as its answer (§16). It follows the prompt:
+- **Dock** (glass, above the bar; with no question open it is one line on every page; with a question or a card open it is whole on Story and Who's where, and on Map and People one line that says so, so a player reading the note that bears on a card still sees the card is waiting; a tap on that line returns to Story): the moves the table offers, the card when one is drawn, and under them one row with the hero's portrait (44, tap opens «Лист», a health bar under it) and the field. The health sentence lives on the sheet, not beside the question: Vera read "No serious wounds to be seen." next to "What do you do?" as its answer (§16). It follows the prompt:
 
 | Prompt | Field | Extra |
 |---|---|---|
-| explore | open, placeholder from the table | chips, "What else" |
-| combat turn | open | chips for moves, budget, end turn |
+| explore | open, "Or say your own" | the moves as lines, "What else" |
+| combat turn | open | the moves as tiles, each with what it costs; "What else"; end turn |
 | pick | closed | the pick list, back |
 | reaction | open, "Or say your own", as the page has it | one reaction offered: yes or no; several offered: each as a numbered button, and no |
 | answer | open, the Narrator's question above it | none |
@@ -173,7 +173,14 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
 | surrender, level-up, road | open for surrender, closed for the other two | the moves the table offers, as the page draws them today |
 | no question open: the Narrator is telling, or the others play | none | folded to one line: the portrait with its health bar. When a question opens the dock opens whole, and the last line told stays in view above it (Stas, 2026-12-04) |
 
-How the open dock is laid out (which leads, the field or the moves; chips, lines or a sheet) is being chosen on the prototype's Dock page, from four variants drawn in every state of this table. The table says what the dock holds whichever is picked.
+**Layout: moves first** (Stas, 2026-12-04, picked from four drawn on the prototype's Dock page: today's field-first dock, the same tidied, moves first, and one quiet line with the moves behind a button).
+
+- With a question open the dock is, top to bottom: the moves the table offers, each a whole line (44 high, the sentence in full); then the row with the portrait and the field. The field reads "Or say your own", so the offered moves lead and the player's own words stay in plain sight. Send appears once the field holds words.
+- "What else" is the last line, drawn quieter, and only when the table has more moves than the lines show.
+- A card's choices and a reaction's answers are the same lines, with the card's text or the reaction's lead above them. Votes arrive as faces at a line's right; the player's own vote is ringed in `accent`. No line is filled with the accent: the dock does not lean on an answer.
+- A fight turn uses tiles in two columns in place of lines: each move with what it costs under its name, "What else" as the last tile, "End turn" beside the field.
+- On a 390 width it stands 224 high with three moves and 190 on a fight turn, against 126 for today's dock, whose one line of chips runs off the screen at three moves. The fold with no question open is what pays for it.
+- The states other than the open question are drawn for this layout on the same page. They are recommended as drawn and not yet confirmed by Stas. "End turn" beside the field is to be checked with the Russian labels, and moves into the tiles if the field's line does not fit.
 
 ### 7.2 Story
 
@@ -362,8 +369,10 @@ Decided later the same day, on the prototype and on the product spec (`docs/pict
 | 10 | The table link | A QR code on the Mac and a scanner in the app; pasting moves to the developer screen | Keep the pasted link until a deployed table server |
 | 11 | The map's legend | Open on the first look, folded into "Legend" after | Always shown, as party-map-design.md §6.1 has it |
 | 12 | The dock with no question open | One line: the portrait and its health | Not drawn; raised by the layout read of the prototype |
+| 13 | The dock's layout with a question open, from four on the prototype | Moves first: each move a whole line, the field under them (§7.1) | The same |
 
-Open with him: which of the four dock layouts on the prototype's Dock page (§7.1).
+
+Open with him: whether the other states of that layout stand as drawn (§7.1).
 
 ## 16. Read by
 
