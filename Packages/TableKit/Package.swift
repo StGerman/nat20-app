@@ -33,7 +33,7 @@ let package = Package(
         .testTarget(name: "RelayTests", dependencies: ["Relay"]),
         // Reads the tapes in Tests/Goldens/ (ci/pull-goldens.sh) by path, so no target copies 6 MB.
         .testTarget(name: "SeatTests", dependencies: ["Seat", "Relay"]),
-        .testTarget(name: "ScreenTests", dependencies: ["Screen", "Seat"], exclude: ["Tapes"]),
+        .testTarget(name: "ScreenTests", dependencies: ["Screen", "Seat"]),
         .testTarget(name: "ArtCacheTests", dependencies: ["ArtCache"]),
         .testTarget(name: "TableUITests", dependencies: ["TableUI", "Screen", "Seat"]),
     ]
