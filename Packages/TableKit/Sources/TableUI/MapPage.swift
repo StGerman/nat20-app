@@ -1,0 +1,84 @@
+import ArtCache
+import Screen
+import SwiftUI
+
+/// «Карта» (party-map design §6, spec P3): the sheet named `open`, its height filling the page,
+/// centred on the party's mark; two tabs for the two sheets; the bare base, then the baked pieces the
+/// table named, in order; the legend at the foot, open the first time and folded after.
+struct MapPage: View {
+    let screen: Screen
+    @Bindable var state: TableViewState
+    let art: ArtCache?
+
+    private var words: MapWords { MapWords(screen.chrome.language) }
+
+    var body: some View {
+        if let map = screen.view.partyMap, let sheet = sheet(of: map) {
+            VStack(spacing: 0) {
+                tabs(map)
+                MapLayer(map: map, sheet: sheet, showing: state.showing, here: words.here, art: art)
+                    .id(sheet.id)
+                    .overlay(alignment: .bottom) { legend }
+            }
+            .background(Theme.ground)
+            .onDisappear { state.showing = [] }
+        } else {
+            PlaceholderPage(mark: .map, word: TableWords(screen.chrome.language).map)
+        }
+    }
+
+    private func sheet(of map: PartyMap) -> PartyMap.Sheet? {
+        let id = state.mapSheet ?? map.open
+        return map.sheets.first { $0.id == id } ?? map.sheets.first
+    }
+
+    /// Two tabs, the open one marked: never one line with a dot between the names (design §6.1).
+    private func tabs(_ map: PartyMap) -> some View {
+        HStack(spacing: 6) {
+            ForEach(map.sheets, id: \.id) { sheet in
+                let open = sheet.id == (state.mapSheet ?? map.open)
+                Button(sheet.name) { state.mapSheet = sheet.id }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(open ? Theme.ink : Theme.ink2)
+                    .padding(.horizontal, 12).frame(height: 34)
+                    .background(open ? Theme.fill2 : .clear, in: Capsule())
+                    .accessibilityAddTraits(open ? .isSelected : [])
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, 6)
+    }
+
+    /// Each line in its hand's colour (the app ships neither hand: the baked pieces carry them).
+    @ViewBuilder private var legend: some View {
+        if state.legendOpen {
+            Button {
+                state.legendOpen = false
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(words.pencil).foregroundStyle(Theme.pencil).italic()
+                    Text(words.ink).foregroundStyle(Theme.mapInk)
+                    Label {
+                        Text(words.here)
+                    } icon: {
+                        Circle().fill(Theme.accent).frame(width: 10, height: 10)
+                    }
+                    .foregroundStyle(Theme.ink)
+                }
+                .font(.footnote)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
+            }
+            .buttonStyle(.plain)
+            .padding(12)
+            .accessibilityIdentifier("map.legend")
+        } else {
+            Button(words.legend) { state.legendOpen = true }
+                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
+                .padding(.horizontal, 14).frame(height: 34).glassEffect(.regular, in: Capsule())
+                .padding(12)
+                .accessibilityIdentifier("map.legendButton")
+        }
+    }
+}

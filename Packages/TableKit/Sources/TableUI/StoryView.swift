@@ -9,6 +9,8 @@ struct StoryView: View {
     let art: ArtCache?
     let words: TableWords
     let openRoll: (String) -> Void
+    /// «Показать» on a line of new ink: the map opens at the note.
+    let showNote: (MapNote) -> Void
 
     var body: some View {
         ScrollViewReader { reader in
@@ -16,6 +18,9 @@ struct StoryView: View {
                 LazyVStack(alignment: .leading, spacing: 16) {
                     ForEach(rows, id: \.key) { row in
                         StoryRow(line: row.line, look: row.look, art: art, words: words, openRoll: openRoll).id(row.key)
+                        ForEach(Array(notes(after: row.line.id).enumerated()), id: \.offset) { _, note in
+                            NoteLine(words: MapWords(screen.chrome.language)) { showNote(note) }
+                        }
                     }
                     if let preview = screen.view.preview, !preview.isEmpty {
                         Text(preview).font(Typeface.narration).foregroundStyle(Theme.ink3).id("preview")
@@ -30,6 +35,12 @@ struct StoryView: View {
             }
         }
         .accessibilityIdentifier("story")
+    }
+
+    /// The lines of new ink that follow a row (design §6.1).
+    private func notes(after id: Int?) -> [MapNote] {
+        guard let id else { return [] }
+        return screen.view.mapNotes.filter { $0.after == id }
     }
 
     private var rows: [(key: Int, line: StoryLine, look: RowLook)] {
@@ -201,5 +212,20 @@ struct Opener: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([name, picture?.shows].compactMap(\.self).joined(separator: ". "))
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// "New ink on the map." with «Показать» (design §6.1).
+struct NoteLine: View {
+    let words: MapWords
+    let show: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Mark.map.image.resizable().frame(width: 18, height: 18).foregroundStyle(Theme.mapInk)
+            Text(words.newInk).font(.subheadline).foregroundStyle(Theme.ink2)
+            Button(words.show, action: show).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                .accessibilityIdentifier("story.showNote")
+        }
     }
 }

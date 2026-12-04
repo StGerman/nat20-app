@@ -40,6 +40,7 @@ public struct TableFrame: View {
                 }
             }
             .onChange(of: screen.view.ask?.id, initial: true) { _, id in state.asked(id) }
+            .onChange(of: screen.view.mapNotes.count, initial: true) { _, count in state.noted(count) }
     }
 
     @ViewBuilder private var pages: some View {
@@ -47,9 +48,13 @@ public struct TableFrame: View {
             PeoplePage(screen: screen, art: art) { state.overlay = .person($0) }
         } else {
             TabView(selection: $state.page) {
-                StoryView(screen: screen, art: art, words: words) { state.overlay = .roll($0) }.tag(TableViewState.Page.story)
+                StoryView(
+                    screen: screen, art: art, words: words, openRoll: { state.overlay = .roll($0) },
+                    showNote: { state.show($0.fresh, on: $0.fresh.first?.split(separator: ".").first.map(String.init)) }
+                )
+                .tag(TableViewState.Page.story)
                 WherePage(screen: screen, art: art) { state.page = .map }.tag(TableViewState.Page.place)
-                PlaceholderPage(mark: .map, word: words.map).tag(TableViewState.Page.map)
+                MapPage(screen: screen, state: state, art: art).tag(TableViewState.Page.map)
             }
             #if os(iOS)
                 .tabViewStyle(.page(indexDisplayMode: .never))
@@ -117,7 +122,7 @@ struct BottomBar: View {
         HStack(spacing: 0) {
             item(.story, .bookOpen, chrome.tabs.story, dot: state.storyDot)
             item(.place, .landPlot, chrome.tabs.where, dot: false)
-            item(.map, .map, words.map, dot: !state.mapSeen)
+            item(.map, .map, words.map, dot: !state.mapSeen || state.mapNew)
             item(.people, .users, chrome.tabs.people, dot: false)
         }
         .padding(.horizontal, 6)

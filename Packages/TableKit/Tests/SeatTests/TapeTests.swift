@@ -22,7 +22,10 @@ enum Goldens {
 
 @Suite struct TapeTests {
     @Test func theGoldensHoldTheStartingTapes() {
-        #expect(Goldens.tapes == ["green", "narrated-fight-ru", "night-wolves-ru", "place-pictures-ru", "the-way-back-ru", "yard"])
+        #expect(
+            Goldens.tapes == [
+                "green", "narrated-fight-ru", "night-wolves-ru", "party-map-ru", "place-pictures-ru", "the-way-back-ru", "yard",
+            ])
     }
 
     /// Every recorded message decodes, and writes back as the table wrote it.
