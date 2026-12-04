@@ -39,7 +39,23 @@ public struct TableFrame: View {
                     actions.send(.option(move))
                 }
             }
-            .onChange(of: screen.view.ask?.id, initial: true) { _, id in state.asked(id) }
+            .onChange(of: screen.view.ask?.id, initial: true) { _, id in
+                state.asked(id)
+                askForSheet()
+            }
+            .onChange(of: state.overlay) { _, overlay in
+                if overlay == .hero { askForSheet() }
+            }
+    }
+
+    /// «Лист» asks the table for a fresh sheet when it is old, as /sheet does: at once when a question
+    /// is open, else when the next one opens while the sheet stands open.
+    private func askForSheet() {
+        guard state.overlay == .hero, screen.chrome.sheetStale, screen.view.ask != nil, state.sheetAsked != screen.view.ask?.id else {
+            return
+        }
+        state.sheetAsked = screen.view.ask?.id
+        actions.send(.command(.sheet))
     }
 
     @ViewBuilder private var pages: some View {
@@ -115,10 +131,10 @@ struct BottomBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            item(.story, .bookOpen, chrome.tabs.story, dot: state.storyDot)
-            item(.place, .landPlot, chrome.tabs.where, dot: false)
-            item(.map, .map, words.map, dot: !state.mapSeen)
-            item(.people, .users, chrome.tabs.people, dot: false)
+            item(.story, .bookOpen, chrome.tabs.story, dot: state.storyDot ? words.questionWaiting : nil)
+            item(.place, .landPlot, chrome.tabs.where, dot: nil)
+            item(.map, .map, words.map, dot: state.mapSeen ? nil : words.mapUnopened)
+            item(.people, .users, chrome.tabs.people, dot: nil)
         }
         .padding(.horizontal, 6)
         .frame(height: 56)
@@ -126,7 +142,8 @@ struct BottomBar: View {
         .padding(.horizontal, 12)
     }
 
-    private func item(_ page: TableViewState.Page, _ mark: Mark, _ word: String, dot: Bool) -> some View {
+    /// `dot` is what the dot says to VoiceOver, nil for no dot.
+    private func item(_ page: TableViewState.Page, _ mark: Mark, _ word: String, dot: String?) -> some View {
         Button {
             state.page = page
         } label: {
@@ -135,10 +152,12 @@ struct BottomBar: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(state.page == page ? Theme.fill : .clear, in: Capsule())
                 .overlay(alignment: .topTrailing) {
-                    if dot { Circle().fill(Theme.accent).frame(width: 7, height: 7).padding(.trailing, 18).padding(.top, 6) }
+                    if dot != nil { Circle().fill(Theme.accent).frame(width: 7, height: 7).padding(.trailing, 18).padding(.top, 6) }
                 }
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(state.page == page ? .isSelected : [])
+        .accessibilityValue(dot ?? "")
         .accessibilityIdentifier("bar.\(mark.rawValue)")
     }
 }

@@ -43,9 +43,19 @@ public actor Feed {
     public func apply(_ actions: [Action]) -> Screen? {
         for action in actions where fault == nil {
             if case .message(.hello(let hello)) = action { mark = hello.seq ?? 0 }
+            let wasCatchingUp = catchingUp
             view = view.reduce(action, built: built)
+            // The die of a roll from before the mark has long been shown: the stage stays empty.
+            if wasCatchingUp, !catchingUp { view = view.settled() }
         }
         return catchingUp ? nil : Screen(view)
+    }
+
+    /// The stage has shown the roll `id`: settled only while that roll still stands there, checked
+    /// here, in order with the messages, so a newer roll is never cleared before it was shown.
+    public func settle(_ id: String) -> Screen? {
+        guard view.stage == id else { return nil }
+        return apply([.settle])
     }
 
     /// A frame that did not decode: the screen stops here.
