@@ -39,8 +39,8 @@ final class AppFlow {
         }
     }
 
-    /// The offered link's question shows once signed in: while signed out it waits (A2).
-    var asking: Bool { offered != nil && place != .signedOut && place != .starting }
+    /// The offered link's question shows once signed in, at a table too: while signed out it waits (A2).
+    var asking: Bool { offered != nil && account.status == .signedIn }
 
     func open(_ url: URL) {
         // Another URL leaves a waiting link as it is.
@@ -66,8 +66,15 @@ final class AppFlow {
     private static func forgetOldLink(store: SecretStore) {
         let defaults = UserDefaults.standard
         guard let old = defaults.string(forKey: "table") else { return }
-        if store.get(.lastTable) == nil, TableLink(old) != nil { try? store.set(.lastTable, old) }
-        defaults.removeObject(forKey: "table")
+        guard store.get(.lastTable) == nil, TableLink(old) != nil else {
+            defaults.removeObject(forKey: "table")
+            return
+        }
+        // A Keychain that refused keeps the old link where it was: the next launch tries again.
+        do {
+            try store.set(.lastTable, old)
+            defaults.removeObject(forKey: "table")
+        } catch {}
     }
 }
 
