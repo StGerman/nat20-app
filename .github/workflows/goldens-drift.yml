@@ -1,0 +1,31 @@
+# Weekly and never gating (picture-book system design §6.2): a red run means nat20-table changed a
+# screen the page shows and the app's goldens are behind. It opens nothing.
+name: goldens-drift
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  goldens-drift:
+    name: goldens-drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare with nat20-table main
+        env:
+          # nat20-table is private: a fine-grained token with read access to its contents.
+          GH_TOKEN: ${{ secrets.TABLE_READ_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::notice::No TABLE_READ_TOKEN secret: goldens-drift cannot read nat20-table and is skipped."
+            exit 0
+          fi
+          ci/goldens-drift.sh

@@ -1,0 +1,84 @@
+import Seat
+
+/// What the reducer holds: everything the screen draws, and the rule state behind it (nat20-table
+/// `game/src/page/reduce.ts` `PageView`, ported: the goldens hold it under these names).
+public struct PageView: Equatable, Sendable, Encodable {
+    /// The table's `hello`; nothing is drawn before it.
+    public var hello: Greeting?
+    /// Why the screen will not play with this table (another wire).
+    public var refused: String?
+    /// The last event's number: a resume asks for what follows it.
+    public var seq = 0
+    public var story: [StoryLine] = []
+    /// Other characters' engine lines waiting for their narration, with their rolls.
+    public var held: [StoryLine] = []
+    /// Every roll the seat was shown, by id.
+    public var rolls: [String: RollToken] = [:]
+    /// The human's own roll on the stage, until the screen has shown it (`settle`).
+    public var stage: String?
+    public var ask: Asked?
+    /// The ask last answered, until the table takes the answer: a `refused` reopens it.
+    public var sent: Asked?
+    public var dock: Dock = .waiting(on: nil)
+    /// The last numbered list, while it is the human's.
+    public var options: TableEvent?
+    public var card: CardView?
+    /// Options of the list before that the engine now lists as not open, each with why.
+    public var spent: [JSONValue] = []
+    public var reaction: TableEvent?
+    public var question: String?
+    /// Why the engine refused the last decision.
+    public var refusal: String?
+    public var overlay: Overlay?
+    public var sheet: SheetMark?
+    /// What the human's character perceives: the panel, positions, the road.
+    public var situation: TableEvent?
+    /// The newest panel frame, waiting for the narration of the step before it.
+    public var frame: TableEvent?
+    /// Everyone the character knows, the dead only as the story has told them.
+    public var people: [JSONValue] = []
+    public var busy: String?
+    public var preview: String?
+    public var answering = false
+    public var suggest: Suggestions?
+    /// The dead the story told, and the dead not yet told.
+    public var told: [String] = []
+    public var untold: [String] = []
+    /// Each person as last seen alive.
+    public var alive: [String: JSONValue] = [:]
+    /// A frame with people in it was seen.
+    public var sawPeople = false
+    /// How many story rows there were when the panel was last refreshed.
+    public var looked = 0
+    /// The picture the story last opened with: the same place opens once.
+    public var plate: String?
+    /// The speaker of the message the last row belongs to.
+    public var speaker: String?
+    /// The first row since the human last answered.
+    public var fresh = 0
+    public var next = 0
+
+    public init() {}
+
+    /// The human's handle.
+    var me: String { hello?.hello.handle ?? "" }
+    var language: String { hello?.hello.language ?? "en" }
+    /// The panel: `situation` of the situation event.
+    var panel: JSONValue? { situation?.body["situation"] }
+
+    /// How the seat names a character: the table's names, else the handle with a capital.
+    func named(_ handle: String) -> String {
+        hello?.hello.names?[handle] ?? (handle.prefix(1).uppercased() + handle.dropFirst())
+    }
+}
+
+/// The wire the app was built for: a `hello` from another is refused.
+public struct Built: Equatable, Sendable {
+    public var wire: Int
+    public var hash: String
+
+    public init(wire: Int = Wire.version, hash: String = Wire.hash) {
+        self.wire = wire
+        self.hash = hash
+    }
+}

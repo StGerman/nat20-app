@@ -45,6 +45,23 @@ private func output(_ frame: String) -> SeatClient.Output { SeatClient.output(of
         }
     }
 
+    @Test func aRollWithoutItsTotalOrWithBrokenDiceIsAFault() {
+        let roll = #"{"view":"player","id":"r1","kind":"attack","label":"Sword","outcome":"hit","roller":"bren","#
+        for (body, why) in [
+            (#""dice":[{"dice":"1d20","results":[12]}]}"#, "total"),
+            (#""total":"14","dice":[{"dice":"1d20","results":[12]}]}"#, "total"),
+            (#""total":14,"dice":[{"dice":"1d20","results":["x"]}]}"#, "dice"),
+        ] {
+            let engine = #"{"kind":"engine","text":"t","seq":3,"roll":"r1","event":{"kind":"roll","roll":"#
+            let frame = #"{"type":"event","seq":7,"event":"# + engine + roll + body + "}}}"
+            guard case .fault(let fault) = output(frame) else {
+                Issue.record("decoded a roll with broken \(why)")
+                continue
+            }
+            #expect(fault.seq == 7 && fault.why.contains(why))
+        }
+    }
+
     @Test func helloReadsItsCatchUpMark() {
         let frame = #"{"type":"hello","wire":1,"hash":"h","seq":42,"run":"r","language":"en","handle":"bren","title":"T"}"#
         #expect(output(frame) == .message(.hello(.init(wire: 1, hash: "h", seq: 42, run: "r", language: "en", handle: "bren", title: "T"))))

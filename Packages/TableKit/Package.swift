@@ -11,16 +11,20 @@ let package = Package(
         .library(name: "TableLink", targets: ["TableLink"]),
         .library(name: "Relay", targets: ["Relay"]),
         .library(name: "Seat", targets: ["Seat"]),
+        .library(name: "Screen", targets: ["Screen"]),
     ],
     targets: [
         .target(name: "SignIn"),
         .target(name: "TableLink"),
         .target(name: "Relay"),
         .target(name: "Seat", dependencies: ["Relay"]),
+        // The page's reducer ported (system design §5.3): pure, it imports Foundation and Seat only.
+        .target(name: "Screen", dependencies: ["Seat"]),
         .testTarget(name: "SignInTests", dependencies: ["SignIn"]),
         .testTarget(name: "TableLinkTests", dependencies: ["TableLink"]),
         .testTarget(name: "RelayTests", dependencies: ["Relay"]),
         // Reads the tapes in Tests/Goldens/ (ci/pull-goldens.sh) by path, so no target copies 6 MB.
         .testTarget(name: "SeatTests", dependencies: ["Seat", "Relay"]),
+        .testTarget(name: "ScreenTests", dependencies: ["Screen", "Seat"]),
     ]
 )
