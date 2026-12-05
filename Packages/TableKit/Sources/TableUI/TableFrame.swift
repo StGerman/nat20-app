@@ -30,14 +30,30 @@ public struct TableFrame: View {
             // soft edge under each, and the opener's picture runs up to the top edge.
             .safeAreaBar(edge: .top, spacing: 0) {
                 TopBar(chrome: screen.chrome, words: words, actions: actions)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.frame(in: .global).maxY
+                    } action: {
+                        state.topBarBottom = $0
+                    }
             }
             .safeAreaBar(edge: .bottom, spacing: 8) {
                 VStack(spacing: 8) {
                     DockView(screen: screen, state: state, words: words, art: art, actions: actions)
-                    BottomBar(chrome: screen.chrome, state: state, words: words)
+                    if !state.keyboardUp { BottomBar(chrome: screen.chrome, state: state, words: words) }
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .global).minY
+                } action: {
+                    state.dockTop = $0
                 }
             }
             .overlay { Stage(screen: screen, settle: actions.settle) }
+            // A bottom safe area far taller than the home indicator's is the keyboard.
+            .onGeometryChange(for: Bool.self) {
+                $0.safeAreaInsets.bottom > 120
+            } action: {
+                state.keyboardUp = $0
+            }
             .environment(\.artAsk, screen.view.seq)
             // What the situation names is fetched before its rows show.
             .task(id: screen.view.seq) {
@@ -91,7 +107,8 @@ public struct TableFrame: View {
             TabView(selection: $state.page) {
                 StoryView(
                     screen: screen, art: art, words: words, openRoll: { state.overlay = .roll($0) },
-                    showNote: { state.show($0.fresh, on: $0.fresh.first?.split(separator: ".").first.map(String.init)) }
+                    showNote: { state.show($0.fresh, on: $0.fresh.first?.split(separator: ".").first.map(String.init)) },
+                    bars: (state.topBarBottom, state.dockTop)
                 )
                 .tag(TableViewState.Page.story)
                 WherePage(screen: screen, art: art) { state.page = .map }.tag(TableViewState.Page.place)

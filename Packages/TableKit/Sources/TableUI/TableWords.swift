@@ -13,6 +13,10 @@ public struct TableWords: Sendable {
     let back: String
     let questionWaiting: String
     let mapUnopened: String
+    /// The dock field's prompt (Stas 2026-12-05, after Vera looked for a microphone at "say"): with no
+    /// moves above it, and under the table's moves. A table PR moves them into `words.json`.
+    let typeHere: String
+    let orWrite: String
     /// «Люди»'s groups and a person's card, word for word the table's `PEOPLE_WORDS` (`ui/people.ts`),
     /// which `words.json` does not carry yet: a table PR adds them there, and these come from it.
     let withYou: String
@@ -30,6 +34,7 @@ public struct TableWords: Sendable {
     private init(_ frame: [String], people: [String], states: [String: String]) {
         (map, settings, leave, send, rollNo) = (frame[0], frame[1], frame[2], frame[3], frame[4])
         (back, questionWaiting, mapUnopened) = (frame[5], frame[6], frame[7])
+        (typeHere, orWrite) = (frame[8], frame[9])
         (withYou, met, dead, heard, lastSeen, remembers) = (people[0], people[1], people[2], people[3], people[4], people[5])
         self.states = states
     }
@@ -52,6 +57,7 @@ public struct TableWords: Sendable {
     static let english = TableWords(
         [
             "Map", "Settings", "Leave the table", "Send", "Roll no. {0}", "Back", "A question is waiting", "Not opened yet",
+            "What do you do? Type it here", "Or write your own",
         ],
         people: ["With you", "You have met", "No longer alive", "Only heard of", "Last seen at {0}.", "Remembers"],
         states: [
@@ -64,6 +70,7 @@ public struct TableWords: Sendable {
     static let russian = TableWords(
         [
             "Карта", "Настройки", "Встать из-за стола", "Отправить", "Бросок № {0}", "Назад", "Ждёт вопрос", "Ещё не открыта",
+            "Что ты делаешь? Напиши здесь", "Или напиши своими словами",
         ],
         people: ["С вами идут", "Вы встречали", "Нет в живых", "Только слышали", "Последняя встреча: {0}.", "Помнит"],
         states: [
