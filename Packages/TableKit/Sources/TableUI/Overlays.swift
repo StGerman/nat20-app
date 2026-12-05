@@ -15,7 +15,7 @@ struct OverlaySheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 switch overlay {
                 case .hero: HeroSheet(sheet: screen.sheet, later: Words(screen.chrome.language).text("ui.page.sheetLater"))
-                case .roll(let id): roll(id)
+                case .rolls(let ids): ForEach(ids, id: \.self) { roll($0) }
                 case .moves: moves
                 case .person(let id):
                     if let person = screen.view.people.map(Person.init).first(where: { $0.id == id }) {

@@ -15,6 +15,8 @@ public enum Mark: String, CaseIterable, Sendable {
     case lock
     // The fight turn's six (design §9, 2026-12-05).
     case sword, sparkles, hand, hourglass, ellipsis, handshake
+    // "What was rolled" (design §7.2, decision 35).
+    case dice5 = "dice-5"
 
     /// The mark for a kind of move (`about.id`), `hand` for one the app does not know (design §7.1).
     public static func move(_ kind: String?) -> Mark {

@@ -23,10 +23,15 @@ public struct Chrome: Equatable, Sendable, Encodable {
         /// Swift's own: the move's kind (`about.id`), for its mark, and whether it opens a pick of targets.
         public var moveKind: String?
         public var opensPick = false
+        /// Swift's own (decision 33): what is left of a limited move, "2 left", shown in place of its cost.
+        public var usesLeft: String?
+        /// Swift's own: on a healing line, how the one it is for stands ("bloodied" or "down").
+        public var healthBand: String?
 
         private enum CodingKeys: String, CodingKey {
             case number = "n"
-            case id, label, cost, summary, side, targetHandle, moveName, targetName, targetInReach, moveKind, opensPick
+            case id, label, cost, summary, side, targetHandle, moveName, targetName, targetInReach, moveKind, opensPick, usesLeft,
+                healthBand
         }
     }
 
@@ -160,4 +165,9 @@ public struct DockChrome: Equatable, Sendable, Encodable {
     public var sheet: Sheet?
     public var card: Card?
     public var budget: [Budget]?
+    /// Swift's own (design §7.1, decisions 32 and 33): a fight turn's lines, each with its reason; the
+    /// turn's main move is made; a Bonus Action is still there.
+    public var fightLines: [Chrome.Move]?
+    public var mainMade = false
+    public var bonusLeft = false
 }
