@@ -102,6 +102,7 @@ struct StoryRow: View {
             } else {
                 // The line where the reader meets this person starts with their face, larger (design §7.2).
                 Portrait(handle: line.person, name: line.who ?? "", size: line.meets ? 44 : 28, art: art).padding(.top, 2)
+                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 4) {
                 if line.cont != true, let who = line.who {

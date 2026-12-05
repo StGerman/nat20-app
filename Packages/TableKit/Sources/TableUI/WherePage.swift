@@ -1,0 +1,230 @@
+import ArtCache
+import Screen
+import SwiftUI
+
+/// «Где все» (design §7.3, spec P2): the table's layout of the place, drawn from the yard the screen
+/// placed, with a face for everyone and "you" on the player; on the road, the road's lines and a way
+/// to the map. A painted plan waits for the plan's frame in feet (`plan_frame_ft`, PR 6's table half).
+struct WherePage: View {
+    let screen: Screen
+    let art: ArtCache?
+    let openMap: () -> Void
+
+    var body: some View {
+        switch screen.lens {
+        case .yard(let yard): YardView(yard: yard, words: Words(screen.chrome.language), language: screen.chrome.language, art: art)
+        case .road(let lines): RoadView(lines: lines, map: TableWords(screen.chrome.language).map, openMap: openMap)
+        case nil: PlaceholderPage(mark: .landPlot, word: screen.chrome.tabs.where)
+        }
+    }
+}
+
+/// The yard, north up, its feet scaled to the page; a pinch zooms it and a drag pans it.
+struct YardView: View {
+    let yard: Yard
+    let words: Words
+    let language: String
+    let art: ArtCache?
+    @State private var zoom: CGFloat = 1
+    @GestureState private var pinch: CGFloat = 1
+
+    var body: some View {
+        GeometryReader { space in
+            // Clamped while the fingers move too: never smaller than a face's room, never past four times.
+            let scale = fit(space.size) * min(max(zoom * pinch, 1), 4)
+            let (width, height) = (bounds.width, bounds.height)
+            ScrollView([.horizontal, .vertical]) {
+                // The yard at its own size, centred on the page when it is smaller than the page.
+                YardDrawing(
+                    yard: yard, scale: scale, shift: CGPoint(x: -bounds.minX, y: -bounds.minY), words: words, language: language, art: art
+                )
+                .frame(width: width * scale, height: height * scale, alignment: .topLeading)
+                .frame(width: max(width * scale, space.size.width), height: max(height * scale, space.size.height))
+            }
+            .scrollIndicators(.hidden)
+            // Opens on the player, wherever the yard puts them.
+            .defaultScrollAnchor(
+                UnitPoint(x: (yard.me.x - bounds.minX) / max(bounds.width, 1), y: (yard.me.y - bounds.minY) / max(bounds.height, 1))
+            )
+            .background(Theme.ground)
+            .gesture(
+                MagnifyGesture().updating($pinch) { value, state, _ in state = value.magnification }
+                    .onEnded { zoom = min(max(zoom * $0.magnification, 1), 4) })
+        }
+        .accessibilityIdentifier("where.yard")
+    }
+
+    /// Points per foot: the whole yard on the page when it fits, but never so small that a face is less
+    /// than the 3.8 feet the screen placed the names around (its marks are 1.9 feet in radius).
+    private func fit(_ size: CGSize) -> CGFloat {
+        guard bounds.width > 0, bounds.height > 0 else { return YardDrawing.footForFace }
+        return max(YardDrawing.footForFace, min((size.width - 24) / bounds.width, (size.height - 24) / bounds.height))
+    }
+
+    /// The yard and its plan together, in the yard's feet: the plan may reach past the marks.
+    private var bounds: CGRect {
+        let marks = CGRect(x: 0, y: 0, width: yard.width, height: yard.height)
+        guard let plan = yard.underlay else { return marks }
+        return marks.union(CGRect(x: plan.x, y: plan.y, width: plan.width, height: plan.height))
+    }
+}
+
+/// What the yard holds, each at its place in feet times `scale`.
+struct YardDrawing: View {
+    let yard: Yard
+    let scale: CGFloat
+    /// Feet added to every place, so a plan that reaches past the yard's top left is drawn whole.
+    let shift: CGPoint
+    let words: Words
+    let language: String
+    let art: ArtCache?
+
+    /// Points per foot at which a 40 point face is the 3.8 feet the screen kept clear for it.
+    static let footForFace: CGFloat = 40 / 3.8
+    /// A face as wide as the mark the screen placed names around, and names as tall as it sized them.
+    private var face: CGFloat { 3.8 * scale }
+    /// Names follow the phone's text size too, on top of the zoom (spec E1).
+    @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
+    private var nameSize: CGFloat { 1.3 * scale * 0.85 * textScale }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if let plan = yard.underlay {
+                PlanImage(plan: plan, art: art)
+                    .frame(width: plan.width * scale, height: plan.height * scale)
+                    .offset(x: (plan.x + shift.x) * scale, y: (plan.y + shift.y) * scale)
+            }
+            if yard.walk > 0 { walkRing }
+            ForEach(Array(yard.anchors.enumerated()), id: \.offset) { _, anchor in
+                Circle().fill(Theme.ink3).frame(width: 7, height: 7).position(at(anchor.x, anchor.y))
+                    .accessibilityLabel(anchor.name)
+                label(
+                    at: (anchor.label.x, anchor.label.y, anchor.label.anchor), text: anchor.name, color: Theme.ink3,
+                    font: .system(size: nameSize))
+            }
+            ForEach(yard.who, id: \.handle) { token($0) }
+            token(yard.me)
+        }
+    }
+
+    /// "You can get here this turn": the reach as a ring with its line under it, as the page draws it;
+    /// moving is still chosen in the dock (P2).
+    @ViewBuilder private var walkRing: some View {
+        let size = yard.walk * 2 * scale
+        Circle().strokeBorder(Theme.accent.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            .background(Circle().fill(Theme.accent.opacity(0.06)))
+            .frame(width: size, height: size)
+            .position(at(yard.me.x, yard.me.y))
+            .accessibilityHidden(true)
+        Text(words.text("ui.page.walk")).font(.system(size: nameSize, weight: .semibold)).foregroundStyle(Theme.accent)
+            .fixedSize()
+            .padding(.horizontal, 3)
+            .background(Theme.ground.opacity(0.78), in: Capsule())
+            .position(at(yard.me.x, yard.me.y + yard.walk + 1.2))
+    }
+
+    private func token(_ token: YardToken) -> some View {
+        let gone = token.cls.contains("gone") || token.cls.contains("down")
+        return Group {
+            Portrait(handle: token.handle, kind: token.kind, name: token.name, size: face, art: art)
+                .overlay(Circle().strokeBorder(ring(token.cls), lineWidth: 2.5))
+                .opacity(gone ? 0.45 : 1)
+                .position(at(token.x, token.y))
+                .accessibilityLabel(token.cls == "me" ? "\(token.title), \(words.text("ui.page.you"))" : token.title)
+                .accessibilityValue(token.cls == "me" ? "" : TableWords(language).whereFrom(yard.me, to: token, reach: yard.walk))
+            label(
+                at: (token.label.x, token.label.y, token.label.anchor), text: token.label.text ?? token.name,
+                color: token.cls == "me" ? Theme.accent : Theme.ink, font: .system(size: nameSize, weight: .semibold))
+        }
+    }
+
+    /// The player in the accent, the party in ink, foes in harm, everyone else on a plain line (design §7.3).
+    private func ring(_ cls: String) -> Color {
+        if cls == "me" { return Theme.accent }
+        if cls.hasPrefix("party") || cls.hasPrefix("ally") { return Theme.ink }
+        if cls.hasPrefix("hostile") { return Theme.harm }
+        return Theme.line
+    }
+
+    /// A name where the screen placed it: its baseline at (x, y), anchored at its start, middle or end.
+    private func label(at place: (x: Double, y: Double, anchor: String), text: String, color: Color, font: Font) -> some View {
+        // A wash of paper behind each name, so it reads on the painted plan.
+        Text(text).font(font).foregroundStyle(color).fixedSize()
+            .padding(.horizontal, 3)
+            .background(Theme.ground.opacity(yard.underlay == nil ? 0 : 0.78), in: Capsule())
+            .alignmentGuide(.leading) { size in
+                switch place.anchor {
+                case "start": 0
+                case "end": size.width
+                default: size.width / 2
+                }
+            }
+            .alignmentGuide(.top) { $0[.lastTextBaseline] }
+            .offset(x: (place.x + shift.x) * scale, y: (place.y + shift.y) * scale)
+            .accessibilityHidden(true)
+    }
+
+    private func at(_ x: Double, _ y: Double) -> CGPoint {
+        CGPoint(x: (x + shift.x) * scale, y: (y + shift.y) * scale)
+    }
+}
+
+/// The place's painted plan: its dark sheet in the dark, else the light one, dimmed in the dark.
+struct PlanImage: View {
+    let plan: Yard.Underlay
+    let art: ArtCache?
+    @Environment(\.colorScheme) private var scheme
+    @State private var image: CGImage?
+
+    var body: some View {
+        let path = scheme == .dark ? plan.dark ?? plan.light : plan.light
+        Group {
+            if let image {
+                Image(decorative: image, scale: 1).resizable()
+                    .brightness(scheme == .dark && plan.dark == nil ? -0.35 : 0)
+            } else {
+                Color.clear
+            }
+        }
+        .accessibilityHidden(true)
+        .task(id: path) {
+            image = nil
+            guard let art else { return }
+            let loaded = try? await art.image(path, pixels: 2_400)
+            // A place or theme that changed meanwhile cancelled this load: its plan must not land.
+            guard !Task.isCancelled else { return }
+            image = loaded
+        }
+    }
+}
+
+/// On the road, with no place: the road's lines as the table wrote them, and a way to the map (P2).
+struct RoadView: View {
+    let lines: [String]
+    let map: String
+    let openMap: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Mark.footprints.image.resizable().frame(width: 28, height: 28).foregroundStyle(Theme.ink3)
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    Text(line).font(Typeface.narration).foregroundStyle(Theme.ink)
+                }
+                Button(action: openMap) {
+                    Label {
+                        Text(map)
+                    } icon: {
+                        Mark.map.image.resizable().frame(width: 20, height: 20)
+                    }
+                    .font(.headline)
+                }
+                .foregroundStyle(Theme.accent)
+                .padding(.top, 8)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityIdentifier("where.road")
+    }
+}
