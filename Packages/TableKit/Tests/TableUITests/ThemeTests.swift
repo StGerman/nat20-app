@@ -124,7 +124,9 @@ func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
     let json = try JSONValue(
         parsing: Data(
             (#"{"kind":"situation","text":"","place":{"name":"Yard","plate":"p","picture":{"art":"places/wend/mill-yard.jpg"},"#
-                + #""plan_art":{"light":"plans/wend/yard.jpg"}},"situation":{"me":{"handle":"bren","hp":1,"hp_max":1},"#
+                + #""plan_art":{"light":"plans/wend/yard.jpg"},"#
+                + #""drawing":{"light":"chapter/wend/light/mill_dog.webp","dark":"chapter/wend/dark/mill_dog.webp"}},"#
+                + #""situation":{"me":{"handle":"bren","hp":1,"hp_max":1},"#
                 + #""creatures":[{"handle":"wolf_2","kind":"Grey Wolf"}]}}"#)
                 .utf8))
     let view = PageView().reduce(.message(.hello(hello))).reduce(.message(.event(seq: 1, event: try TableEvent(json: json))))
@@ -133,5 +135,8 @@ func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
     #expect(asks.contains(.init(path: "places/wend/mill-yard.jpg", pixels: ArtAhead.openerPixels)))
     #expect(asks.contains(.init(path: "plans/wend/yard.jpg", pixels: ArtAhead.planPixels)))
     #expect(asks.contains { $0.paths.first == "portraits/bren.jpg" })
+    #expect(view.placeDrawing?.path(dark: true) == "chapter/wend/dark/mill_dog.webp")
+    #expect(asks.contains(.init(path: "chapter/wend/light/mill_dog.webp", pixels: ArtAhead.drawingPixels)))
+    #expect(asks.contains(.init(path: "chapter/wend/dark/mill_dog.webp", pixels: ArtAhead.drawingPixels)))
     #expect(asks.contains { $0.paths == ["portraits/wolf_2.jpg", "portraits/wolf.jpg", "portraits/grey_wolf.jpg"] })
 }

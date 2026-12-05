@@ -21,6 +21,8 @@ enum ArtAhead {
 
     static let openerPixels = 1_600
     static let planPixels = 2_400
+    /// The chapter page's drawing, up to 132 points high, three device pixels a point.
+    static let drawingPixels = 600
     /// One face size is enough ahead: ArtCache's URLCache keeps the bytes, other sizes only decode.
     static let facePixels = 132
     /// How many pictures are asked for at once.
@@ -29,6 +31,11 @@ enum ArtAhead {
     static func asks(_ screen: Screen) -> [Ask] {
         let event = screen.view.situation?.body
         var asks: [Ask] = []
+        // The chapter page's drawing first, both themes: two small files, so the page has it at once and
+        // a change of scheme there too.
+        if let drawing = screen.view.placeDrawing {
+            asks += [drawing.light, drawing.dark].map { Ask(path: $0, pixels: drawingPixels) }
+        }
         if let picture = event?["place"]?["picture"]?["art"]?.string { asks.append(Ask(path: picture, pixels: openerPixels)) }
         for case .string(let plan) in (event?["place"]?["plan_art"]?.object ?? [:]).values {
             asks.append(Ask(path: plan, pixels: planPixels))

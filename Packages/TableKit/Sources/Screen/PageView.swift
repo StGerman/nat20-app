@@ -77,6 +77,25 @@ public struct PlacePicture: Equatable, Sendable, Encodable {
     }
 }
 
+/// The drawing the chapter page shows over a new place's name (MAP-52), one per colour scheme:
+/// `chapter/<world>/<theme>/<id>.webp`, served by the table's `/art` once the place names it.
+public struct PlaceDrawing: Equatable, Sendable, Encodable {
+    public var light: String
+    public var dark: String
+
+    init?(_ json: JSONValue?) {
+        guard let light = json?["light"]?.string, let dark = json?["dark"]?.string, !light.isEmpty, !dark.isEmpty else { return nil }
+        (self.light, self.dark) = (light, dark)
+    }
+
+    public func path(dark: Bool) -> String { dark ? self.dark : light }
+}
+
+extension PageView {
+    /// The drawing of the place the situation stands in, if it has one.
+    public var placeDrawing: PlaceDrawing? { PlaceDrawing(situation?.body["place"]?["drawing"]) }
+}
+
 /// The dock's form: what the bottom of the screen offers now.
 public enum Dock: Equatable, Sendable, Encodable {
     /// Nobody asks the human: who the table waits on, if anyone is named.

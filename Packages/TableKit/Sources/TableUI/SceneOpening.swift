@@ -19,52 +19,88 @@ public struct Opening: Equatable {
     let id: Int
     let name: String
     let look: String?
+    var drawing: PlaceDrawing?
     var progress: Double = 0
 }
 
-/// "The page turns": the place takes the whole story page for a beat, the name large, a hairline under
-/// it that the accent draws along as the pictures arrive, the look line under that; then the scene. An
-/// empty slot above the name waits for an ornament (none chosen yet). Reduce Motion: no drawing.
+/// "The page turns" (boards Q, R, S): the place takes the whole story page for a beat, centred: its
+/// drawing for the colour scheme (up to 132 points high), the name large, a hairline the accent draws
+/// along from the middle as the pictures arrive, the look line under that; then the scene. No drawing,
+/// or it does not load: the name, hairline and look alone. Reduce Motion: no drawing of the hairline.
 struct SceneOpeningPage: View {
     let opening: Opening
+    let art: ArtCache?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 20) {
             Spacer()
-            Color.clear.frame(height: 56).accessibilityHidden(true)
-            Text(opening.name).font(Typeface.literata(36, relativeTo: .largeTitle).weight(.semibold)).foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            GeometryReader { space in
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(Theme.rule)
-                    if !reduceMotion {
-                        Rectangle().fill(Theme.accent).frame(width: space.size.width * opening.progress)
-                            .animation(.easeOut(duration: 0.25), value: opening.progress)
-                    }
-                }
+            if let drawing = opening.drawing {
+                ChapterDrawing(path: drawing.path(dark: scheme == .dark), art: art)
             }
-            .frame(height: 1.5)
+            Text(opening.name).font(Typeface.literata(36, relativeTo: .largeTitle).weight(.semibold)).foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            hairline
             if let look = opening.look {
-                Text(look).font(Typeface.line).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                Text(look).font(Typeface.line).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             Spacer()
         }
-        .padding(.horizontal, 28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.ground)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("scene.opening")
+    }
+
+    private var hairline: some View {
+        GeometryReader { space in
+            ZStack {
+                Rectangle().fill(Theme.rule)
+                if !reduceMotion {
+                    Rectangle().fill(Theme.accent).frame(width: space.size.width * opening.progress)
+                        .animation(.easeOut(duration: 0.25), value: opening.progress)
+                }
+            }
+        }
+        .frame(height: 2)
+    }
+}
+
+/// The place's drawing in pencil, shown only once it has come: nothing in its place while it loads or
+/// when the table has none, so the page never holds an empty frame.
+private struct ChapterDrawing: View {
+    let path: String
+    let art: ArtCache?
+    @State private var image: CGImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(decorative: image, scale: 1).resizable().scaledToFit().frame(maxHeight: 132)
+                    .accessibilityHidden(true)
+            } else {
+                // A view of no height, so the load below runs (an empty group never appears).
+                Color.clear.frame(height: 0)
+            }
+        }
+        .task(id: path) {
+            image = nil
+            guard let art, let fetched = try? await art.image(path, pixels: ArtAhead.drawingPixels), !Task.isCancelled else { return }
+            image = fetched
+        }
     }
 }
 
 extension TableViewState {
     /// Opens `line` (a new place's row) on the page, fetches what the place shows, and turns to the
     /// scene once it is in, within the hold.
-    func open(_ line: StoryLine, asks: [ArtAhead.Ask], art: ArtCache?, quietly: Bool) async {
+    func open(_ line: StoryLine, drawing: PlaceDrawing?, asks: [ArtAhead.Ask], art: ArtCache?, quietly: Bool) async {
         let id = line.id ?? 0
-        opening = Opening(id: id, name: line.text, look: line.look)
+        opening = Opening(id: id, name: line.text, look: line.look, drawing: drawing)
         let clock = ContinuousClock()
         let start = clock.now
         var ready: Duration?
