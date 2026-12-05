@@ -61,7 +61,7 @@ struct TableScreen: View {
             Button(action: leave) {
                 Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
             }
-            .glassEffect(.regular, in: Circle())
+            .tableGlass(in: Circle())
             .accessibilityLabel(words.leave)
             .accessibilityIdentifier("table.leave")
             Spacer()
@@ -88,7 +88,7 @@ struct NoticeView: View {
             .foregroundStyle(Theme.ink)
             .padding(12)
             .frame(maxWidth: .infinity)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
+            .tableGlass(in: RoundedRectangle(cornerRadius: 18))
             .accessibilityIdentifier("notice")
         }
     }

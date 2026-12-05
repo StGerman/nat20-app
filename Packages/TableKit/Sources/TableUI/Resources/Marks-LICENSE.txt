@@ -1,5 +1,6 @@
-The sixteen marks in Theme.xcassets/Marks are Lucide icons, version 0.378.0 (https://lucide.dev),
-stroke recoloured for template rendering and otherwise as published.
+The marks in Theme.xcassets/Marks are Lucide icons (https://lucide.dev), stroke recoloured for template
+rendering and set at 1.5, otherwise as published: the sixteen of the design system from version 0.378.0,
+and the fight turn's six (sword, sparkles, hand, hourglass, ellipsis, handshake) from lucide-static 0.469.0.
 
 ISC License
 

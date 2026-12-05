@@ -167,6 +167,7 @@ struct Opener: View {
     let look: String?
     let art: ArtCache?
     @State private var image: CGImage?
+    @Environment(\.artAsk) private var ask
 
     /// The title page, when the place has no picture: a rule, the name large, room around it.
     private var titlePage: some View {
@@ -189,9 +190,9 @@ struct Opener: View {
                 titlePage
             }
         }
-        .task(id: picture?.art) {
+        .task(id: "\(picture?.art ?? "")#\(ask)") {
             guard let art, let path = picture?.art, image == nil else { return }
-            image = try? await art.image(path, pixels: 1_600)
+            image = try? await art.image(path, pixels: ArtAhead.openerPixels)
         }
     }
 

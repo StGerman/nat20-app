@@ -12,6 +12,7 @@ struct DockView: View {
     let words: TableWords
     let art: ArtCache?
     let actions: TableActions
+    @FocusState private var typing: Bool
 
     private var dock: DockChrome { screen.chrome.dock }
     /// A card stays whole after the vote too, read-only, so the others' votes and the decision show.
@@ -21,7 +22,10 @@ struct DockView: View {
         Group {
             if whole {
                 VStack(alignment: .leading, spacing: 8) {
-                    DockLines(screen: screen, state: state, words: words, actions: actions)
+                    // While the player types, the table's moves fold away; a card or a reaction stays (design §7.1).
+                    if !(typing && foldsWhileTyping(dock)) {
+                        DockLines(screen: screen, state: state, words: words, art: art, actions: actions)
+                    }
                     if dock.open { fieldRow }
                 }
                 .accessibilityElement(children: .contain)
@@ -31,7 +35,7 @@ struct DockView: View {
             }
         }
         .padding(12)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 30))
+        .tableGlass(in: RoundedRectangle(cornerRadius: 30))
         .padding(.horizontal, 12)
     }
 
@@ -66,6 +70,7 @@ struct DockView: View {
                     .lineLimit(1...4)
                     .padding(.horizontal, 14).padding(.vertical, 10)
                     .background(Theme.fill, in: Capsule())
+                    .focused($typing)
                     .accessibilityIdentifier("dock.field")
                     .onSubmit(sendTyped)
                 if !state.typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -130,4 +135,10 @@ struct HeroPortrait: View {
 /// serves a face only once its data has named it (`ArtGate`), so asking at `hello` gets a 404.
 func heroHandle(_ screen: Screen) -> String? {
     screen.chrome.me == nil ? nil : screen.view.hello?.hello.handle
+}
+
+/// The moves fold away while the player types, for every question with moves; a card's choices and a
+/// reaction's answers stay, since they are the question being answered (design §7.1, Stas 2026-12-05).
+func foldsWhileTyping(_ dock: DockChrome) -> Bool {
+    dock.card == nil && dock.sheet?.reaction == nil
 }
