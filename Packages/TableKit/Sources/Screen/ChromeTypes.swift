@@ -27,11 +27,13 @@ public struct Chrome: Equatable, Sendable, Encodable {
         public var usesLeft: String?
         /// Swift's own: on a healing line, how the one it is for stands ("bloodied" or "down").
         public var healthBand: String?
+        /// Swift's own: the table marks the move as healing (`about.heals`), for its mark.
+        public var moveHeals = false
 
         private enum CodingKeys: String, CodingKey {
             case number = "n"
             case id, label, cost, summary, side, targetHandle, moveName, targetName, targetInReach, moveKind, opensPick, usesLeft,
-                healthBand
+                healthBand, moveHeals
         }
     }
 

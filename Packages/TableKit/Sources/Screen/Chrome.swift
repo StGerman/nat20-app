@@ -83,6 +83,7 @@ extension PageView {
         if let target = choice.body["target"], target != .null { move.targetInReach = target["in_range"] == .bool(true) }
         move.moveKind = choice.id
         move.opensPick = choice.body["next"]?.array?.isEmpty == false
+        move.moveHeals = choice.body["about"]?["heals"] == .bool(true)
         return move
     }
 

@@ -19,12 +19,13 @@ public enum Mark: String, CaseIterable, Sendable {
     case dice5 = "dice-5"
 
     /// The mark for a kind of move (`about.id`), `hand` for one the app does not know (design §7.1).
-    public static func move(_ kind: String?) -> Mark {
+    public static func move(_ kind: String?, heals: Bool = false) -> Mark {
         let id = kind ?? ""
+        // Healing, as the table marks it: a potion's flask, else the pulse.
+        if heals { return id.contains("potion") || id.hasPrefix("use/") ? .flaskRound : .heartPulse }
         if id == "accept_surrender" { return .handshake }
         if id == "fight_on" { return .swords }
         if id.contains("potion") || id.hasPrefix("use/") { return .flaskRound }
-        if id.contains("second_wind") || id.contains("heal") { return .heartPulse }
         if id == "dodge" || id.contains("defend") || id.contains("shield") { return .shield }
         if id == "move" || id == "dash" || id == "disengage" { return .footprints }
         if id.hasPrefix("spell") || id.hasPrefix("cast") || id.contains("cantrip") { return .sparkles }

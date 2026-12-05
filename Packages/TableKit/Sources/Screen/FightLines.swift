@@ -3,7 +3,7 @@ import Seat
 /// The dock's lines on a fight turn (design §7.1, decisions 32 and 33): a line needs a reason. Before
 /// the turn's main move, the chips as the page picks them, less any healing for someone unhurt; after
 /// it, only a strike still open at a foe and healing for someone hurt. Swift's own: the page has no
-/// such rule yet, so the goldens compare without it.
+/// such rule yet, so the goldens compare without it. Healing is the table's mark (`about.heals`).
 extension PageView {
     func fightLines(_ listed: [Choice], words: Words) -> (lines: [Chrome.Move], mainMade: Bool, bonusLeft: Bool) {
         let budget = dock.options?.body["budget"]
@@ -14,11 +14,8 @@ extension PageView {
         return (picked.map { line($0, words) }, mainMade, bonusLeft)
     }
 
-    /// Until the table marks a choice that heals, it is guessed from the move's id (as its mark is).
-    private func isHealing(_ choice: Choice) -> Bool {
-        let id = choice.id ?? ""
-        return id.contains("potion") || id.contains("second_wind") || id.contains("heal")
-    }
+    /// A choice that heals, as the table marks it (`about.heals`).
+    private func isHealing(_ choice: Choice) -> Bool { choice.body["about"]?["heals"] == .bool(true) }
 
     private func isStrike(_ choice: Choice) -> Bool {
         let id = choice.id ?? ""
@@ -47,6 +44,7 @@ extension PageView {
         let use = (dock.options?.body["uses"]?.array ?? []).first { $0["id"]?.string == key }
         if let left = use?["remaining"]?.number { move.usesLeft = spoken(words.fill("ui.panel.left", numeral(left))) }
         if isHealing(choice) {
+            move.moveHeals = true
             let handle = healed(choice)
             move.targetHandle = move.targetHandle ?? handle
             move.targetName = move.targetName ?? shownName(handle)
