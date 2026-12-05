@@ -26,11 +26,12 @@ public struct TableFrame: View {
                 if let opening = state.opening { SceneOpeningPage(opening: opening).transition(.opacity) }
             }
             .background(Theme.ground.ignoresSafeArea())
-            .safeAreaInset(edge: .top, spacing: 0) {
+            // Bars over the story, not beside it: the story scrolls under their glass, with the system's
+            // soft edge under each, and the opener's picture runs up to the top edge.
+            .safeAreaBar(edge: .top, spacing: 0) {
                 TopBar(chrome: screen.chrome, words: words, actions: actions)
-                    .background(alignment: .top) { TopFade().padding(.top, -60) }
             }
-            .safeAreaInset(edge: .bottom, spacing: 8) {
+            .safeAreaBar(edge: .bottom, spacing: 8) {
                 VStack(spacing: 8) {
                     DockView(screen: screen, state: state, words: words, art: art, actions: actions)
                     BottomBar(chrome: screen.chrome, state: state, words: words)
@@ -99,6 +100,8 @@ public struct TableFrame: View {
             #if os(iOS)
                 .tabViewStyle(.page(indexDisplayMode: .never))
             #endif
+            // The pages run edge to edge, under the bars; each scroll keeps the bars' room as its margins.
+            .ignoresSafeArea(.container, edges: .vertical)
         }
     }
 }
