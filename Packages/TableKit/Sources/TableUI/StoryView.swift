@@ -11,8 +11,16 @@ struct StoryView: View {
     let openRoll: (String) -> Void
     /// «Показать» on a line of new ink: the map opens at the note.
     let showNote: (MapNote) -> Void
-    /// The room the top bar takes over the story: the first place's picture rises into it.
-    @State private var top: CGFloat = 0
+    /// Where the top bar ends and the dock begins, in the window: the text keeps clear of the bars at
+    /// either end (the keyboard's room too, as the dock rides on it), and the first place's picture
+    /// rises into the top bar's.
+    var bars: (top: CGFloat, dock: CGFloat) = (0, 0)
+    @State private var frame: CGRect = .zero
+
+    private var margins: (top: CGFloat, bottom: CGFloat) {
+        guard frame.height > 0, bars.dock > 0 else { return (0, 0) }
+        return (max(0, bars.top - frame.minY), max(0, frame.maxY - bars.dock + 8))
+    }
 
     var body: some View {
         ScrollViewReader { reader in
@@ -20,7 +28,7 @@ struct StoryView: View {
                 LazyVStack(alignment: .leading, spacing: 16) {
                     ForEach(rows, id: \.key) { row in
                         StoryRow(line: row.line, look: row.look, art: art, words: words, openRoll: openRoll).id(row.key)
-                            .padding(.top, row.key == rows.first?.key && row.line.picture != nil ? -(top + 16) : 0)
+                            .padding(.top, row.key == rows.first?.key && row.line.picture != nil ? -(margins.top + 16) : 0)
                         ForEach(Array(notes(after: row.line.id).enumerated()), id: \.offset) { _, note in
                             NoteLine(words: MapWords(screen.chrome.language)) { showNote(note) }
                         }
@@ -33,10 +41,16 @@ struct StoryView: View {
                 .padding(.vertical, 16)
             }
             .defaultScrollAnchor(.bottom)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.safeAreaInsets.top
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
             } action: {
-                top = $0
+                frame = $0
+            }
+            .contentMargins(.top, margins.top, for: .scrollContent)
+            .contentMargins(.bottom, margins.bottom, for: .scrollContent)
+            // The dock grows or the keyboard comes up: the last line moves up with it, clear of the dock.
+            .onChange(of: margins.bottom) { _, _ in
+                withAnimation(.easeOut(duration: 0.25)) { reader.scrollTo(rows.last?.key, anchor: .bottom) }
             }
             .onChange(of: rows.count) { _, _ in
                 withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(rows.last?.key, anchor: .bottom) }
