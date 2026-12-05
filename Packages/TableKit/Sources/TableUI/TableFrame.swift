@@ -201,11 +201,12 @@ struct PlaceholderPage: View {
     }
 }
 
-/// The chosen tab's glass lens; nothing under the others.
+/// The chosen tab: a soft fill inside the bar's glass (glass on glass draws dark on a phone); nothing
+/// under the others.
 private struct Lens: ViewModifier {
     let on: Bool
 
     func body(content: Content) -> some View {
-        if on { content.tableGlass(in: Capsule()) } else { content }
+        if on { content.background(Theme.fill2, in: Capsule()) } else { content }
     }
 }
