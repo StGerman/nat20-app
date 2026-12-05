@@ -2,8 +2,9 @@ import ArtCache
 import Screen
 import SwiftUI
 
-/// One sheet of the map: its height fills the page at first, a pinch goes up to 2 device pixels per
-/// sheet pixel, a drag pans; it opens on the party's mark, or on the note «Показать» opened it at.
+/// One sheet of the map, filling the whole page edge to edge under the bars' glass: a pinch zooms in
+/// up to three times (and out no further than the page), a drag pans, a double tap brings it back; it
+/// opens on the party's mark, or on the note «Показать» opened it at.
 struct MapLayer: View {
     let map: PartyMap
     let sheet: PartyMap.Sheet
@@ -18,9 +19,9 @@ struct MapLayer: View {
 
     var body: some View {
         GeometryReader { space in
-            let fit = space.size.height / sheet.height
-            let whole = min(fit, space.size.width / sheet.width)
-            let most = max(fit, 2 / displayScale)
+            let fit = max(space.size.height / sheet.height, space.size.width / sheet.width)
+            let whole = fit
+            let most = max(fit * 3, 2 / displayScale)
             let scale = min(max(fit * zoom * pinch, whole), most)
             ScrollView([.horizontal, .vertical]) {
                 SheetDrawing(map: map, sheet: sheet, scale: scale, showing: showing, here: here, art: art)
@@ -30,8 +31,11 @@ struct MapLayer: View {
             .defaultScrollAnchor(UnitPoint(x: focus.x / sheet.width, y: focus.y / sheet.height))
             .gesture(
                 MagnifyGesture().updating($pinch) { value, gesture, _ in gesture = value.magnification }
-                    .onEnded { zoom = min(max(zoom * $0.magnification, whole / fit), most / fit) })
+                    .onEnded { zoom = min(max(zoom * $0.magnification, whole / fit), most / fit) }
+            )
+            .onTapGesture(count: 2) { withAnimation(.easeOut(duration: 0.25)) { zoom = 1 } }
         }
+        .ignoresSafeArea()
         .accessibilityIdentifier("map")
     }
 

@@ -9,19 +9,25 @@ struct MapPage: View {
     let screen: Screen
     @Bindable var state: TableViewState
     let art: ArtCache?
+    @State private var top: CGFloat = 0
+    @State private var bottom: CGFloat = 0
 
     private var words: MapWords { MapWords(screen.chrome.language) }
 
     var body: some View {
         if let map = screen.view.partyMap, let sheet = sheet(of: map) {
-            VStack(spacing: 0) {
-                tabs(map)
-                MapLayer(map: map, sheet: sheet, showing: state.showing, here: words.here, art: art)
-                    // A new sheet or a new «Показать» opens the layer again, at its focus.
-                    .id(sheet.id + state.showing.joined())
-                    .overlay(alignment: .bottom) { legend }
-            }
-            .background(Theme.ground)
+            MapLayer(map: map, sheet: sheet, showing: state.showing, here: words.here, art: art)
+                // A new sheet or a new «Показать» opens the layer again, at its focus.
+                .id(sheet.id + state.showing.joined())
+                // The sheet tabs float in glass just under the top bar; the legend over the dock.
+                .overlay(alignment: .top) { tabs(map).padding(.top, max(0, state.topBarBottom - top) + 6) }
+                .overlay(alignment: .bottom) { legend.padding(.bottom, max(0, bottom - state.dockTop)) }
+                .onGeometryChange(for: CGRect.self) {
+                    $0.frame(in: .global)
+                } action: {
+                    (top, bottom) = ($0.minY, $0.maxY)
+                }
+                .background(Theme.ground)
         } else {
             PlaceholderPage(mark: .map, word: TableWords(screen.chrome.language).map)
         }
@@ -46,7 +52,8 @@ struct MapPage: View {
             }
         }
         .buttonStyle(.plain)
-        .padding(.vertical, 6)
+        .padding(4)
+        .tableGlass(in: Capsule())
     }
 
     /// Each line in its hand's colour (the app ships neither hand: the baked pieces carry them).
