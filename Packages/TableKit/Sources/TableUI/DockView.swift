@@ -35,7 +35,7 @@ struct DockView: View {
             }
         }
         .padding(12)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 30))
+        .tableGlass(in: RoundedRectangle(cornerRadius: 30))
         .padding(.horizontal, 12)
     }
 

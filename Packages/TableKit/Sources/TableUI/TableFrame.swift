@@ -25,6 +25,7 @@ public struct TableFrame: View {
             .background(Theme.ground.ignoresSafeArea())
             .safeAreaInset(edge: .top, spacing: 0) {
                 TopBar(chrome: screen.chrome, words: words, actions: actions)
+                    .background(alignment: .top) { TopFade().padding(.top, -60) }
             }
             .safeAreaInset(edge: .bottom, spacing: 8) {
                 VStack(spacing: 8) {
@@ -91,7 +92,7 @@ struct TopBar: View {
             Button(action: actions.leave) {
                 Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
             }
-            .glassEffect(.regular, in: Circle())
+            .tableGlass(in: Circle())
             .accessibilityLabel(words.leave)
             .accessibilityIdentifier("table.leave")
             Spacer()
@@ -99,7 +100,7 @@ struct TopBar: View {
                 Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
                     .foregroundStyle(chrome.pill?.mine == true ? Theme.accent : Theme.ink)
                     .padding(.horizontal, 14).frame(height: 44)
-                    .glassEffect(.regular, in: Capsule())
+                    .tableGlass(in: Capsule())
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 6) {
@@ -107,11 +108,11 @@ struct TopBar: View {
                     Label(words.settings, systemImage: "gearshape").font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 12).frame(height: 44)
                 }
-                .glassEffect(.regular, in: Capsule())
+                .tableGlass(in: Capsule())
                 .accessibilityIdentifier("table.settings")
                 if let developer = actions.developer {
                     Button(words.developer, action: developer).font(.caption.weight(.bold))
-                        .padding(.horizontal, 10).padding(.vertical, 4).glassEffect(.regular, in: Capsule())
+                        .padding(.horizontal, 10).padding(.vertical, 4).tableGlass(in: Capsule())
                 }
             }
         }
@@ -143,7 +144,7 @@ struct BottomBar: View {
         }
         .padding(.horizontal, 6)
         .frame(height: 56)
-        .glassEffect(.regular, in: Capsule())
+        .tableGlass(in: Capsule())
         .padding(.horizontal, 12)
     }
 
@@ -155,7 +156,8 @@ struct BottomBar: View {
             MarkOverWord(mark: mark, word: word)
                 .foregroundStyle(state.page == page ? Theme.ink : Theme.ink2)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(state.page == page ? Theme.fill : .clear, in: Capsule())
+                // The chosen page sits under a lens of glass, not a flat fill.
+                .modifier(Lens(on: state.page == page))
                 .overlay(alignment: .topTrailing) {
                     if dot != nil { Circle().fill(Theme.accent).frame(width: 7, height: 7).padding(.trailing, 18).padding(.top, 6) }
                 }
@@ -179,5 +181,14 @@ struct PlaceholderPage: View {
         }
         .foregroundStyle(Theme.ink3)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The chosen tab's glass lens; nothing under the others.
+private struct Lens: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on { content.tableGlass(in: Capsule()) } else { content }
     }
 }
