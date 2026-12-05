@@ -11,15 +11,20 @@ extension EnvironmentValues {
 /// What a situation names that the screen is about to draw: the place's picture, its plan and the faces
 /// present, with the sizes the views ask for them, so they are in hand before their rows show.
 enum ArtAhead {
+    /// One picture: the first of `paths` the table serves (a face falls back as `Portrait` does).
     struct Ask: Hashable {
-        let path: String
+        let paths: [String]
         let pixels: Int
+        init(path: String, pixels: Int) { (paths, self.pixels) = ([path], pixels) }
+        init(paths: [String], pixels: Int) { (self.paths, self.pixels) = (paths, pixels) }
     }
 
     static let openerPixels = 1_600
     static let planPixels = 2_400
-    /// The face sizes the story, the dock and the yard ask for, three device pixels a point.
-    static let facePixels = [84, 120, 132]
+    /// One face size is enough ahead: ArtCache's URLCache keeps the bytes, other sizes only decode.
+    static let facePixels = 132
+    /// How many pictures are asked for at once.
+    static let inFlight = 4
 
     static func asks(_ screen: Screen) -> [Ask] {
         let event = screen.view.situation?.body
@@ -31,9 +36,8 @@ enum ArtAhead {
         let situation = event?["situation"]
         let present = [situation?["me"]].compactMap(\.self) + (situation?["creatures"]?.array ?? [])
         for creature in present {
-            guard let handle = creature["handle"]?.string, let first = Portrait.paths(handle, kind: creature["kind"]?.string).first
-            else { continue }
-            asks += facePixels.map { Ask(path: first, pixels: $0) }
+            guard let handle = creature["handle"]?.string else { continue }
+            asks.append(Ask(paths: Portrait.paths(handle, kind: creature["kind"]?.string), pixels: facePixels))
         }
         return asks
     }
@@ -43,10 +47,20 @@ enum ArtAhead {
         guard !asks.isEmpty else { return await progress(1) }
         var done = 0
         await withTaskGroup(of: Void.self) { group in
-            for ask in asks { group.addTask { _ = try? await art.image(ask.path, pixels: ask.pixels) } }
+            var waiting = asks[...]
+            func next() {
+                guard let ask = waiting.popFirst() else { return }
+                group.addTask {
+                    for path in ask.paths where !Task.isCancelled {
+                        if (try? await art.image(path, pixels: ask.pixels)) != nil { return }
+                    }
+                }
+            }
+            for _ in 0..<inFlight { next() }
             for await _ in group {
                 done += 1
                 await progress(Double(done) / Double(asks.count))
+                if Task.isCancelled { group.cancelAll() } else { next() }
             }
         }
     }

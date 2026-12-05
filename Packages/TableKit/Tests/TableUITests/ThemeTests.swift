@@ -132,6 +132,6 @@ func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
     let asks = ArtAhead.asks(Screen(view))
     #expect(asks.contains(.init(path: "places/wend/mill-yard.jpg", pixels: ArtAhead.openerPixels)))
     #expect(asks.contains(.init(path: "plans/wend/yard.jpg", pixels: ArtAhead.planPixels)))
-    #expect(asks.contains { $0.path == "portraits/bren.jpg" })
-    #expect(asks.contains { $0.path == "portraits/wolf_2.jpg" })
+    #expect(asks.contains { $0.paths.first == "portraits/bren.jpg" })
+    #expect(asks.contains { $0.paths == ["portraits/wolf_2.jpg", "portraits/wolf.jpg", "portraits/grey_wolf.jpg"] })
 }

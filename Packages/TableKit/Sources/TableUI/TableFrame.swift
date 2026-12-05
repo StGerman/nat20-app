@@ -39,7 +39,7 @@ public struct TableFrame: View {
             .overlay { Stage(screen: screen, settle: actions.settle) }
             .environment(\.artAsk, screen.view.seq)
             // What the situation names is fetched before its rows show.
-            .task(id: ArtAhead.asks(screen)) {
+            .task(id: screen.view.seq) {
                 if let art { await ArtAhead.fetch(ArtAhead.asks(screen), art: art) { _ in } }
             }
             .onChange(of: lastOpener?.id, initial: true) { _, id in turnThePage(to: id) }
@@ -79,7 +79,8 @@ public struct TableFrame: View {
         defer { state.openerSeen = id }
         guard let id, let line = lastOpener, state.openerSeen != nil, state.openerSeen != id else { return }
         let asks = ArtAhead.asks(screen)
-        Task { await state.open(line, asks: asks, art: art, quietly: reduceMotion) }
+        state.turning?.cancel()
+        state.turning = Task { await state.open(line, asks: asks, art: art, quietly: reduceMotion) }
     }
 
     @ViewBuilder private var pages: some View {

@@ -63,12 +63,17 @@ extension TableViewState {
     /// Opens `line` (a new place's row) on the page, fetches what the place shows, and turns to the
     /// scene once it is in, within the hold.
     func open(_ line: StoryLine, asks: [ArtAhead.Ask], art: ArtCache?, quietly: Bool) async {
-        opening = Opening(id: line.id ?? 0, name: line.text, look: line.look)
+        let id = line.id ?? 0
+        opening = Opening(id: id, name: line.text, look: line.look)
         let clock = ContinuousClock()
         let start = clock.now
         var ready: Duration?
         let fetch = Task { @MainActor in
-            if let art { await ArtAhead.fetch(asks, art: art) { self.opening?.progress = $0 } }
+            if let art {
+                await ArtAhead.fetch(asks, art: art) { progress in
+                    if self.opening?.id == id { self.opening?.progress = progress }
+                }
+            }
             ready = clock.now - start
         }
         // Wait in short steps until the hold the arrival time gives has passed, at most the cap.
@@ -77,6 +82,8 @@ extension TableViewState {
             if Task.isCancelled { break }
         }
         fetch.cancel()
+        // A newer place may have opened meanwhile: only this one's page turns here.
+        guard opening?.id == id else { return }
         withAnimation(quietly ? nil : .easeOut(duration: 0.3)) { opening = nil }
     }
 }

@@ -34,7 +34,9 @@ struct Portrait: View {
             if shown != handle { (picture, shown) = (nil, nil) }
             guard picture == nil, let art, let handle else { return }
             for path in Self.paths(handle, kind: kind) {
-                if let image = try? await art.image(path, pixels: Int(size * 3)), !Task.isCancelled {
+                let image = try? await art.image(path, pixels: Int(size * 3))
+                if Task.isCancelled { return }
+                if let image {
                     (picture, shown) = (image, handle)
                     return
                 }
