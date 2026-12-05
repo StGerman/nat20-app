@@ -19,7 +19,8 @@ struct WherePage: View {
     }
 }
 
-/// The yard, north up, its feet scaled to the page; a pinch zooms it and a drag pans it.
+/// The yard, north up, its plan filling the whole page edge to edge, under the bars' glass; a pinch
+/// zooms it up to three times, a drag pans it, a double tap brings it back.
 struct YardView: View {
     let yard: Yard
     let words: Words
@@ -30,8 +31,8 @@ struct YardView: View {
 
     var body: some View {
         GeometryReader { space in
-            // Clamped while the fingers move too: never smaller than a face's room, never past four times.
-            let scale = fit(space.size) * min(max(zoom * pinch, 1), 4)
+            // Clamped while the fingers move too: never smaller than the page, never past three times.
+            let scale = fit(space.size) * min(max(zoom * pinch, 1), 3)
             let (width, height) = (bounds.width, bounds.height)
             ScrollView([.horizontal, .vertical]) {
                 // The yard at its own size, centred on the page when it is smaller than the page.
@@ -49,23 +50,31 @@ struct YardView: View {
             .background(Theme.ground)
             .gesture(
                 MagnifyGesture().updating($pinch) { value, state, _ in state = value.magnification }
-                    .onEnded { zoom = min(max(zoom * $0.magnification, 1), 4) })
+                    .onEnded { zoom = min(max(zoom * $0.magnification, 1), 3) }
+            )
+            .onTapGesture(count: 2) { withAnimation(.easeOut(duration: 0.25)) { zoom = 1 } }
         }
+        // The page's whole height, under the top bar and the dock: no edge of ground around the plan.
+        .ignoresSafeArea()
         .accessibilityIdentifier("where.yard")
     }
 
-    /// Points per foot: the whole yard on the page when it fits, but never so small that a face is less
-    /// than the 3.8 feet the screen placed the names around (its marks are 1.9 feet in radius).
+    /// Points per foot: the plan covers the whole page (it may run past it, to scroll), and never so
+    /// small that a face is less than the 3.8 feet the screen placed the names around.
     private func fit(_ size: CGSize) -> CGFloat {
         guard bounds.width > 0, bounds.height > 0 else { return YardDrawing.footForFace }
-        return max(YardDrawing.footForFace, min((size.width - 24) / bounds.width, (size.height - 24) / bounds.height))
+        // With no plan there is nothing to fill with: the marks fit the page, as before.
+        guard yard.underlay != nil else {
+            return max(YardDrawing.footForFace, min((size.width - 24) / bounds.width, (size.height - 180) / bounds.height))
+        }
+        return max(YardDrawing.footForFace, size.width / bounds.width, size.height / bounds.height)
     }
 
-    /// The yard and its plan together, in the yard's feet: the plan may reach past the marks.
+    /// The plan, in the yard's feet, when there is one: marks past its edge are drawn on its edge.
+    /// With no plan, the yard's marks.
     private var bounds: CGRect {
-        let marks = CGRect(x: 0, y: 0, width: yard.width, height: yard.height)
-        guard let plan = yard.underlay else { return marks }
-        return marks.union(CGRect(x: plan.x, y: plan.y, width: plan.width, height: plan.height))
+        guard let plan = yard.underlay else { return CGRect(x: 0, y: 0, width: yard.width, height: yard.height) }
+        return CGRect(x: plan.x, y: plan.y, width: plan.width, height: plan.height)
     }
 }
 
@@ -160,12 +169,22 @@ struct YardDrawing: View {
                 }
             }
             .alignmentGuide(.top) { $0[.lastTextBaseline] }
-            .offset(x: (place.x + shift.x) * scale, y: (place.y + shift.y) * scale)
+            .offset(x: (inside(place.x, place.y).0 + shift.x) * scale, y: (inside(place.x, place.y).1 + shift.y) * scale)
             .accessibilityHidden(true)
     }
 
     private func at(_ x: Double, _ y: Double) -> CGPoint {
-        CGPoint(x: (x + shift.x) * scale, y: (y + shift.y) * scale)
+        let (x, y) = inside(x, y)
+        return CGPoint(x: (x + shift.x) * scale, y: (y + shift.y) * scale)
+    }
+
+    /// A place past the plan's edge, drawn on the edge (two feet in), never over bare ground.
+    private func inside(_ x: Double, _ y: Double) -> (Double, Double) {
+        guard let plan = yard.underlay else { return (x, y) }
+        let margin = 2.0
+        return (
+            min(max(x, plan.x + margin), plan.x + plan.width - margin), min(max(y, plan.y + margin), plan.y + plan.height - margin)
+        )
     }
 }
 
