@@ -87,7 +87,7 @@ struct DockLines: View {
         VStack(spacing: 6) {
             // The turn's main move is made: one told line, no list (decision 32).
             if dock.mainMade {
-                Text(dock.bonusLeft ? words.mainMade + " " + words.timeForSmall : words.mainMade)
+                Text(dock.bonusLeft ? words.mainMade : words.mainMadeAlone)
                     .font(.subheadline).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("dock.mainMade")

@@ -37,17 +37,17 @@ struct Words {
 
     static let russian = Words(
         appName: "Мелкий шрифт",
-        signInLine: "Рассказчика и ваших спутников играет ChatGPT, на вашем собственном плане ChatGPT Plus или Pro. "
+        signInLine: "Рассказчика и твоих спутников играет ChatGPT, на твоём собственном плане ChatGPT Plus или Pro. "
             + "Сама игра больше ничего не стоит.",
-        scanLine: "Запустите игру на Mac и отсканируйте квадратный код, который она покажет.",
+        scanLine: "Запусти игру на Mac и отсканируй квадратный код, который она покажет.",
         scan: "Отсканировать код",
-        pointCamera: "Наведите камеру на экран вашего Mac.",
-        cameraNeeded: "«Мелкому шрифту» нужна камера, чтобы прочитать код на вашем Mac.",
+        pointCamera: "Наведи камеру на экран своего Mac.",
+        cameraNeeded: "«Мелкому шрифту» нужна камера, чтобы прочитать код на твоём Mac.",
         allowCamera: "Разрешить камеру",
         sitDown: "Сесть за стол",
         lastTable: "Прошлый стол",
-        linkFromOutside: "Ссылку на стол открыли из другого приложения. Игра за этим столом пойдёт через вашу подписку ChatGPT. "
-            + "Садитесь, только если ссылку скопировала игра на вашем Mac.",
+        linkFromOutside: "Ссылку на стол открыли из другого приложения. Игра за этим столом пойдёт через твою подписку ChatGPT. "
+            + "Садись, только если ссылку скопировала игра на твоём Mac.",
         tableAt: "Сесть за этот стол?",
         cancel: "Отмена",
         chatGPT: "ChatGPT",
@@ -55,12 +55,12 @@ struct Words {
         signedIn: "Вход выполнен",
         signOut: "Выйти",
         signingIn: "Вход…",
-        signInFailed: "Войти не получилось. Попробуйте ещё раз.",
+        signInFailed: "Войти не получилось. Попробуй ещё раз.",
         leave: "Встать из-за стола",
         noTable: "Нет связи со столом. Mac включён и в той же сети?",
-        phoneSignedOut: "Войдите в ChatGPT, чтобы стол мог продолжить.",
+        phoneSignedOut: "Войди в ChatGPT, чтобы стол мог продолжить.",
         otherPhone: "Этот стол теперь ведёт другой телефон.",
-        oldApp: "Стол на Mac новее этого приложения. Обновите «Мелкий шрифт».",
+        oldApp: "Стол на Mac новее этого приложения. Обнови «Мелкий шрифт».",
         settings: .russian
     )
 
@@ -111,9 +111,9 @@ struct SettingsWords {
     let credits: String
 
     static let russian = SettingsWords(
-        title: "Настройки", done: "Готово", plan: "Игра идёт на вашем плане ChatGPT.", planLeft: "Сколько осталось на вашем плане",
+        title: "Настройки", done: "Готово", plan: "Игра идёт на твоём плане ChatGPT.", planLeft: "Сколько осталось на твоём плане",
         reading: "Чтение", appearance: "Оформление", asPhone: "Как на телефоне", light: "Светлое", dark: "Тёмное",
-        vibrate: "Вибрация, когда ваш ход", about: "О приложении", version: "Версия", credits: "Авторы и лицензии")
+        vibrate: "Вибрация, когда твой ход", about: "О приложении", version: "Версия", credits: "Авторы и лицензии")
 
     static let english = SettingsWords(
         title: "Settings", done: "Done", plan: "Playing on your ChatGPT plan.", planLeft: "How much of your plan is left",
