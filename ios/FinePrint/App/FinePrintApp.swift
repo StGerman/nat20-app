@@ -47,7 +47,8 @@ struct FinePrintApp: App {
 
     @ViewBuilder private var root: some View {
         switch flow.place {
-        case .starting: Theme.ground.ignoresSafeArea()
+        // Signed in and starting: the title page, its hairline drawing, nothing to press yet.
+        case .starting: TitlePage(name: words.appName, line: "", busy: true) { EmptyView() }
         case .signedOut: SignInScreen(account: flow.account)
         case .link: LinkScreen(lastTable: flow.lastTable, sit: flow.sit(at:)) { sheet = .settings }
         case .table(let store):

@@ -26,17 +26,34 @@ public struct TableFrame: View {
                 if let opening = state.opening { SceneOpeningPage(opening: opening, art: art).transition(.opacity) }
             }
             .background(Theme.ground.ignoresSafeArea())
-            .safeAreaInset(edge: .top, spacing: 0) {
+            // Bars over the story, not beside it: the story scrolls under their glass, with the system's
+            // soft edge under each, and the opener's picture runs up to the top edge.
+            .safeAreaBar(edge: .top, spacing: 0) {
                 TopBar(chrome: screen.chrome, words: words, actions: actions)
-                    .background(alignment: .top) { TopFade().padding(.top, -60) }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.frame(in: .global).maxY
+                    } action: {
+                        state.topBarBottom = $0
+                    }
             }
-            .safeAreaInset(edge: .bottom, spacing: 8) {
+            .safeAreaBar(edge: .bottom, spacing: 8) {
                 VStack(spacing: 8) {
                     DockView(screen: screen, state: state, words: words, art: art, actions: actions)
-                    BottomBar(chrome: screen.chrome, state: state, words: words)
+                    if !state.keyboardUp { BottomBar(chrome: screen.chrome, state: state, words: words) }
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .global).minY
+                } action: {
+                    state.dockTop = $0
                 }
             }
             .overlay { Stage(screen: screen, settle: actions.settle) }
+            // A bottom safe area far taller than the home indicator's is the keyboard.
+            .onGeometryChange(for: Bool.self) {
+                $0.safeAreaInsets.bottom > 120
+            } action: {
+                state.keyboardUp = $0
+            }
             .environment(\.artAsk, screen.view.seq)
             // What the situation names is fetched before its rows show.
             .task(id: screen.view.seq) {
@@ -90,7 +107,8 @@ public struct TableFrame: View {
             TabView(selection: $state.page) {
                 StoryView(
                     screen: screen, art: art, words: words, openRoll: { state.overlay = .roll($0) },
-                    showNote: { state.show($0.fresh, on: $0.fresh.first?.split(separator: ".").first.map(String.init)) }
+                    showNote: { state.show($0.fresh, on: $0.fresh.first?.split(separator: ".").first.map(String.init)) },
+                    bars: (state.topBarBottom, state.dockTop)
                 )
                 .tag(TableViewState.Page.story)
                 WherePage(screen: screen, art: art) { state.page = .map }.tag(TableViewState.Page.place)
@@ -99,6 +117,8 @@ public struct TableFrame: View {
             #if os(iOS)
                 .tabViewStyle(.page(indexDisplayMode: .never))
             #endif
+            // The pages run edge to edge, under the bars; each scroll keeps the bars' room as its margins.
+            .ignoresSafeArea(.container, edges: .vertical)
         }
     }
 }
@@ -201,11 +221,12 @@ struct PlaceholderPage: View {
     }
 }
 
-/// The chosen tab's glass lens; nothing under the others.
+/// The chosen tab: a soft fill inside the bar's glass (glass on glass draws dark on a phone); nothing
+/// under the others.
 private struct Lens: ViewModifier {
     let on: Bool
 
     func body(content: Content) -> some View {
-        if on { content.tableGlass(in: Capsule()) } else { content }
+        if on { content.background(Theme.fill2, in: Capsule()) } else { content }
     }
 }
