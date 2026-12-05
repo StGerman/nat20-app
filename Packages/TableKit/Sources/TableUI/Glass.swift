@@ -23,14 +23,3 @@ extension View {
         modifier(TableGlass(shape: shape))
     }
 }
-
-/// The paper fading out under the top bar, so story lines go faint beneath the clear glass rather than
-/// run sharp behind it (Apple's clear glass wants a dimming layer under it).
-struct TopFade: View {
-    var body: some View {
-        LinearGradient(colors: [Theme.ground, Theme.ground.opacity(0.85), Theme.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
-            .frame(height: 96)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-}
