@@ -22,7 +22,7 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
 }
 
 @Test func everyMarkHasAFile() {
-    #expect(Mark.allCases.count == 16)
+    #expect(TableUI.Mark.allCases.count == 22)
 }
 
 /// A face is asked for by its handle, then by the handle without its number, as the table's `faceFiles` serves it.
@@ -72,4 +72,66 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
         parsing: Data(#"{"kind":"situation","text":"","situation":{"me":{"handle":"bren","hp":20,"hp_max":20}}}"#.utf8))
     view = view.reduce(.message(.event(seq: 1, event: try TableEvent(json: json)))).reduce(.message(.unnarrated))
     #expect(heroHandle(Screen(view)) == "bren")
+}
+
+/// A fight move's label is cut into the move, its target and the walk note: no arrow on the tile.
+@Test func aMoveLabelSplitsIntoTheMoveAndItsTarget() {
+    #expect(
+        MoveLabel("Удар длинным мечом → гоблин 1 (подойти)")
+            == MoveLabel(title: "Удар длинным мечом", target: "гоблин 1", note: "подойти"))
+    #expect(MoveLabel("Удар длинным мечом → гоблин 1 (подойти)").targetLine == "гоблин 1 · подойти")
+    #expect(MoveLabel("Зелье лечения → Брен") == MoveLabel(title: "Зелье лечения", target: "Брен"))
+    #expect(MoveLabel("Longsword attack → goblin 2 (walk)").targetLine == "goblin 2 · walk")
+    #expect(MoveLabel("Longsword attack → goblin 2").targetLine == "goblin 2")
+    #expect(MoveLabel("Second Wind") == MoveLabel(title: "Second Wind"))
+    #expect(MoveLabel("Удар длинным мечом, другая цель…") == MoveLabel(title: "Удар длинным мечом, другая цель…"))
+}
+
+/// Each kind of fight move has its mark, and one the app does not know gets `hand` (design §7.1).
+@Test(arguments: [
+    ("melee_attack/longsword", TableUI.Mark.sword), ("unarmed_attack", .sword), ("use/potion_of_healing", .flaskRound),
+    ("fighter/second_wind", .heartPulse), ("dodge", .shield), ("dash", .footprints), ("move", .footprints),
+    ("spell/fire_bolt", .sparkles), ("accept_surrender", .handshake), ("fight_on", .swords), ("end_turn", .hourglass),
+    ("fighter/action_surge", .hand), ("help/assist_ability_check", .hand),
+])
+func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
+    #expect(TableUI.Mark.move(kind) == mark)
+}
+
+/// While the player types the moves fold away, but a card's choices and a reaction's answers stay.
+@Test func theMovesFoldWhileTypingButACardOrReactionStays() throws {
+    let plain = DockChrome(form: "moves", placeholder: "", open: true, spent: [], chips: [])
+    #expect(foldsWhileTyping(plain))
+    var reaction = plain
+    reaction.sheet = .init(forced: true, reaction: .init(yes: "yes", no: "no"))
+    #expect(!foldsWhileTyping(reaction))
+    var card = plain
+    card.card = .init(asked: true, choices: [])
+    #expect(!foldsWhileTyping(card))
+}
+
+/// A new place holds the page until its pictures are in, never under half a second, never over one and a half.
+@Test func theOpeningHoldsWithinItsBounds() {
+    #expect(OpeningHold.hold(ready: .milliseconds(100)) == .milliseconds(500))
+    #expect(OpeningHold.hold(ready: .milliseconds(900)) == .milliseconds(900))
+    #expect(OpeningHold.hold(ready: .seconds(4)) == .milliseconds(1_500))
+    #expect(OpeningHold.hold(ready: nil) == .milliseconds(1_500))
+}
+
+/// What a situation names is asked for ahead: the place's picture, its plans and the faces present.
+@Test func aSituationsArtIsFetchedAhead() throws {
+    let hello = SeatMessage.Hello(wire: Wire.version, hash: Wire.hash, run: "r", language: "en", handle: "bren", title: "t")
+    let json = try JSONValue(
+        parsing: Data(
+            (#"{"kind":"situation","text":"","place":{"name":"Yard","plate":"p","picture":{"art":"places/wend/mill-yard.jpg"},"#
+                + #""plan_art":{"light":"plans/wend/yard.jpg"}},"situation":{"me":{"handle":"bren","hp":1,"hp_max":1},"#
+                + #""creatures":[{"handle":"wolf_2","kind":"Grey Wolf"}]}}"#)
+                .utf8))
+    let view = PageView().reduce(.message(.hello(hello))).reduce(.message(.event(seq: 1, event: try TableEvent(json: json))))
+        .reduce(.message(.unnarrated))
+    let asks = ArtAhead.asks(Screen(view))
+    #expect(asks.contains(.init(path: "places/wend/mill-yard.jpg", pixels: ArtAhead.openerPixels)))
+    #expect(asks.contains(.init(path: "plans/wend/yard.jpg", pixels: ArtAhead.planPixels)))
+    #expect(asks.contains { $0.paths.first == "portraits/bren.jpg" })
+    #expect(asks.contains { $0.paths == ["portraits/wolf_2.jpg", "portraits/wolf.jpg", "portraits/grey_wolf.jpg"] })
 }

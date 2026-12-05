@@ -175,6 +175,8 @@ struct PlanImage: View {
     let art: ArtCache?
     @Environment(\.colorScheme) private var scheme
     @State private var image: CGImage?
+    @State private var shown: String?
+    @Environment(\.artAsk) private var ask
 
     var body: some View {
         let path = scheme == .dark ? plan.dark ?? plan.light : plan.light
@@ -187,13 +189,13 @@ struct PlanImage: View {
             }
         }
         .accessibilityHidden(true)
-        .task(id: path) {
-            image = nil
-            guard let art else { return }
-            let loaded = try? await art.image(path, pixels: 2_400)
+        .task(id: "\(path)#\(ask)") {
+            if shown != path { (image, shown) = (nil, nil) }
+            guard image == nil, let art else { return }
+            let loaded = try? await art.image(path, pixels: ArtAhead.planPixels)
             // A place or theme that changed meanwhile cancelled this load: its plan must not land.
-            guard !Task.isCancelled else { return }
-            image = loaded
+            guard !Task.isCancelled, let loaded else { return }
+            (image, shown) = (loaded, path)
         }
     }
 }
