@@ -277,6 +277,7 @@ Text size, Reduce Motion and the language follow the phone and get no row. Nothi
 
 - **Developer mode** is a state of the app: on in a debug build, and turned on in any build by seven taps on "Version". Its switch is the first row of the screen, and turns it off again.
 - While it is on, the screen opens from two places: a "Developer" row in Settings, and at the table a small "Dev" capsule under "Settings" (decided: a way from the table). There it opens as a sheet over the live table, at the medium detent, so the story stays in view above it and the seat's numbers move as the table plays. With the mode off, neither the row nor the capsule exists, and the top of the table is as §7.1 draws it.
+- **Reversed (Stas, 2026-12-05: «Скрой иконку «дев мода»»):** there is no capsule at the table. Developer opens from its row in Settings only, and the top of the table is as §7.1 draws it whether the mode is on or off.
 
 | Group | Rows |
 |---|---|

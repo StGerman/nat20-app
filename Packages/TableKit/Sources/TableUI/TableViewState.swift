@@ -100,15 +100,13 @@ public struct TableActions {
     public var send: (Intent) -> Void
     public var leave: () -> Void
     public var settings: () -> Void
-    /// The developer's capsule under Settings, only while developer mode is on (spec D2).
-    public var developer: (() -> Void)?
     /// The stage has shown the player's own roll, by its id.
     public var settle: (String) -> Void
 
     public init(
-        send: @escaping (Intent) -> Void, leave: @escaping () -> Void, settings: @escaping () -> Void, developer: (() -> Void)?,
+        send: @escaping (Intent) -> Void, leave: @escaping () -> Void, settings: @escaping () -> Void,
         settle: @escaping (String) -> Void
     ) {
-        (self.send, self.leave, self.settings, self.developer, self.settle) = (send, leave, settings, developer, settle)
+        (self.send, self.leave, self.settings, self.settle) = (send, leave, settings, settle)
     }
 }

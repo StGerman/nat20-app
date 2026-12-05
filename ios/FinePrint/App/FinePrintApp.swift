@@ -7,7 +7,6 @@ struct FinePrintApp: App {
     @State private var flow = AppFlow()
     @State private var sheet: Sheet?
     @AppStorage(Preferences.appearance) private var appearance = Preferences.Appearance.phone
-    @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
     private let words = Words.current
 
     /// What opens over any screen (system design §4.4).
@@ -54,8 +53,7 @@ struct FinePrintApp: App {
         case .table(let store):
             // A new link is a new table: a new screen, with its own sockets.
             TableScreen(
-                store: store, account: flow.account, leave: flow.leave, settings: { sheet = .settings },
-                developer: developerMode ? { sheet = .developer } : nil
+                store: store, account: flow.account, leave: flow.leave, settings: { sheet = .settings }
             )
             .id(ObjectIdentifier(store))
         }

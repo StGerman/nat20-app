@@ -8,7 +8,6 @@ public struct TableWords: Sendable {
     public let settings: String
     public let leave: String
     public let send: String
-    public let developer: String
     let rollNo: String
     /// A pick's way out, and what VoiceOver hears for the bar's dots.
     let back: String
@@ -29,8 +28,8 @@ public struct TableWords: Sendable {
     }
 
     private init(_ frame: [String], people: [String], states: [String: String]) {
-        (map, settings, leave, send, developer, rollNo) = (frame[0], frame[1], frame[2], frame[3], frame[4], frame[5])
-        (back, questionWaiting, mapUnopened) = (frame[6], frame[7], frame[8])
+        (map, settings, leave, send, rollNo) = (frame[0], frame[1], frame[2], frame[3], frame[4])
+        (back, questionWaiting, mapUnopened) = (frame[5], frame[6], frame[7])
         (withYou, met, dead, heard, lastSeen, remembers) = (people[0], people[1], people[2], people[3], people[4], people[5])
         self.states = states
     }
@@ -52,7 +51,7 @@ public struct TableWords: Sendable {
 
     static let english = TableWords(
         [
-            "Map", "Settings", "Leave the table", "Send", "Dev", "Roll no. {0}", "Back", "A question is waiting", "Not opened yet",
+            "Map", "Settings", "Leave the table", "Send", "Roll no. {0}", "Back", "A question is waiting", "Not opened yet",
         ],
         people: ["With you", "You have met", "No longer alive", "Only heard of", "Last seen at {0}.", "Remembers"],
         states: [
@@ -64,7 +63,7 @@ public struct TableWords: Sendable {
         ])
     static let russian = TableWords(
         [
-            "Карта", "Настройки", "Встать из-за стола", "Отправить", "Dev", "Бросок № {0}", "Назад", "Ждёт вопрос", "Ещё не открыта",
+            "Карта", "Настройки", "Встать из-за стола", "Отправить", "Бросок № {0}", "Назад", "Ждёт вопрос", "Ещё не открыта",
         ],
         people: ["С вами идут", "Вы встречали", "Нет в живых", "Только слышали", "Последняя встреча: {0}.", "Помнит"],
         states: [
