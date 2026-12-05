@@ -56,17 +56,16 @@ struct SceneOpeningPage: View {
         .accessibilityIdentifier("scene.opening")
     }
 
+    /// The rule, and the accent over it growing from the middle. Only the growth is animated: when the
+    /// drawing comes and the page moves down, the accent moves with it at once.
     private var hairline: some View {
-        GeometryReader { space in
-            ZStack {
-                Rectangle().fill(Theme.rule)
+        Rectangle().fill(Theme.rule).frame(height: 2)
+            .overlay {
                 if !reduceMotion {
-                    Rectangle().fill(Theme.accent).frame(width: space.size.width * opening.progress)
-                        .animation(.easeOut(duration: 0.25), value: opening.progress)
+                    Rectangle().fill(Theme.accent)
+                        .animation(.easeOut(duration: 0.25)) { $0.scaleEffect(x: opening.progress, y: 1, anchor: .center) }
                 }
             }
-        }
-        .frame(height: 2)
     }
 }
 
