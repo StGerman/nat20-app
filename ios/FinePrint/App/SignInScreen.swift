@@ -9,29 +9,26 @@ struct SignInScreen: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        TitlePage(name: words.appName, line: words.signInLine, busy: account.status == .signingIn) { foot }
+    }
+
+    private var foot: some View {
         VStack(spacing: 20) {
-            Spacer()
-            Text(words.appName).font(Typeface.title).foregroundStyle(Theme.ink)
-            Text(words.signInLine).font(Typeface.line).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
-            Spacer()
             if account.status == .failed {
                 Text(words.signInFailed).font(.callout).foregroundStyle(Theme.harm).accessibilityIdentifier("signin.failed")
             }
             Button(action: account.signIn) {
-                HStack(spacing: 10) {
-                    if account.status == .signingIn { ProgressView().tint(scheme == .dark ? .black : .white) }
-                    Text(account.status == .signingIn ? words.signingIn : words.signIn).font(.headline)
-                }
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .foregroundStyle(scheme == .dark ? Color.black : Color.white)
-                .background(scheme == .dark ? Color.white : Color.black, in: Capsule())
+                // No spinner: the hairline above draws while the sheet is out.
+                Text(account.status == .signingIn ? words.signingIn : words.signIn).font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .foregroundStyle(scheme == .dark ? Color.black : Color.white)
+                    .background(scheme == .dark ? Color.white : Color.black, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(account.status == .signingIn)
             .accessibilityIdentifier("signin.button")
         }
-        .padding(.horizontal, 28)
-        .padding(.bottom, 24)
-        .background(Theme.ground.ignoresSafeArea())
+        .padding(.horizontal, 24)
+        .padding(.bottom, 16)
     }
 }

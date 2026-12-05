@@ -17,24 +17,23 @@ struct LinkScreen: View {
     @Environment(\.scenePhase) private var phase
     private let words = Words.current
 
+    /// A table was chosen and the phone is on its way to it: the hairline draws.
+    @State private var reaching = false
+
     var body: some View {
-        VStack(spacing: 18) {
-            top
-            Spacer()
-            Text(words.appName).font(Typeface.titleSmall).foregroundStyle(Theme.ink)
-            Text(refused ? words.cameraNeeded : words.scanLine).font(Typeface.line).foregroundStyle(Theme.ink2)
-                .multilineTextAlignment(.center).accessibilityIdentifier("link.line")
-            Spacer()
-            scanButton
-            if let lastTable {
-                Button("\(words.lastTable): \(lastTable.name)") { sit(lastTable) }
-                    .font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
-                    .accessibilityIdentifier("link.last")
+        TitlePage(name: words.appName, line: refused ? words.cameraNeeded : words.scanLine, busy: reaching) {
+            VStack(spacing: 6) {
+                scanButton
+                if let lastTable {
+                    Button("\(words.lastTable): \(lastTable.name)") { reach(lastTable) }
+                        .font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
+                        .accessibilityIdentifier("link.last")
+                }
             }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 16)
         }
-        .padding(.horizontal, 28)
-        .padding(.vertical, 16)
-        .background(Theme.ground.ignoresSafeArea())
+        .overlay(alignment: .topTrailing) { top.padding(.horizontal, 12) }
         // Back from the phone's Settings with the camera allowed: the screen is as it was.
         .onChange(of: phase) { _, now in
             if now == .active, refused { refused = Camera.status != .authorized }
@@ -43,14 +42,19 @@ struct LinkScreen: View {
     }
 
     private var top: some View {
-        HStack {
-            Spacer()
-            Button(action: settings) {
-                Label(words.settings.title, systemImage: "gearshape").font(.subheadline.weight(.semibold))
-            }
-            .foregroundStyle(Theme.ink)
-            .accessibilityIdentifier("link.settings")
+        Button(action: settings) {
+            Label(words.settings.title, systemImage: "gearshape").font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14).frame(height: 44)
         }
+        .buttonStyle(.plain)
+        .foregroundStyle(Theme.ink)
+        .tableGlass(in: Capsule())
+        .accessibilityIdentifier("link.settings")
+    }
+
+    private func reach(_ link: TableLink) {
+        reaching = true
+        sit(link)
     }
 
     /// "Scan the code", or "Allow the camera" once the camera was refused (L4).
@@ -77,7 +81,7 @@ struct LinkScreen: View {
     private func sitFound() {
         guard let link = found else { return }
         found = nil
-        sit(link)
+        reach(link)
     }
 
     /// Opens the camera, asking for it the first time; refused, the screen says why (L4).
