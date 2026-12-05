@@ -136,19 +136,24 @@ struct StoryRow: View {
     }
 }
 
-/// "Roll no. 11": a tap shows what was rolled and by whom.
+/// "Roll no. 11": a tap shows what was rolled and by whom. Each mark stays whole and the marks wrap as
+/// whole marks; past three, the first is named in full and the rest by number ("no. 12"), so a round of
+/// rolls takes a row or two.
 struct RollTokens: View {
     let ids: [String]
     let words: TableWords
     let open: (String) -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            ForEach(ids, id: \.self) { id in
-                Button(words.roll(id)) { open(id) }
+        FlowLayout(spacing: 10, rowSpacing: 4) {
+            ForEach(Array(ids.enumerated()), id: \.offset) { index, id in
+                Button(index == 0 || ids.count <= 3 ? words.roll(id) : words.rollNumber(id)) { open(id) }
                     .font(Typeface.finePrint)
                     .foregroundStyle(Theme.accent)
+                    .lineLimit(1)
+                    .fixedSize()
                     .buttonStyle(.plain)
+                    .accessibilityLabel(words.roll(id))
             }
         }
     }

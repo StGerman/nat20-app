@@ -4,9 +4,10 @@ import ImageIO
 /// The table's pictures (picture-book system design §7): `GET /art/<path>` with the seat token in an
 /// `Authorization` header, never in the address, so an address is the same across runs and caches.
 /// Its own `URLCache` keeps what came, and the table's `ETag` lets an old copy be asked about rather
-/// than fetched again. Decoded pictures stay in memory, one load per picture runs at a time however many
-/// views ask, and a picture the table refused (404) is not asked for again in this run; a load that
-/// failed otherwise is tried once more the next time a view asks, never in a loop.
+/// than fetched again. Decoded pictures stay in memory and one load per picture runs at a time however
+/// many views ask. A picture the table refused (404) is not asked for again for a few seconds only: the
+/// table names a face once its data has shown it, so a refusal at the first frame can turn into the
+/// picture a moment later.
 public final class ArtCache: Sendable {
     public enum Failure: Error, Equatable {
         /// No such picture for this seat, or no answer: the view falls back to its words (spec E2).
@@ -17,10 +18,15 @@ public final class ArtCache: Sendable {
     private let session: URLSession
     private let token: String
     private let address: @Sendable (String) -> URL?
-    private let memory = Memory()
+    private let memory: Memory
 
     /// `address` makes a picture's URL from its path (`TableLink.artURL`); `configuration` is for tests.
-    public init(token: String, address: @escaping @Sendable (String) -> URL?, configuration: URLSessionConfiguration? = nil) {
+    /// `refusalHeld` is how long a refused picture is not asked for again.
+    public init(
+        token: String, address: @escaping @Sendable (String) -> URL?, configuration: URLSessionConfiguration? = nil,
+        refusalHeld: Duration = .seconds(5)
+    ) {
+        memory = Memory(refusalHeld: refusalHeld)
         let config = configuration ?? .default
         if configuration == nil {
             config.urlCache = URLCache(memoryCapacity: 32 << 20, diskCapacity: 300 << 20, directory: Self.folder)
@@ -73,12 +79,18 @@ public final class ArtCache: Sendable {
 actor Memory {
     private var images: [String: CGImage] = [:]
     private var loading: [String: Task<CGImage, Error>] = [:]
-    private var refused: Set<String> = []
+    /// When each refused path may be asked for again.
+    private var refused: [String: ContinuousClock.Instant] = [:]
+    private let refusalHeld: Duration
+
+    init(refusalHeld: Duration) {
+        self.refusalHeld = refusalHeld
+    }
 
     func image(_ path: String, pixels: Int, load: @escaping @Sendable () async throws -> CGImage) async throws -> CGImage {
         let key = "\(path)#\(pixels)"
         if let image = images[key] { return image }
-        if refused.contains(path) { throw ArtCache.Failure.missing(status: 404) }
+        if let until = refused[path], ContinuousClock.now < until { throw ArtCache.Failure.missing(status: 404) }
         let task = loading[key] ?? Task { try await load() }
         loading[key] = task
         defer { loading[key] = nil }
@@ -87,7 +99,7 @@ actor Memory {
             images[key] = image
             return image
         } catch ArtCache.Failure.missing(status: 404) {
-            refused.insert(path)
+            refused[path] = ContinuousClock.now + refusalHeld
             throw ArtCache.Failure.missing(status: 404)
         }
     }

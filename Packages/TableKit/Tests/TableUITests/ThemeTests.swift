@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import Screen
+@testable import Seat
 @testable import TableUI
 
 /// "Roll no. 11", «Бросок № 11»: the player never reads the bare id (decision 0098).
@@ -42,4 +43,33 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
     let wolf = YardToken(handle: "wolf_1", name: "Wolf", kind: nil, x: 10, y: 0, cls: "hostile", title: "Wolf", label: label)
     #expect(TableWords("en").whereFrom(hero, to: wolf, reach: 30) == "10 ft north, within reach")
     #expect(TableWords("ru").whereFrom(hero, to: wolf, reach: 5) == "10 фт, север, дальше хода")
+}
+
+/// Past three, the rolls after the first go by number only.
+@Test func aRollAfterTheFirstGoesByNumber() {
+    #expect(TableWords("ru").rollNumber("r12") == "№ 12")
+    #expect(TableWords("en").rollNumber("r12") == "no. 12")
+}
+
+/// Fifteen roll marks wrap as whole marks: none is cut, none passes the row, and they take few rows.
+@Test func rollMarksWrapWhole() {
+    let sizes = [CGSize(width: 90, height: 17)] + Array(repeating: CGSize(width: 40, height: 17), count: 14)
+    let frames = FlowLayout.frames(sizes, width: 340, spacing: 10, rowSpacing: 4)
+    #expect(frames.map(\.size) == sizes)
+    #expect(frames.allSatisfy { $0.maxX <= 340 })
+    #expect(Set(frames.map(\.minY)).count <= 3)
+    // A mark wider than the row takes a row of its own rather than being squeezed.
+    let wide = FlowLayout.frames([CGSize(width: 500, height: 17), CGSize(width: 40, height: 17)], width: 340, spacing: 10, rowSpacing: 4)
+    #expect(wide[0].width == 500 && wide[1].minY > 0)
+}
+
+/// The dock asks for the hero's face only once a situation has named it, never at `hello` alone.
+@Test func theHerosFaceWaitsForTheFirstSituation() throws {
+    let hello = SeatMessage.Hello(wire: Wire.version, hash: Wire.hash, run: "r", language: "ru", handle: "bren", title: "t")
+    var view = PageView().reduce(.message(.hello(hello)))
+    #expect(heroHandle(Screen(view)) == nil)
+    let json = try JSONValue(
+        parsing: Data(#"{"kind":"situation","text":"","situation":{"me":{"handle":"bren","hp":20,"hp_max":20}}}"#.utf8))
+    view = view.reduce(.message(.event(seq: 1, event: try TableEvent(json: json)))).reduce(.message(.unnarrated))
+    #expect(heroHandle(Screen(view)) == "bren")
 }

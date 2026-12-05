@@ -38,7 +38,7 @@ struct DockView: View {
     /// One line: the portrait with its health, and who the table waits on or the question waiting on Story.
     private var folded: some View {
         HStack(spacing: 12) {
-            HeroPortrait(hero: screen.chrome.me, handle: screen.view.hello?.hello.handle, art: art) { state.overlay = .hero }
+            HeroPortrait(hero: screen.chrome.me, handle: heroHandle(screen), art: art) { state.overlay = .hero }
             Button {
                 if dock.open { state.page = .story }
             } label: {
@@ -60,7 +60,7 @@ struct DockView: View {
     /// The portrait and the player's own words: "Or say your own", and Send once it holds words.
     private var fieldRow: some View {
         HStack(spacing: 10) {
-            HeroPortrait(hero: screen.chrome.me, handle: screen.view.hello?.hello.handle, art: art) { state.overlay = .hero }
+            HeroPortrait(hero: screen.chrome.me, handle: heroHandle(screen), art: art) { state.overlay = .hero }
             if fieldOpen {
                 TextField(placeholder, text: $state.typed, axis: .vertical)
                     .lineLimit(1...4)
@@ -124,4 +124,10 @@ struct HeroPortrait: View {
         guard let hero, hero.hpMax > 0 else { return 0 }
         return CGFloat(max(0, min(1, hero.hp / hero.hpMax)))
     }
+}
+
+/// The hero's handle once the table has shown the seat its first situation, and nil before: the table
+/// serves a face only once its data has named it (`ArtGate`), so asking at `hello` gets a 404.
+func heroHandle(_ screen: Screen) -> String? {
+    screen.chrome.me == nil ? nil : screen.view.hello?.hello.handle
 }
