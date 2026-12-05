@@ -56,13 +56,13 @@ P0 unless marked. Each row is checkable; the layer that checks it is in §6.
 - **S1.** One action: "Sign in with ChatGPT". While it runs the button reads "Signing in…" and takes no second tap.
 - **S2.** A sign-in that fails shows "The sign-in did not work. Try again." over the button. *Change from today:* a sign-in sheet the player closes is not a failure; the screen returns to its first state with no line.
 - **S3.** The button carries OpenAI's mark only once OpenAI has said yes; this does not block the app (Stas, 2026-12-04). Until then it ships with the words alone. Either way the mark is never tinted or redrawn.
-- **S4.** The line under the name says who plays the others and on whose plan, as design §9 has it.
+- **S4.** The line under the name says who plays the others and on whose plan, as design §9 has it. The page is the same title page as Table link (L1).
 
 ### 5.3 Table link
 
 The game on the Mac shows its table link as a QR code, and the code holds the app's deep link (`fineprint://…`, the link format the app takes today). Stas, 2026-12-04, on the canvas: «Давай сделаем читалку QR кода с диплинк в приложение». *Change from the design:* the field, "Paste" and "Sit at the table" leave this screen.
 
-- **L1.** The screen holds the name, "Start the game on your Mac and scan the square code it shows.", one button "Scan the code", and "Last table" when there is one.
+- **L1.** The screen is the book's title page, laid out as a chapter page (design §7.6): a drawing, the name, a hairline and the line; the hairline's accent draws while the phone reaches the table. It holds the name, "Start the game on your Mac and scan the square code it shows.", one button "Scan the code", and "Last table" when there is one.
 - **L2.** "Scan the code" opens the camera inside the app, with "Point the camera at your Mac's screen." and "Cancel". A code that holds a table link sits the player at that table at once: they pointed the camera at the code themselves, so A2's question is not asked. Any other code is passed over without a word, and the camera stays open: the player is never told they scanned the wrong thing.
 - **L3.** The phone's own Camera app reads the same code and opens Fine Print through the deep link; that is a link from another app, so A2's question is asked.
 - **L4.** The camera refused: the screen shows "Fine Print needs the camera to read the code on your Mac." with "Allow the camera", which opens the phone's Settings page for Fine Print. Nothing else changes.
@@ -178,6 +178,7 @@ The design owes the same pass: §7.1's dock table gains a row with no question (
 | 6 | The dock's layout with a question open, from four drawn on the canvas | Moves first: «"C" Moves first - хорошо» (F4, design §7.1). Its other states as drawn, but for one: «Мне нравится C все кроме reaction там бы красить рекомендуемое действие», so in a reaction the offered answer is filled with the accent and "no" stays quiet (design §7.1) |
 | 7 | The fight turn's dock, from three drawn on the canvas's Fight dock page (2026-12-05) | Lines with a mark; the moves fold while the player types; "End turn" a quiet half beside "What else": «1. F 2. да 3. да» (F4, design §7.1 and §15 rows 17 to 19) |
 | 8 | Glass on the bars, and how a new place opens (2026-12-05, the canvas's Glass and Scene opening pages) | Clear glass and no washes under the story; a new place turns the page, with its drawing from the party's map or a new one in the Dead Man's hand: «по L понял давай его», «1 + 3» (P1, design §7.2, §8, rows 20 to 29) |
+| 9 | Table link and Sign in, to match the chapter page (2026-12-05, from three drawn on the canvas's Scene opening page) | The book's title page in the chapter page's layout, the company's quill over the name, the button at the foot: T2, picked on the card (L1, S4, design §7.6 and §15 row 31) |
 
 No question is open.
 
