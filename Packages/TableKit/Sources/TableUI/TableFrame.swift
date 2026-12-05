@@ -102,18 +102,12 @@ struct TopBar: View {
                     .glassEffect(.regular, in: Capsule())
             }
             Spacer()
-            VStack(alignment: .trailing, spacing: 6) {
-                Button(action: actions.settings) {
-                    Label(words.settings, systemImage: "gearshape").font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 12).frame(height: 44)
-                }
-                .glassEffect(.regular, in: Capsule())
-                .accessibilityIdentifier("table.settings")
-                if let developer = actions.developer {
-                    Button(words.developer, action: developer).font(.caption.weight(.bold))
-                        .padding(.horizontal, 10).padding(.vertical, 4).glassEffect(.regular, in: Capsule())
-                }
+            Button(action: actions.settings) {
+                Label(words.settings, systemImage: "gearshape").font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 12).frame(height: 44)
             }
+            .glassEffect(.regular, in: Capsule())
+            .accessibilityIdentifier("table.settings")
         }
         .buttonStyle(.plain)
         .foregroundStyle(Theme.ink)

@@ -9,7 +9,6 @@ struct TableScreen: View {
     let account: Account
     let leave: () -> Void
     let settings: () -> Void
-    let developer: (() -> Void)?
     @AppStorage(Preferences.vibrate) private var vibrate = true
     @Environment(\.scenePhase) private var phase
     private let words = Words.current
@@ -52,7 +51,7 @@ struct TableScreen: View {
     }
 
     private var actions: TableActions {
-        TableActions(send: store.answer, leave: leave, settings: settings, developer: developer, settle: store.settle)
+        TableActions(send: store.answer, leave: leave, settings: settings, settle: store.settle)
     }
 
     /// Before the first screen: leave is already there.
