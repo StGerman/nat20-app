@@ -183,6 +183,7 @@ The design owes the same pass: §7.1's dock table gains a row with no question (
 | 8 | Glass on the bars, and how a new place opens (2026-12-05, the canvas's Glass and Scene opening pages) | Clear glass and no washes under the story; a new place turns the page, with its drawing from the party's map or a new one in the Dead Man's hand: «по L понял давай его», «1 + 3» (P1, design §7.2, §8, rows 20 to 29) |
 | 9 | Table link and Sign in, to match the chapter page (2026-12-05, from three drawn on the canvas's Scene opening page) | The book's title page in the chapter page's layout, the company's quill over the name, the button at the foot: T2, picked on the card (L1, S4, design §7.6 and §15 row 31) |
 | 10 | After a first-time player's first fight (2026-12-05): the line about spent moves, when quick moves show, a new place that came too fast, the "Roll no." marks | One told line with no list; healing only for someone hurt; the reader turns the page; the rolls folded into "what was rolled": «Все да» (F4, P1, design §7.1, §7.2 and §15 rows 32 to 35) |
+| 11 | How the Russian words address the player (2026-12-05) | «Ты» in every line the player reads, the table's and the app's: «Везде ты, прочь условности» (design §9 and §15 row 36) |
 
 No question is open.
 
