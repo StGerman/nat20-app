@@ -208,12 +208,21 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 | refused | the table's line when a move is refused or already spent, in the system font, `ink-2`; never "you typed it wrong" |
 | note | "New ink on the map." with «Показать», after the narration that told the deed |
 | place | an eyebrow in small caps over the next row |
+| chapter page | a new place takes the whole story page for a beat before its scene: the place's drawing, its name, a hairline, its `look` (below) |
 | opener | full bleed: the place's picture cropped around `focus`, height min(4:3 of the width, 70% of the screen), a scrim, the name 27/30 in white at the bottom left; parallax 0.85 capped at 8%, off under Reduce Motion |
 | opener without a picture | the title page: the name, and `look` in italics |
 | picture (a road card's) | in the line, radius 14, opens no chapter (0107) |
 | info | a ruled block in the system font |
 | end | a centred closing line and "leave the table" |
 
+- **A new place turns the page** (decisions 22 to 29; the canvas's Scene opening page, boards J, Q, R and S). The page holds, centred: the place's drawing, up to 132 high; its name in Literata 36, semibold; a hairline; its `look` in italics, `ink-2`. The hairline is the loader: the accent draws along it as the place's pictures arrive. The page holds for at least 0.5 s and at most 1.5 s, then the whole scene appears at once, the opener's picture first. Under Reduce Motion nothing draws and the page is swapped plainly. The page adds no words: no caption, no "chapter", no number.
+  - **Fetch ahead.** When the table names a place, the app fetches its picture, its plans and the faces of those present before their rows are on the screen; a picture the table refused is asked for again when the screen's data changes. Nothing is fetched that the table has not handed out (§10).
+  - **The drawing** is the one this place has on the party's map: the Dead Man's pencil, with the company's ink where the company has drawn onto it. A place with no drawing on the map takes one drawn for this page in the Dead Man's hand, made the way the map's are (nat20-table `tools/mapgen`). A drawing made for the page does not go onto the map and takes none of a place's three entries there.
+  - **A drawing can have two states, and the second is earned.** The mill's places open with the Dead Man's sleeping dog until the party has met the goblins and their wolves; from then on every mill place opens with the company's wolf inked over the dog. Saltmouth opens with the gull that eyes the reader, and later with the gull mid-squawk; "later" is from the place's second opening on, which is this document's reading and not yet Stas's word.
+  - **By place:** the mill road, yard, storeroom and cellar share the mill's drawing; the Highsteads take the hands over the ring; Wendford green takes the well, and keeps it after the company has left a man in the stocks (the hat stays on the map); Saltmouth takes the gull; a stretch of road takes the drawing of the next town on the way, or else of the nearest marked place that has one.
+  - **Its colour is the page's, not the map's.** On the map the pencil is a warm grey on cream paper. Here the pencil is `ink-2`, at 1.7 times its weight on the map, and the company's ink is `ink`, so the two hands still differ and the drawing sits with the type. The accent stays the loader's alone. The repainted pieces are baked with the map's own, for the light and the dark theme; the phone tints nothing.
+  - **What it needs from the table:** the drawing arrives as art the table names with the place, as the picture does. Which drawing and which state hold is the table's fact (the wolves met, the next town on the road), so the app never works it out, and a state is never on the phone before the game has reached it.
+  - **No drawing, or it fails to load:** the name, the hairline and the `look` alone (§11).
 - **Drop cap** (3 lines, in `accent`, Literata) and the **meeting face** (44, at the line's start) are one paragraph view built on TextKit exclusion paths: `UIViewRepresentable` on the phone, `NSViewRepresentable` on the Mac. SwiftUI's `Text` cannot wrap text around a shape.
 - **Names** are tappable (link attributes) and open the person's card (§7.5).
 - **A roll token** "no. 11" opens the fine print for that roll: "Roll no. 11", what was rolled, by whom.
@@ -291,7 +300,7 @@ A recording is the seat's messages and the app's own actions (§5) in the order 
 
 - **Type:** Literata through `Font.custom(_:size:relativeTo:)`, so every size follows Dynamic Type; the system font for the table's voice; sizes from the guide (narration 18/28, place 27/30, fine print 12.5/17).
 - **Colour:** the guide's tokens as one asset catalog with light and dark values; the map's paper, pencil and ink tokens only on the Map page.
-- **Glass:** the system's (`glassEffect`, `GlassEffectContainer`) on the bar, the top and the dock; never behind the story. Reduce Transparency and Increase Contrast then cost nothing. The guide's `glass` tokens remain the fallback colours.
+- **Glass:** the system's clear glass (`glassEffect(.clear)` in a `GlassEffectContainer`) on the bar, the top and the dock, and the chosen tab is a glass lens, not a filled capsule (decision 20). The story's paper stays bare: the page's ambient washes are not brought over (decision 21), and glass is never laid behind the story. Under the top bar `ground` fades out over 96, so the place's name never sits on running text. Reduce Transparency and Increase Contrast take the guide's `glass` tokens as plain fills. Not decided, and not built: the party's map behind the story, blurred or at about a tenth of its strength (Stas's idea of 2026-12-05, drawn on the canvas's Glass page for a look on the phone).
 - **Motion:** a new row fades and rises 8 over 0.2 s; under Reduce Motion it only fades, the parallax is off and the map piece appears without drawing in.
 - **Haptics:** one light impact when a question opens for the player; nothing on others' turns.
 
@@ -320,6 +329,7 @@ The marks these screens use that the guide's 16 lack (settings, the code to scan
 |---|---|
 | The Mac is unreachable | The existing relay notice; the last screen stays readable; `resume` with the last `seq` on return brings what was missed |
 | The table is newer than the app | The existing version line, and nothing half-drawn |
+| A new place's drawing fails to load, or the place has none | The chapter page without it: the name, the hairline and the `look`; the hold is the same |
 | A picture, plan or portrait fails to load | Its `shows` line, or the title page, or the name alone; never an empty frame, and no lone initial (Vera read a foe's initial as a word) |
 | A message the app cannot decode | An unknown kind is skipped, as the wire's rule says. A known kind that fails to decode or to apply is a fault of the wire, and nothing after it is applied: skipping it could lose a question for good, since `resume` from a later `seq` would never bring it back. The app keeps the last `seq` that applied, leaves the screen as it was and shows the existing version line ("The table on the Mac is newer than this app. Update Fine Print."); the fault is logged with its `seq` |
 | The app is killed mid-scene | `resume {seq: 0}`: the table sends the run again and the reducer rebuilds the screen; typed text is lost, nothing told is |
@@ -398,6 +408,22 @@ Decided on 2026-12-05, after a fight played on the phone, from three drawn on th
 | 19 | "End turn" | A quiet half beside "What else", not a bold line of the full width | The same, with the risk named: a half beside another is easier to touch by mistake |
 
 
+Decided on 2026-12-05, on the canvas's Glass and Scene opening pages:
+
+| # | Question | Decided | Recommended was |
+|---|---|---|---|
+| 20 | The bars' glass, which read as white card on flat paper | Clear glass, with a fade under the top bar and the chosen tab as a lens (§8) | The page's washes brought back under regular glass |
+| 21 | The page's ambient washes under the story | None | Bring them over |
+| 22 | How a new place opens, and how its pictures load | The page turns: a chapter page held until the pictures are in, then the whole scene («дает вайбы новой главы») (§7.2) | The picture developing in place, with nothing held |
+| 23 | The chapter page's ornament, from six directions | "1 + 3": the place's drawing from the party's map, and a new drawing in the Dead Man's hand where the map has none | The map's drawing, with the surveyor's sign where there is none |
+| 24 | Does a drawing made for the page go onto the map, and count against a place's three entries? | Not now: «иногда картинки это просто картинки» | Onto the map first, under its cap (Zoya) |
+| 25 | The mill's four places | The dog until the party has met the goblins and their wolves, then the wolf on all of them | The dog as the map has it, the wolf only after the yard fight |
+| 26 | A stretch of road, which is no one place | The drawing of the next town, or of the nearest marked place | No drawing |
+| 27 | Wendford green once the company has left a man in the stocks | The Dead Man's well still | The same |
+| 28 | Saltmouth | The gull, and both drawings of it, one first and the other later, as with the dog and the wolf | The quiet gull alone |
+| 29 | The drawing's colour, which did not match the page | Repainted in the page's inks (§7.2) | The same |
+
+
 ## 16. Read by
 
 **Vera** (the `vera` subagent, 2026-12-04) read only the words of the four screens, a person card and the "New ink" line, as text. The narration and the card line in her sample were mine, not a run. She understood the bar at once ("The tabs make sense to me: a drawing of who is standing where, a map, and a list of people") and the legend ("pencil is someone else's notes and ink is ours. I liked that the moment I read it"). Nothing was dull. What she would ask aloud, quoted:
@@ -443,7 +469,9 @@ What did not change: "Fine Print" read to her as a link to terms ("I thought it 
 
 None of these lines changes here: they are the table's, and they go to the tone guide with row 7's three. Her question about "End turn" is the risk named in row 19.
 
-**Zoya** was not asked: no pack, scene, card or told line changes here.
+**Zoya on the chapter page's drawings** (the `zoya` subagent, 2026-12-05) chose what the Dead Man drew, against the places' records, the map's notes and her own earlier pages on his drawings. Her rule: "A place shows the Dead Man's drawing at the map place it sits `in`, with any company ink drawn onto that drawing. A separate company drawing stays on the map only." Her picks stand in §7.2 except where rows 24 to 26 and 28 overrule her. On the mill: "He knew the lane and the dogs, never the inside. A smuggler's drawing of Pell's cellar would plant a fact nobody wrote." On Saltmouth: "Boat: cut. On a dead smuggler's map a boat reads as *his* boat, and no card answers that." and, of the gull, "Of the whole town (walls, charter, warden) he drew the one thing there that pays no duty. The page never says so." On Wendford after the stocks: "On a page shown at every return, the hat mocks Col more than it mocks the institution, and the deed already shows on the map." She proposed no captions, so the page adds no player-facing words and Vera was not asked. Her page and the drawings are in the project's files (`assets/generations/chapter-ornaments-v1/`), not in a repository.
+
+**Zoya** was not asked about the rest: no pack, scene, card or told line changes here.
 
 **Lev** (the `lev` subagent, 2026-12-04) read the first draft against nat20-table main 8643f77 and found no case at the table where B is wrong against A; Stas chose A after it, and Lev has not read this revision. His findings on the first draft, all folded in:
 

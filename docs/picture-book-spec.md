@@ -107,7 +107,7 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 
 ### 5.7 The four pages
 
-- **P1. Story.** One row per kind of line (design §7.2). A new place opens a chapter: its picture, or its title page when there is none. The first time a person is met, their face starts the line. Names open the person's card; "Roll no. 11" opens what was rolled and by whom. The die shows the player's own roll once per roll, with the engine's number.
+- **P1. Story.** One row per kind of line (design §7.2). A new place turns the page: its drawing from the party's map, its name and its line of description hold the page until its pictures are in, for at least half a second and at most a second and a half, and then the scene appears at once, opened by its picture, or by its title page when there is none (design §7.2). The first time a person is met, their face starts the line. Names open the person's card; "Roll no. 11" opens what was rolled and by whom. The die shows the player's own roll once per roll, with the engine's number.
 - **P2. Who's where.** The place's painted plan when there is one, else the table's layout; tokens with "you" on the player. On the player's turn the reach shows with "You can get here this turn"; moving is still chosen in the dock. On the road: the leg and the watch, and a link to Map.
 - **P3. Map.** MAP-40 PR 4 (party-map design §6, §10.9), with one change to its §6.1 (Stas, 2026-12-04): the legend folds after the first look. The first time the map opens in a game, the legend is open at the sheet's foot; every later time it is folded into a small "Legend" button at the bottom edge. A tap on the button opens it; a tap on the legend folds it again. "New ink on the map." in the story, with "Show", opens the map at that note.
 - **P4. People.** Grouped as the table groups them today. A face only once met: a person only heard of gets an initial in a dashed ring. The card shows what the table recorded, never more. The hero's portrait in the dock opens the sheet.
@@ -124,7 +124,7 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 ### 5.9 Everywhere
 
 - **E1.** Light and dark, English and Russian, default and largest Dynamic Type, Reduce Motion (fades only, no parallax, no map draw-in), VoiceOver reads the speaker first and never reads a new line over the player's choice.
-- **E2.** A picture, plan or portrait that fails to load shows its description line, the title page or the name alone; never an empty frame.
+- **E2.** A picture, plan or portrait that fails to load shows its description line, the title page or the name alone; never an empty frame. A chapter page whose drawing fails to load holds without it.
 
 ### 5.10 Later (P2, built so as not to block them)
 
@@ -177,6 +177,7 @@ The design owes the same pass: §7.1's dock table gains a row with no question (
 | 5 | What the dock shows with no question open (the 14 Pro Max board) | One line, the portrait with its health; whole when a question opens: «Согласен добавь F4» (F4) |
 | 6 | The dock's layout with a question open, from four drawn on the canvas | Moves first: «"C" Moves first - хорошо» (F4, design §7.1). Its other states as drawn, but for one: «Мне нравится C все кроме reaction там бы красить рекомендуемое действие», so in a reaction the offered answer is filled with the accent and "no" stays quiet (design §7.1) |
 | 7 | The fight turn's dock, from three drawn on the canvas's Fight dock page (2026-12-05) | Lines with a mark; the moves fold while the player types; "End turn" a quiet half beside "What else": «1. F 2. да 3. да» (F4, design §7.1 and §15 rows 17 to 19) |
+| 8 | Glass on the bars, and how a new place opens (2026-12-05, the canvas's Glass and Scene opening pages) | Clear glass and no washes under the story; a new place turns the page, with its drawing from the party's map or a new one in the Dead Man's hand: «по L понял давай его», «1 + 3» (P1, design §7.2, §8, rows 20 to 29) |
 
 No question is open.
 
