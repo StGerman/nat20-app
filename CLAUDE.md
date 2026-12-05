@@ -5,7 +5,7 @@ Fine Print on variant 4a (Stas, 2026-11-28): the table server in nat20-table com
 Read `docs/brief.md` first. It holds the goal, the fixed inputs from [StGerman/nat20-table](https://github.com/StGerman/nat20-table), the environment facts, the relay wire, the boundaries and the PR steps. When this file and the brief disagree, the brief wins and this file gets fixed.
 
 - nat20-table's `CLAUDE.md` Rules 1, 3, 4, 7, 8 and 9 hold here as written, with the prefix `app:` for PR titles and `app/<short-description>` for branches.
-- The native table's screens are designed in `docs/picture-book-design.md` (how it looks), `docs/picture-book-spec.md` (how it behaves) and `docs/picture-book-system-design.md` (how it is built). Their drawn prototype is the canvas https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw, with the pages Screens, Dock and States; a PR that draws a screen is checked against it.
+- The native table's screens are designed in `docs/picture-book-design.md` (how it looks), `docs/picture-book-spec.md` (how it behaves) and `docs/picture-book-system-design.md` (how it is built). Their drawn prototype is the canvas https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw, with the pages Screens, Dock, States and Fight dock; a PR that draws a screen is checked against it.
 - Stas merges. Every PR gets a Claude code review comment, 🟢 or 🟠.
 - Docs and code comments in English; the table plays in Russian or English.
 - Before every push of Swift: `ci/lint.sh` and `ci/test.sh`; the gates, limits and test rules are `docs/quality-gates.md` (`brew install swiftlint`). Never push red.
