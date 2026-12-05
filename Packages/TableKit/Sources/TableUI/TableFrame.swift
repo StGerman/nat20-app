@@ -22,9 +22,13 @@ public struct TableFrame: View {
 
     public var body: some View {
         pages
+            .overlay {
+                if let opening = state.opening { SceneOpeningPage(opening: opening).transition(.opacity) }
+            }
             .background(Theme.ground.ignoresSafeArea())
             .safeAreaInset(edge: .top, spacing: 0) {
                 TopBar(chrome: screen.chrome, words: words, actions: actions)
+                    .background(alignment: .top) { TopFade().padding(.top, -60) }
             }
             .safeAreaInset(edge: .bottom, spacing: 8) {
                 VStack(spacing: 8) {
@@ -33,6 +37,12 @@ public struct TableFrame: View {
                 }
             }
             .overlay { Stage(screen: screen, settle: actions.settle) }
+            .environment(\.artAsk, screen.view.seq)
+            // What the situation names is fetched before its rows show.
+            .task(id: screen.view.seq) {
+                if let art { await ArtAhead.fetch(ArtAhead.asks(screen), art: art) { _ in } }
+            }
+            .onChange(of: lastOpener?.id, initial: true) { _, id in turnThePage(to: id) }
             .sheet(item: $state.overlay) { overlay in
                 OverlaySheet(overlay: overlay, screen: screen, words: words, art: art) { move in
                     state.overlay = nil
@@ -57,6 +67,20 @@ public struct TableFrame: View {
         }
         state.sheetAsked = screen.view.ask?.id
         actions.send(.command(.sheet))
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var lastOpener: StoryLine? { screen.view.story.last { $0.beat == .plate } }
+
+    /// A place that opens after the screen stood holds the page for a beat (scene opening J); the opener
+    /// already there when the table is joined does not.
+    private func turnThePage(to id: Int?) {
+        defer { state.openerSeen = id }
+        guard let id, let line = lastOpener, state.openerSeen != nil, state.openerSeen != id else { return }
+        let asks = ArtAhead.asks(screen)
+        state.turning?.cancel()
+        state.turning = Task { await state.open(line, asks: asks, art: art, quietly: reduceMotion) }
     }
 
     @ViewBuilder private var pages: some View {
@@ -91,7 +115,7 @@ struct TopBar: View {
             Button(action: actions.leave) {
                 Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
             }
-            .glassEffect(.regular, in: Circle())
+            .tableGlass(in: Circle())
             .accessibilityLabel(words.leave)
             .accessibilityIdentifier("table.leave")
             Spacer()
@@ -99,14 +123,14 @@ struct TopBar: View {
                 Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
                     .foregroundStyle(chrome.pill?.mine == true ? Theme.accent : Theme.ink)
                     .padding(.horizontal, 14).frame(height: 44)
-                    .glassEffect(.regular, in: Capsule())
+                    .tableGlass(in: Capsule())
             }
             Spacer()
             Button(action: actions.settings) {
                 Label(words.settings, systemImage: "gearshape").font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12).frame(height: 44)
             }
-            .glassEffect(.regular, in: Capsule())
+            .tableGlass(in: Capsule())
             .accessibilityIdentifier("table.settings")
         }
         .buttonStyle(.plain)
@@ -137,7 +161,7 @@ struct BottomBar: View {
         }
         .padding(.horizontal, 6)
         .frame(height: 56)
-        .glassEffect(.regular, in: Capsule())
+        .tableGlass(in: Capsule())
         .padding(.horizontal, 12)
     }
 
@@ -149,7 +173,8 @@ struct BottomBar: View {
             MarkOverWord(mark: mark, word: word)
                 .foregroundStyle(state.page == page ? Theme.ink : Theme.ink2)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(state.page == page ? Theme.fill : .clear, in: Capsule())
+                // The chosen page sits under a lens of glass, not a flat fill.
+                .modifier(Lens(on: state.page == page))
                 .overlay(alignment: .topTrailing) {
                     if dot != nil { Circle().fill(Theme.accent).frame(width: 7, height: 7).padding(.trailing, 18).padding(.top, 6) }
                 }
@@ -173,5 +198,14 @@ struct PlaceholderPage: View {
         }
         .foregroundStyle(Theme.ink3)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The chosen tab's glass lens; nothing under the others.
+private struct Lens: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on { content.tableGlass(in: Capsule()) } else { content }
     }
 }

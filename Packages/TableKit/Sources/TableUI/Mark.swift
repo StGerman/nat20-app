@@ -13,6 +13,23 @@ public enum Mark: String, CaseIterable, Sendable {
     case heartPulse = "heart-pulse"
     case flaskRound = "flask-round"
     case lock
+    // The fight turn's six (design §9, 2026-12-05).
+    case sword, sparkles, hand, hourglass, ellipsis, handshake
+
+    /// The mark for a kind of move (`about.id`), `hand` for one the app does not know (design §7.1).
+    public static func move(_ kind: String?) -> Mark {
+        let id = kind ?? ""
+        if id == "accept_surrender" { return .handshake }
+        if id == "fight_on" { return .swords }
+        if id.contains("potion") || id.hasPrefix("use/") { return .flaskRound }
+        if id.contains("second_wind") || id.contains("heal") { return .heartPulse }
+        if id == "dodge" || id.contains("defend") || id.contains("shield") { return .shield }
+        if id == "move" || id == "dash" || id == "disengage" { return .footprints }
+        if id.hasPrefix("spell") || id.hasPrefix("cast") || id.contains("cantrip") { return .sparkles }
+        if id.contains("attack") || id.hasPrefix("melee") || id.hasPrefix("ranged") { return .sword }
+        if id == "end_turn" { return .hourglass }
+        return .hand
+    }
 
     public var image: Image {
         // Never without its word, so the word is what VoiceOver reads.

@@ -1,3 +1,4 @@
+import ArtCache
 import Screen
 import Seat
 import SwiftUI
@@ -9,6 +10,7 @@ struct DockLines: View {
     let screen: Screen
     @Bindable var state: TableViewState
     let words: TableWords
+    let art: ArtCache?
     let actions: TableActions
 
     private var dock: DockChrome { screen.chrome.dock }
@@ -78,17 +80,14 @@ struct DockLines: View {
         MoveLine(text: reaction.no, style: .quiet) { actions.send(.reaction(take: false)) }
     }
 
-    /// A fight turn: tiles in two columns, each move with what it costs; "What else" the last tile;
-    /// "End turn" one line under them.
+    /// A fight turn: each move a line with its mark, cost and target; "What else" and "End turn" as two
+    /// quiet halves under them (design §7.1, variant F).
     private var tiles: some View {
         VStack(spacing: 6) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
-                ForEach(dock.chips, id: \.number) { move in
-                    MoveTile(title: move.label, cost: move.cost, quiet: false) { actions.send(.option(move.number)) }
-                }
-                if let more = dock.more { MoveTile(title: more, cost: nil, quiet: true) { state.overlay = .moves } }
+            ForEach(dock.chips, id: \.number) { move in
+                FightLine(move: move, art: art) { actions.send(.option(move.number)) }
             }
-            if let end = dock.endTurn { MoveLine(text: end.label, style: .plain) { actions.send(.option(end.number)) } }
+            FightHalves(more: dock.more, endTurn: dock.endTurn, openMore: { state.overlay = .moves }, end: { actions.send(.option($0)) })
         }
     }
 }
@@ -130,28 +129,5 @@ struct MoveLine: View {
         case .accent: Theme.accent
         case .quiet: .clear
         }
-    }
-}
-
-/// One move of a fight turn, its cost under its name.
-struct MoveTile: View {
-    let title: String
-    let cost: String?
-    let quiet: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(quiet ? .regular : .semibold)).lineLimit(2).multilineTextAlignment(.leading)
-                if let cost { Text(cost).font(.caption).foregroundStyle(Theme.ink2) }
-            }
-            .foregroundStyle(quiet ? Theme.ink2 : Theme.ink)
-            .padding(10)
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .background(quiet ? .clear : Theme.fill, in: RoundedRectangle(cornerRadius: 18))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }

@@ -12,6 +12,9 @@ struct Portrait: View {
     let size: CGFloat
     let art: ArtCache?
     @State private var picture: CGImage?
+    /// The handle the face shown belongs to: a new event asks again only while there is none.
+    @State private var shown: String?
+    @Environment(\.artAsk) private var ask
 
     var body: some View {
         ZStack {
@@ -27,12 +30,14 @@ struct Portrait: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
         .accessibilityAddTraits(.isImage)
-        .task(id: handle) {
-            picture = nil
-            guard let art, let handle else { return }
+        .task(id: "\(handle ?? "")#\(ask)") {
+            if shown != handle { (picture, shown) = (nil, nil) }
+            guard picture == nil, let art, let handle else { return }
             for path in Self.paths(handle, kind: kind) {
-                if let image = try? await art.image(path, pixels: Int(size * 3)), !Task.isCancelled {
-                    picture = image
+                let image = try? await art.image(path, pixels: Int(size * 3))
+                if Task.isCancelled { return }
+                if let image {
+                    (picture, shown) = (image, handle)
                     return
                 }
             }

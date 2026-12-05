@@ -49,6 +49,11 @@ public final class TableViewState {
     public var typed = ""
     public var overlay: Overlay?
     /// A question opened while the player was on another page (spec F3).
+    /// A new place holding the page before its scene shows (scene opening J), and the last opener seen.
+    public var opening: Opening?
+    var openerSeen: Int?
+    /// The opening running now; a newer place cancels it.
+    var turning: Task<Void, Never>?
     public var storyDot = false
     /// The map was opened once in this game (spec F3, P3): kept by the store under the run.
     public var mapSeen: Bool
