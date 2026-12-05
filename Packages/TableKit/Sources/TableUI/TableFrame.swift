@@ -23,7 +23,7 @@ public struct TableFrame: View {
     public var body: some View {
         pages
             .overlay {
-                if let opening = state.opening { SceneOpeningPage(opening: opening).transition(.opacity) }
+                if let opening = state.opening { SceneOpeningPage(opening: opening, art: art).transition(.opacity) }
             }
             .background(Theme.ground.ignoresSafeArea())
             .safeAreaInset(edge: .top, spacing: 0) {
@@ -78,9 +78,9 @@ public struct TableFrame: View {
     private func turnThePage(to id: Int?) {
         defer { state.openerSeen = id }
         guard let id, let line = lastOpener, state.openerSeen != nil, state.openerSeen != id else { return }
-        let asks = ArtAhead.asks(screen)
+        let (asks, drawing) = (ArtAhead.asks(screen), line.chapterDrawing)
         state.turning?.cancel()
-        state.turning = Task { await state.open(line, asks: asks, art: art, quietly: reduceMotion) }
+        state.turning = Task { await state.open(line, drawing: drawing, asks: asks, art: art, quietly: reduceMotion) }
     }
 
     @ViewBuilder private var pages: some View {
