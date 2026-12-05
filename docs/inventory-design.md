@@ -29,7 +29,7 @@ Two goblins of one stat block carry the same things. "The one with the bow" name
 
 So the two stories split cleanly:
 
-- **The name** answers "which one?". Rule, from #612 and 0114 together: a person by their name; a creature alone of its kind by its kind («гоблин»); two of a kind by their worn piece once dressed («гоблин в олимпийке»); otherwise kind and number («гоблин 3»). Today's «волк 1» on the phone is this rule working: two wolves stood, and nothing dresses a wolf.
+- **The name** answers "which one?". Rule, from #612 and 0114 together: a person by their name; a creature alone of its kind by its kind («гоблин»); two of a kind by their worn piece once dressed («гоблин в олимпийке»); otherwise kind and number: «гоблин 3» today, «третий гоблин» if question 2(a) is taken. Today's «волк 1» on the phone is this rule working: two wolves stood, and nothing dresses a wolf.
 - **What it carries** answers "what is it, and what can it do to me?". It is the same for every goblin and is never the name.
 
 What stays open for beasts is question 2 in §6. The Mill yard has four Goblin Warriors with one kit and three wolves with none (`s3_mill_yard.json`).
