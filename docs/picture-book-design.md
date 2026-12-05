@@ -252,9 +252,15 @@ Exactly MAP-40's PR 4, riding as the `map` part: a zooming scroll view (`UIScrol
 
 Asked for by Stas on 2026-12-04, and decided by him the same day on four points: the link only after the sign-in; Settings in three groups and no more; a way to the developer screen from the table while developer mode is on; the ChatGPT mark on the button, from OpenAI's own brand material. Today `ConnectScreen.swift` is one system form that holds the link and the account together, and the app has no settings. Four screens replace it, in the picture book's own means: paper, Literata for the name and the one told line, the system font for everything the app says, one accent button.
 
+**The title page** (decision 31; the canvas's Scene opening page, boards T2 and "Sign in"). Sign in and Table link are one page, the book's title page, laid out as the chapter page of §7.2 is, so that sitting down at a table turns it to the first place's chapter page and the name changes where the eye already is. Centred, where the chapter page's block stands: a drawing, about 112 high; the name, "Fine Print", in Literata 40, semibold; a hairline; one told line in italics, `ink-2`. The button stays at the foot, under the thumb.
+
+- **The drawing** is the company's quill with its drop of ink, the drawing the party's map gets at the bridge (`d_bridge_quill` in nat20-table's `tools/mapgen/input/drawings/`), in the page's `ink`, as the chapter page paints company ink. The company is The Undersigned and the game is Fine Print; the quill is theirs. It is no place's drawing and changes with nothing the party does, so the app carries it, baked for light and for dark, and the table is not asked for it. No new art was made for it. It replaces the app icon these two screens were first drawn with.
+- **The hairline** is the chapter page's loader. It rests as a plain line. The accent draws along it while the phone reaches the table after a scan or "Last table"; no spinner stands on these pages but the sign-in button's own. Under Reduce Motion nothing draws. While the app starts and does not yet know whether the phone is signed in, the page stands with the drawing, the name and the hairline alone, where bare paper stands today.
+- The page adds no words: every line and label is one the screens already had.
+
 **Sign in** (shown while the phone is signed out).
 
-- A title page: the app icon (88), the name in Literata 40/44, one line in italics that says who plays the others and on whose plan, and at the foot the button "Sign in with ChatGPT" (56 high) with the ChatGPT mark before the words. The button is black with a white mark on light and white with a black mark on dark; the accent stays for what needs the player at the table. While it works the button holds a spinner and "Signing in…"; after a failure "The sign-in did not work. Try again." stands over it in `harm`.
+- The title page, with one line in italics that says who plays the others and on whose plan, and at the foot the button "Sign in with ChatGPT" (56 high) with the ChatGPT mark before the words. The button is black with a white mark on light and white with a black mark on dark; the accent stays for what needs the player at the table. While it works the button holds a spinner and "Signing in…"; after a failure "The sign-in did not work. Try again." stands over it in `harm`.
 - **Change from today (decided):** the link screen comes only after the sign-in. Today a player can sit signed out and meets "Sign in with ChatGPT so the table can go on." at a table that cannot move. A sign-in that runs out mid-game still shows that notice at the table. A link opened from another app while signed out keeps its question ("Sit at this table?") and waits behind the sign-in.
 - **The mark and its rules** (read 2026-12-04):
   - OpenAI publishes the button's mark as two files, white and black: `developers.openai.com/assets/siwc/sign-in-buttons/chatgpt-logo-white.svg` and `…/chatgpt-logo-black.svg` (21 by 21, one path). The app bundles both and draws them as provided: no tint, no redraw, not as a template image.
@@ -264,10 +270,10 @@ Asked for by Stas on 2026-12-04, and decided by him the same day on four points:
 
 **Table link** (signed in, no table).
 
-- The icon (56), the name 34/40, one line in italics, "Start the game on your Mac and scan the square code it shows.", and one accent button, "Scan the code". The game on the Mac shows its table link as a QR code, and the code holds the app's own link (`fineprint://…`, the format `TableLink` reads today). Decided by Stas on the prototype, 2026-12-04: «игра на Mac показывает QR-код. Да!», then «Давай сделаем читалку QR кода с диплинк в приложение». The field, "Paste" and "Sit at the table" leave this screen: no player meets a field for a link.
+- The title page, with the line "Start the game on your Mac and scan the square code it shows.", and at the foot one accent button, "Scan the code". The game on the Mac shows its table link as a QR code, and the code holds the app's own link (`fineprint://…`, the format `TableLink` reads today). Decided by Stas on the prototype, 2026-12-04: «игра на Mac показывает QR-код. Да!», then «Давай сделаем читалку QR кода с диплинк в приложение». The field, "Paste" and "Sit at the table" leave this screen: no player meets a field for a link.
 - "Scan the code" opens the camera inside the app (VisionKit's scanner), full screen: four corners of a frame, "Point the camera at your Mac's screen." under them, "Cancel" at the foot. A table's code sits the player at once. Any other code is passed over without a word and the camera stays open: the player is never told they scanned the wrong thing. The phone's own Camera reads the same code and opens the app through the link, with the existing question "Sit at this table?".
 - The camera refused: the same screen, with "Fine Print needs the camera to read the code on your Mac." and "Allow the camera", which opens the phone's Settings page for the app.
-- "Last table: stas-air" is a row under the button, only when there is a last table, and sits the player with no scan. The Mac's name is shown without `.local`: Vera asked why a table had her computer's name with something on the end.
+- "Last table: stas-air" is a line of accent text under the button, only when there is a last table, and sits the player with no scan. The Mac's name is shown without `.local`: Vera asked why a table had her computer's name with something on the end.
 - "Settings", the mark with its word, sits at the top right.
 - What each state does, and how it is accepted, is the product spec's (`docs/picture-book-spec.md` §5.3, nat20-app #14).
 - **This screen is still a stage** (Stas, 2026-12-04): a deployed table server is to give the player a table with nothing to carry or scan. Then this page shows the tables the player can sit at, and that page is designed with the deployment.
@@ -424,6 +430,12 @@ Decided on 2026-12-05, on the canvas's Glass and Scene opening pages:
 | 28 | Saltmouth | The gull, and both drawings of it, as with the dog and the wolf: the quiet one at the first opening, the squawking one at every later opening | The quiet gull alone |
 | 29 | The drawing's colour, which did not match the page | Repainted in the page's inks (§7.2) | The same |
 | 30 | The party's map behind the story (Stas's own idea), and a developer switch to try it on the phone | Not for now: «Пока фон не делаем» | The switch, to look at it on the phone |
+
+Decided on 2026-12-05, on a shot of the built Table link screen («поменяем дизайн что-бы он был зааалайнен с тек как должна выглядеть новая глава»), from three drawn on the canvas's Scene opening page:
+
+| # | Question | Decided | Recommended was |
+|---|---|---|---|
+| 31 | Table link and Sign in, to match the chapter page | T2: the book's title page in the chapter page's layout, with the company's quill over the name and the button at the foot (§7.6) | The same |
 
 
 ## 16. Read by
