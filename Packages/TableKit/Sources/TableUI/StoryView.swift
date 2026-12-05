@@ -8,9 +8,11 @@ struct StoryView: View {
     let screen: Screen
     let art: ArtCache?
     let words: TableWords
-    let openRoll: (String) -> Void
+    let openRoll: ([String]) -> Void
     /// «Показать» on a line of new ink: the map opens at the note.
     let showNote: (MapNote) -> Void
+    /// A new place waiting for the reader to turn the page (decision 34): its line and all after it wait.
+    var heldFrom: Int?
     /// Where the top bar ends and the dock begins, in the window: the text keeps clear of the bars at
     /// either end (the keyboard's room too, as the dock rides on it), and the first place's picture
     /// rises into the top bar's.
@@ -33,7 +35,7 @@ struct StoryView: View {
                             NoteLine(words: MapWords(screen.chrome.language)) { showNote(note) }
                         }
                     }
-                    if let preview = screen.view.preview, !preview.isEmpty {
+                    if heldFrom == nil, let preview = screen.view.preview, !preview.isEmpty {
                         Text(preview).font(Typeface.narration).foregroundStyle(Theme.ink3).id("preview")
                     }
                 }
@@ -66,7 +68,8 @@ struct StoryView: View {
     }
 
     private var rows: [(key: Int, line: StoryLine, look: RowLook)] {
-        let story = screen.view.story
+        var story = screen.view.story
+        if let heldFrom, let at = story.firstIndex(where: { $0.id == heldFrom }) { story = Array(story[..<at]) }
         return story.enumerated().map { index, line in
             let after = index > 0 ? story[index - 1].beat : nil
             let look = RowLook(
@@ -90,14 +93,14 @@ struct StoryRow: View {
     let look: RowLook
     let art: ArtCache?
     let words: TableWords
-    let openRoll: (String) -> Void
+    let openRoll: ([String]) -> Void
 
     var body: some View {
         switch line.beat {
         case .narration where look.capped && line.text.first?.isLetter == true:
             VStack(alignment: .leading, spacing: 6) {
                 DropCapParagraph(text: line.text, read: look.read)
-                if !line.rolls.isEmpty { RollTokens(ids: line.rolls, words: words, open: openRoll) }
+                if !line.rolls.isEmpty { RolledLine(ids: line.rolls, words: words, open: openRoll) }
             }
             .padding(.top, 4)
         case .narration:
@@ -123,7 +126,7 @@ struct StoryRow: View {
     private func told(_ text: Text) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             text.lineSpacing(Typeface.narrationSpacing).fixedSize(horizontal: false, vertical: true)
-            if !line.rolls.isEmpty { RollTokens(ids: line.rolls, words: words, open: openRoll) }
+            if !line.rolls.isEmpty { RolledLine(ids: line.rolls, words: words, open: openRoll) }
         }
     }
 
@@ -158,26 +161,29 @@ struct StoryRow: View {
     }
 }
 
-/// "Roll no. 11": a tap shows what was rolled and by whom. Each mark stays whole and the marks wrap as
-/// whole marks; past three, the first is named in full and the rest by number ("no. 12"), so a round of
-/// rolls takes a row or two.
-struct RollTokens: View {
+/// "What was rolled" (design §7.2, decision 35): one quiet line under a told line that had rolls, the
+/// die and the words in `ink-3`; a tap opens every roll of the line, each named "Roll no. 11". The
+/// record still cites each roll by its id (Rule 4).
+struct RolledLine: View {
     let ids: [String]
     let words: TableWords
-    let open: (String) -> Void
+    let open: ([String]) -> Void
 
     var body: some View {
-        FlowLayout(spacing: 10, rowSpacing: 4) {
-            ForEach(Array(ids.enumerated()), id: \.offset) { index, id in
-                Button(index == 0 || ids.count <= 3 ? words.roll(id) : words.rollNumber(id)) { open(id) }
-                    .font(Typeface.finePrint)
-                    .foregroundStyle(Theme.accent)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(words.roll(id))
+        Button {
+            open(ids)
+        } label: {
+            HStack(spacing: 5) {
+                Mark.dice5.image.resizable().frame(width: 13, height: 13)
+                Text(words.whatRolled).font(.caption)
             }
+            .foregroundStyle(Theme.ink3)
+            .frame(minHeight: 24)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(words.whatRolled)
+        .accessibilityValue(ids.map(words.roll).joined(separator: ", "))
     }
 }
 

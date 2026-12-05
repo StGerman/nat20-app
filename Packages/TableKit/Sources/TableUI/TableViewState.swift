@@ -14,14 +14,15 @@ public final class TableViewState {
     /// What is laid over the table.
     public enum Overlay: Identifiable, Equatable {
         case hero
-        case roll(String)
+        /// Every roll of a told line (decision 35).
+        case rolls([String])
         case moves
         case person(String)
 
         public var id: String {
             switch self {
             case .hero: "hero"
-            case .roll(let id): "roll \(id)"
+            case .rolls(let ids): "rolls \(ids.joined(separator: ","))"
             case .moves: "moves"
             case .person(let id): "person \(id)"
             }
@@ -58,6 +59,8 @@ public final class TableViewState {
     /// Where the bars stand over the pages, in the window: the story keeps their room as its margins.
     var topBarBottom: CGFloat = 0
     var dockTop: CGFloat = 0
+    /// The line id of a new place held until the reader turns the page (decision 34).
+    public var heldFrom: Int?
     /// The keyboard is up: the bar of four steps aside and the dock sits on the keyboard.
     var keyboardUp = false
     public var storyDot = false

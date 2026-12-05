@@ -8,6 +8,8 @@ import SwiftUI
 /// has the row's arrow there instead.
 struct FightLine: View {
     let move: Chrome.Move
+    /// How the one a healing line is for stands, under their name in harm.
+    var band: String?
     let art: ArtCache?
     let action: () -> Void
 
@@ -19,7 +21,8 @@ struct FightLine: View {
                     .frame(width: 30, height: 30).background(Theme.fill2, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     Text(move.moveName ?? label.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    if let cost = move.cost { Text(cost).font(.caption).foregroundStyle(Theme.ink2).lineLimit(1) }
+                    // What is left of a limited move stands in place of its cost (decision 33).
+                    if let under = move.usesLeft ?? move.cost { Text(under).font(.caption).foregroundStyle(Theme.ink2).lineLimit(1) }
                 }
                 Spacer(minLength: 6)
                 target(label)
@@ -33,8 +36,9 @@ struct FightLine: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            [move.moveName ?? label.title, move.targetName ?? label.target, label.note, move.cost].compactMap(\.self).joined(
-                separator: ", "))
+            [move.moveName ?? label.title, move.targetName ?? label.target, band, label.note, move.usesLeft ?? move.cost].compactMap(\.self)
+                .joined(
+                    separator: ", "))
     }
 
     @ViewBuilder private func target(_ label: MoveLabel) -> some View {
@@ -44,6 +48,7 @@ struct FightLine: View {
                     Portrait(handle: handle, name: move.targetName ?? label.target ?? "", size: 20, art: art)
                     Text(move.targetName ?? label.target ?? "").font(.caption.weight(.semibold)).lineLimit(1)
                 }
+                if let band { Text(band).font(.caption2.weight(.semibold)).foregroundStyle(Theme.harm) }
                 // The table's own walk word, from its label, when the target is out of reach.
                 if move.targetInReach == false, let walk = label.note {
                     HStack(spacing: 3) {

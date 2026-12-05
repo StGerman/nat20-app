@@ -56,6 +56,9 @@ extension PageView {
         out.endTurn = endTurn.map { chip($0, words) }
         if chipForm, !listed.isEmpty || !closed.isEmpty { out.more = words.text("ui.page.allMoves") }
         out.sheet = sheetChrome(words, listed: listed, closed: closed, fight: fight)
+        if chipForm, dock.form == "moves", dock.options?.body["budget"]?.truthy == true {
+            (out.fightLines, out.mainMade, out.bonusLeft) = fightLines(listed, words: words)
+        }
         out.card = cardChrome()
         if case .moves(_, let prompt, let options) = dock, prompt.kind == .combatTurn, let budget = options?.body["budget"], budget.truthy {
             let feet = budget["movement_ft"]?.number ?? 0
@@ -70,7 +73,7 @@ extension PageView {
         return out
     }
 
-    private func chip(_ choice: Choice, _ words: Words) -> Chrome.Move {
+    func chip(_ choice: Choice, _ words: Words) -> Chrome.Move {
         var move = Chrome.Move(
             number: choice.number, id: choice.id ?? "", label: choice.label, cost: costOf(choice, words).label?.lowercased(),
             summary: choice.summary)

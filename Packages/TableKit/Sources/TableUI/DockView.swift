@@ -12,6 +12,8 @@ struct DockView: View {
     let words: TableWords
     let art: ArtCache?
     let actions: TableActions
+    /// "Turn the page" was tapped: the held place shows (decision 34).
+    var turnPage: () -> Void = {}
     @FocusState private var typing: Bool
 
     private var dock: DockChrome { screen.chrome.dock }
@@ -20,7 +22,9 @@ struct DockView: View {
 
     var body: some View {
         Group {
-            if whole {
+            if state.heldFrom != nil {
+                turnLine
+            } else if whole {
                 VStack(alignment: .leading, spacing: 8) {
                     // While the player types, the table's moves fold away; a card or a reaction stays (design §7.1).
                     if !(typing && foldsWhileTyping(dock)) {
@@ -37,6 +41,24 @@ struct DockView: View {
         .padding(12)
         .tableGlass(in: RoundedRectangle(cornerRadius: 30))
         .padding(.horizontal, 12)
+    }
+
+    /// The dock is one line while a new place waits for the reader, on every page (decision 34).
+    private var turnLine: some View {
+        HStack(spacing: 12) {
+            HeroPortrait(hero: screen.chrome.me, handle: heroHandle(screen), art: art) { state.overlay = .hero }
+            Button(action: turnPage) {
+                HStack(spacing: 8) {
+                    Mark.bookOpen.image.resizable().frame(width: 20, height: 20)
+                    Text(words.turnPage).font(.body.weight(.semibold))
+                }
+                .foregroundStyle(Theme.onAccent)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Theme.accent, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("dock.turnPage")
+        }
     }
 
     /// One line: the portrait with its health, and who the table waits on or the question waiting on Story.
