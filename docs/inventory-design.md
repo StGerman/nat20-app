@@ -23,6 +23,22 @@ What the engine has (no change needed to know it):
 - What a scene creature `carries` (coin, goods) is the DM's alone until `loot` (protocol §4.10, decision 0035).
 - Core equips every slot at once: a goblin holds its scimitar, its shield and its bow together. "In hand" is not modelled; only the last action's weapon is known.
 
+### 1.1 The rules already in force
+
+Nothing here replaces these; the design only fills the gaps between them (Stas, 2026-12-05: «Там же целый свод правил был по именованию по местам и инвентарю, мы его потеряли?»).
+
+| Rule | Where it lives (table `main` bdfc64d) | What it says |
+|---|---|---|
+| Name as the characters know it | `game/prompts/dm.md`, narration part | "Name creatures the way the characters know them: by the mark the scene gives them, or the name an NPC gave." |
+| A foe's mark, and when to say it | `dm.md` `# fights`, table #597 (merged 2026-12-05) | A foe with no name of its own is told apart by a mark: what it wears or carries, or for a beast a mark of its body, as the scene's text gives it, never a thing added. Mark or place only when it first shows, after it moves, or when two of a kind could be confused; otherwise "he", "that one", "the other". A place is never a foe's name. |
+| One thing, one name | `dm.md`, voice part | Once named, it keeps that word, is "it", or goes unsaid; never a synonym for variety. |
+| Nothing added to a creature | Stas, 2026-12-04; #597 | No things, clothes or marks on creatures in content without his yes. |
+| The Narrator dresses foes from the scene's text | decision 0114 and `docs/design/foe-clothing-design.md` (merged as Proposed, not built) | `dress` puts one worn piece on a nameless foe; the piece becomes its name at the seat; each fight wake gives the Narrator every foe's kit. |
+| The seat's names | table #612, #620 | A lone foe of its kind has no number; English names creatures, never handles. |
+| People | `registries-and-picture-book-design.md` (decision 0101), MAP-38 (`npcs.json` `names`), decision 0116 (titles on the person), Stas's naming rule (short names a non-native speaker can say, a different first letter each, one worn anachronism of clothing) | A person's forms are the only words the story underlines; a face only once met. |
+
+The gap this design closes is where they don't meet. The prose rule (#597) can tell a foe apart only by what the scene's text gives, and the Mill yard's text gives its goblins one shared mark (green teeth) and its wolves none, while 0114, which would give each goblin a piece, is not built. So in the yard today the Narrator has the place once and "the other", and the seat has «гоблин 3» and «волк 2»: two names for one creature, which "one thing, one name" forbids.
+
 ## 2. The finding that ties naming to carrying
 
 Two goblins of one stat block carry the same things. "The one with the bow" names all four Goblin Warriors at the Mill. So the gear the engine already has can never tell two of a kind apart. Only something that differs per creature can: a worn piece (0114), a wound, a place. Place was tried and rejected (the Narrator froze it into a name, 30 times in 37 lines). The wound changes during the fight, so a name built on it changes under the player's thumb.
@@ -93,7 +109,7 @@ A 3 of 6 on screen, 5 with the Narrator once the kit line is built; B 5 of 6; C 
 ## 6. Questions for Stas
 
 1. **Variant.** A (recommended: the sheet in three lines and «ты»; the Narrator answers what others carry from the record, widened to the party), B parked until something reads the kit, C later (loot of the seat reopens scope).
-2. **Two or three wolves.** Nothing dresses a wolf. Options: (a) the number in words, «первый волк», «второй волк», «третий волк» in the lists, and the Narrator calls an undressed beast the same way (recommended: Vera picked it, "«Первый волк» in the story and on the button are the same animal for me, «волк 1» is not"; Lev's rule against two names); (b) digits as today; (c) widen 0114 so the Narrator gives a beast one visible mark («волк с рваным ухом»): a look stored as an item, which a look field ruling and `dress`'s slots both argue against.
+2. **Two or three wolves.** #597 already says a beast is told apart by a mark of its body as the scene's text gives it; the yard's text gives the wolves none, and nothing may be added without your yes. So the seat and the prose need one shared word. Options: (a) the number in words, «первый волк», «второй волк», «третий волк» in the lists, and #597's paragraph gains one clause: a beast the scene's text gives no mark is called by the same word as the lists (recommended: Vera picked it, "«Первый волк» in the story and on the button are the same animal for me, «волк 1» is not"; Lev asked for exactly this rule); (b) digits as today; (c) you give the yard's wolves marks in the scene's text (#597 allows it), and the seat learns them the way 0114 teaches it a worn piece, which is a look stored as an item.
 3. **Where things sit on the sheet.** «При тебе» and «В мешке» right under the health row, before the numbers (recommended: what Vera reads first), or where equipment is now, near the end.
 4. **Who still has a potion.** A companion's potions are carried, so only its owner and the DM see them (protocol §5). Keep it so, and a companion says it aloud when asked (recommended), or show allies each other's potion count (a Rule 3 row).
 
