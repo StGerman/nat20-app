@@ -86,16 +86,19 @@ struct ArtImage: View {
     let art: ArtCache?
     var loaded: () -> Void = {}
     @State private var image: CGImage?
+    @State private var shown: String?
+    @Environment(\.artAsk) private var ask
 
     var body: some View {
         Group {
             if let image { Image(decorative: image, scale: 1).resizable() } else { Color.clear }
         }
-        .task(id: path) {
-            image = nil
-            guard let art else { return }
-            image = try? await art.image(path, pixels: pixels)
-            if image != nil { loaded() }
+        .task(id: "\(path)#\(ask)") {
+            if shown != path { (image, shown) = (nil, nil) }
+            guard image == nil, let art else { return }
+            guard let fetched = try? await art.image(path, pixels: pixels), !Task.isCancelled else { return }
+            (image, shown) = (fetched, path)
+            loaded()
         }
     }
 }

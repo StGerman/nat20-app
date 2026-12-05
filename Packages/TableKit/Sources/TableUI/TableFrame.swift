@@ -22,6 +22,9 @@ public struct TableFrame: View {
 
     public var body: some View {
         pages
+            .overlay {
+                if let opening = state.opening { SceneOpeningPage(opening: opening).transition(.opacity) }
+            }
             .background(Theme.ground.ignoresSafeArea())
             .safeAreaInset(edge: .top, spacing: 0) {
                 TopBar(chrome: screen.chrome, words: words, actions: actions)
@@ -34,6 +37,12 @@ public struct TableFrame: View {
                 }
             }
             .overlay { Stage(screen: screen, settle: actions.settle) }
+            .environment(\.artAsk, screen.view.seq)
+            // What the situation names is fetched before its rows show.
+            .task(id: ArtAhead.asks(screen)) {
+                if let art { await ArtAhead.fetch(ArtAhead.asks(screen), art: art) { _ in } }
+            }
+            .onChange(of: lastOpener?.id, initial: true) { _, id in turnThePage(to: id) }
             .sheet(item: $state.overlay) { overlay in
                 OverlaySheet(overlay: overlay, screen: screen, words: words, art: art) { move in
                     state.overlay = nil
@@ -58,6 +67,19 @@ public struct TableFrame: View {
         }
         state.sheetAsked = screen.view.ask?.id
         actions.send(.command(.sheet))
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var lastOpener: StoryLine? { screen.view.story.last { $0.beat == .plate } }
+
+    /// A place that opens after the screen stood holds the page for a beat (scene opening J); the opener
+    /// already there when the table is joined does not.
+    private func turnThePage(to id: Int?) {
+        defer { state.openerSeen = id }
+        guard let id, let line = lastOpener, state.openerSeen != nil, state.openerSeen != id else { return }
+        let asks = ArtAhead.asks(screen)
+        Task { await state.open(line, asks: asks, art: art, quietly: reduceMotion) }
     }
 
     @ViewBuilder private var pages: some View {

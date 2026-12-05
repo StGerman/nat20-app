@@ -109,3 +109,29 @@ func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
     card.card = .init(asked: true, choices: [])
     #expect(!foldsWhileTyping(card))
 }
+
+/// A new place holds the page until its pictures are in, never under half a second, never over one and a half.
+@Test func theOpeningHoldsWithinItsBounds() {
+    #expect(OpeningHold.hold(ready: .milliseconds(100)) == .milliseconds(500))
+    #expect(OpeningHold.hold(ready: .milliseconds(900)) == .milliseconds(900))
+    #expect(OpeningHold.hold(ready: .seconds(4)) == .milliseconds(1_500))
+    #expect(OpeningHold.hold(ready: nil) == .milliseconds(1_500))
+}
+
+/// What a situation names is asked for ahead: the place's picture, its plans and the faces present.
+@Test func aSituationsArtIsFetchedAhead() throws {
+    let hello = SeatMessage.Hello(wire: Wire.version, hash: Wire.hash, run: "r", language: "en", handle: "bren", title: "t")
+    let json = try JSONValue(
+        parsing: Data(
+            (#"{"kind":"situation","text":"","place":{"name":"Yard","plate":"p","picture":{"art":"places/wend/mill-yard.jpg"},"#
+                + #""plan_art":{"light":"plans/wend/yard.jpg"}},"situation":{"me":{"handle":"bren","hp":1,"hp_max":1},"#
+                + #""creatures":[{"handle":"wolf_2","kind":"Grey Wolf"}]}}"#)
+                .utf8))
+    let view = PageView().reduce(.message(.hello(hello))).reduce(.message(.event(seq: 1, event: try TableEvent(json: json))))
+        .reduce(.message(.unnarrated))
+    let asks = ArtAhead.asks(Screen(view))
+    #expect(asks.contains(.init(path: "places/wend/mill-yard.jpg", pixels: ArtAhead.openerPixels)))
+    #expect(asks.contains(.init(path: "plans/wend/yard.jpg", pixels: ArtAhead.planPixels)))
+    #expect(asks.contains { $0.path == "portraits/bren.jpg" })
+    #expect(asks.contains { $0.path == "portraits/wolf_2.jpg" })
+}
