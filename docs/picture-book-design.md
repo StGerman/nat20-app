@@ -170,7 +170,7 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
 | Prompt | Field | Extra |
 |---|---|---|
 | explore | open, "Or say your own" | the moves as lines, "What else" |
-| combat turn | open | the moves as tiles, each with what it costs; "What else"; end turn |
+| combat turn | open | the moves as lines, each with a mark for its kind, what it costs and whom it is aimed at; under them "What else" and "End turn" |
 | pick | closed | the pick list, back |
 | reaction | open, "Or say your own", as the page has it | one reaction offered: yes or no; several offered: each as a numbered button, and no |
 | answer | open, the Narrator's question above it | none |
@@ -184,10 +184,15 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
 - "What else" is the last line, drawn quieter, and only when the table has more moves than the lines show.
 - A card's choices and a reaction's answers are the same lines, with the card's text or the reaction's lead above them. Votes arrive as faces at a line's right; the player's own vote is ringed in `accent`. A move and a card's choice are never filled with the accent: the dock does not lean on an answer there.
 - A reaction is the exception (Stas, 2026-12-04: «красить рекомендуемое действие»): the reaction on offer is filled with `accent`, and "no" under it is the quiet line. With several reactions on offer nothing is filled, because the table names none of them over the others; each is an ordinary line and "no" stays quiet.
-- A fight turn uses tiles in two columns in place of lines: each move with what it costs under its name, "What else" as the last tile, and "End turn" as one line of its own under the tiles. Beside the field it fits in English and not in Russian («Закончить ход» leaves the field too narrow for «Или скажите своё»), and the layout is one for both.
-- On a 390 width it stands 224 high with three moves and 244 on a fight turn, against 126 for today's dock, whose one line of chips runs off the screen at three moves. The fold with no question open is what pays for it.
-- The states other than the open question (the player's own words, a fight turn, a card after the vote, a reaction, no question open) are drawn for this layout on the same page, in English, in Russian and in the dark theme, with the keyboard up beside them. Stas took them as drawn, with the reaction's fill as his one change.
-- With the keyboard up the bar gives way, the dock rides on the keyboard with its lines still in reach, and the last lines told stay above it.
+- A fight turn uses the same whole lines, with a mark (Stas, 2026-12-05, picked from three drawn on the prototype's Fight dock page: even tiles, lines with a mark, and four tiles in a row led by their marks). He had played a fight on his phone, where the tiles came out in different sizes and a move read "Longsword strike → goblin 1 (walk)". The arrow and the brackets go: a move's name, its target and its cost are three things, each in its own place.
+  - A line is 48 high. At the left, the mark for the kind of move, in a 30 circle. Then the move's name, with what it costs under it in `ink-2` ("Action", "Bonus Action"). At the right, whom it is aimed at: the target's face (20) and name, and under them `footprints` with the table's word "walk" when the target is out of reach. A move that opens a pick of targets says "another target" there, with the row's arrow, and has no face.
+  - The marks, by the kind of move: `sword` a strike, `flask-round` a potion, `heart-pulse` healing yourself, `shield` defending, `footprints` going somewhere, `sparkles` a spell, and `hand` for anything else, so a move the app does not know still gets a mark. The mark never replaces the name: two potions have one mark and differ by their targets.
+  - Under the lines stand two quiet halves of one row: "What else" with `ellipsis` at the left and "End turn" with `hourglass` at the right. "End turn" was a bold line of the full width, the heaviest thing in the dock; it is now no louder than "What else". It keeps the right half when the table has no more moves to show, so it never moves under the thumb.
+  - When foes are ready to give up, the table's line that accepts it comes first and takes `handshake` (AGT-169 in nat20-table); "Fight on" takes `swords`, here and in the surrender question.
+  - What it needs: the move's name apart from its target, the target (who, and whether in reach) and the kind of move. The table already sends the target and the kind with a choice that has them, and the name only joined into the label. The app never cuts the table's label apart to find the name; the table sends it as a field of its own, which is an addition to the seat wire and no change to the page. The Swift screen's move gains the three, under "Swift first, page frozen" (§4).
+- On a 390 width it stands 224 high with three moves and 288 on a fight turn with three moves, against 126 for today's dock, whose one line of chips runs off the screen at three moves. The fold with no question open is what pays for it.
+- The states other than the open question (the player's own words, a fight turn, a card after the vote, a reaction, no question open) are drawn for this layout on the same page, in English, in Russian and in the dark theme, with the keyboard up beside them. Stas took them as drawn, with the reaction's fill as his one change. Two of those boards are replaced since: the fight turn and the keyboard, by the Fight dock page (2026-12-05, above and below).
+- With the keyboard up the bar gives way and the dock rides on the keyboard. While the player types, the table's moves fold away (Stas, 2026-12-05): the dock is the portrait, the field and Send, 70 high, and the story gets the room back; on his phone a fight turn with the keyboard up had left three lines of it. The moves return when the keyboard goes. A card's choices and a reaction's answers do not fold: they are the question being answered. This replaces the keyboard board of the Dock page, where the lines stayed in reach.
 
 ### 7.2 Story
 
@@ -302,7 +307,7 @@ The screens before the table (§7.6) add these lines, in English here; the Russi
 - "Legend", the folded legend's button (§7.4).
 - "How much of your plan is left", "Settings", "Done", "Reading", "Appearance", "As on the phone", "Light", "Dark", "Vibrate when it is your turn", "About", "Version", "Credits and licences".
 
-The marks these screens use that the guide's 16 lack (settings, the code to scan, a link that leaves the app, a row's arrow, the check, the developer capsule's) join the guide first. The ChatGPT mark is not one of ours and is bundled as OpenAI provides it (§7.6).
+The marks these screens use that the guide's 16 lack (settings, the code to scan, a link that leaves the app, a row's arrow, the check, the developer capsule's) join the guide first. The six the fight turn adds (`sword`, `sparkles`, `hand`, `hourglass`, `ellipsis`, `handshake`) joined it on 2026-12-05. The fight turn adds no sentence: "walk", "another target", "What else", "End turn" and the cost words are the table's own, now set apart instead of joined into one label. The ChatGPT mark is not one of ours and is bundled as OpenAI provides it (§7.6).
 
 ## 10. Rules 3 and 4
 
@@ -384,6 +389,14 @@ Decided later the same day, on the prototype, on the product spec (`docs/picture
 | 15 | Which reducer gets a new screen feature first | Swift, and the page is frozen: its reducer is the oracle for the port only (§4) | The same (the system design had first written TypeScript first) |
 | 16 | When the WebView leaves the app; replaces row 4 | In PR 4, with no switch: Stas plays the 4a exit (CON-37) on today's app first (§6) | The same |
 
+Decided on 2026-12-05, after a fight played on the phone, from three drawn on the prototype's Fight dock page:
+
+| # | Question | Decided | Recommended was |
+|---|---|---|---|
+| 17 | The fight turn's moves; replaces the tiles of row 13's states | Lines with a mark: the kind of move as a mark, the name with its cost, the target's face and name at the right (§7.1) | The same |
+| 18 | The moves while the player types | They fold away; the portrait, the field and Send stay, and the moves return when the keyboard goes | The same |
+| 19 | "End turn" | A quiet half beside "What else", not a bold line of the full width | The same, with the risk named: a half beside another is easier to touch by mistake |
+
 
 ## 16. Read by
 
@@ -418,6 +431,17 @@ What changed because of her, and she has not read the changed lines:
 They became "How much of your plan is left", "Vibrate when it is your turn", a "Version" row, and the Mac's name without `.local` (a last table on a first visit was my sample's fault; the row shows only when there is one).
 
 What did not change: "Fine Print" read to her as a link to terms ("I thought it was legal small print"); the name is decision 0092. Nothing was dull, and one phrase pleased her: "'Sit at the table' is the one phrase I liked. It sounds like an invitation and not like a button." With the code in place of the link, that phrase now stands only in the question "Sit at this table?" and on the developer screen.
+
+**Vera on the fight turn** (the `vera` subagent, 2026-12-05) read the lines-with-a-mark dock as text, in English and in Russian, with a foe that yields; the story lines in her sample were mine, not a run. She did not stop and she chose for herself: "I didn't quite [become a passenger]. [...] On screen 3 I was choosing again, completely." What she would ask aloud is all the table's wording, none of it the layout:
+
+> "Action" and "Bonus Action". Is that a kind of turn? Can I do both, or only one? "Bonus" sounds like a prize, like a free extra.
+> "goblin 1". There's only one left, so why the number? It sounds like a label in a spreadsheet, not a creature.
+> Two buttons both say "Healing potion". [...] To my ear it's a stutter, like a typesetting mistake.
+> "What else" / «Что ещё можно». What else what?
+> "End turn" with the hourglass. If I press it by mistake, do I lose my turn?
+> "Accept the surrender of goblin 1" reads like an official form after "It yields. Your call."
+
+None of these lines changes here: they are the table's, and they go to the tone guide with row 7's three. Her question about "End turn" is the risk named in row 19.
 
 **Zoya** was not asked: no pack, scene, card or told line changes here.
 
