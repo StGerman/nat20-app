@@ -1,3 +1,4 @@
+import CoreGraphics
 import Observation
 import Screen
 import Seat
@@ -54,6 +55,11 @@ public final class TableViewState {
     var openerSeen: Int?
     /// The opening running now; a newer place cancels it.
     var turning: Task<Void, Never>?
+    /// Where the bars stand over the pages, in the window: the story keeps their room as its margins.
+    var topBarBottom: CGFloat = 0
+    var dockTop: CGFloat = 0
+    /// The keyboard is up: the bar of four steps aside and the dock sits on the keyboard.
+    var keyboardUp = false
     public var storyDot = false
     /// The map was opened once in this game (spec F3, P3): kept by the store under the run.
     public var mapSeen: Bool

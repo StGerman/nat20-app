@@ -61,7 +61,8 @@ struct DockView: View {
         return dock.placeholder
     }
 
-    /// The portrait and the player's own words: "Or say your own", and Send once it holds words.
+    /// The portrait and the player's own words: "What do you do? Type it here", or "Or write your own"
+    /// under the table's moves, and Send once it holds words.
     private var fieldRow: some View {
         HStack(spacing: 10) {
             HeroPortrait(hero: screen.chrome.me, handle: heroHandle(screen), art: art) { state.overlay = .hero }
@@ -92,7 +93,8 @@ struct DockView: View {
     }
 
     private var placeholder: String {
-        dock.form == "answer" ? dock.placeholder : Words(screen.chrome.language).text("ui.page.orOwn")
+        if dock.form == "answer" { return dock.placeholder }
+        return dock.chips.isEmpty && dock.card == nil ? words.typeHere : words.orWrite
     }
 
     private func sendTyped() {
