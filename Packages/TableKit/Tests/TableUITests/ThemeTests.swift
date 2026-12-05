@@ -73,3 +73,16 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
     view = view.reduce(.message(.event(seq: 1, event: try TableEvent(json: json)))).reduce(.message(.unnarrated))
     #expect(heroHandle(Screen(view)) == "bren")
 }
+
+/// A fight move's label is cut into the move, its target and the walk note: no arrow on the tile.
+@Test func aMoveLabelSplitsIntoTheMoveAndItsTarget() {
+    #expect(
+        MoveLabel("Удар длинным мечом → гоблин 1 (подойти)")
+            == MoveLabel(title: "Удар длинным мечом", target: "гоблин 1", note: "подойти"))
+    #expect(MoveLabel("Удар длинным мечом → гоблин 1 (подойти)").targetLine == "гоблин 1 · подойти")
+    #expect(MoveLabel("Зелье лечения → Брен") == MoveLabel(title: "Зелье лечения", target: "Брен"))
+    #expect(MoveLabel("Longsword attack → goblin 2 (walk)").targetLine == "goblin 2 · walk")
+    #expect(MoveLabel("Longsword attack → goblin 2").targetLine == "goblin 2")
+    #expect(MoveLabel("Second Wind") == MoveLabel(title: "Second Wind"))
+    #expect(MoveLabel("Удар длинным мечом, другая цель…") == MoveLabel(title: "Удар длинным мечом, другая цель…"))
+}

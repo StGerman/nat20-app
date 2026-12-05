@@ -21,7 +21,7 @@ struct DockView: View {
         Group {
             if whole {
                 VStack(alignment: .leading, spacing: 8) {
-                    DockLines(screen: screen, state: state, words: words, actions: actions)
+                    DockLines(screen: screen, state: state, words: words, art: art, actions: actions)
                     if dock.open { fieldRow }
                 }
                 .accessibilityElement(children: .contain)

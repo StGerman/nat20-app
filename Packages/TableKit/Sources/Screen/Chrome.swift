@@ -71,9 +71,11 @@ extension PageView {
     }
 
     private func chip(_ choice: Choice, _ words: Words) -> Chrome.Move {
-        Chrome.Move(
+        var move = Chrome.Move(
             number: choice.number, id: choice.id ?? "", label: choice.label, cost: costOf(choice, words).label?.lowercased(),
             summary: choice.summary)
+        move.targetHandle = choice.body["target"]?["handle"]?.string
+        return move
     }
 
     func row(_ choice: Choice, _ words: Words, fight: Bool) -> Chrome.Move {
