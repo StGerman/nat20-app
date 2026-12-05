@@ -33,7 +33,7 @@ enum ArtAhead {
         var asks: [Ask] = []
         // The chapter page's drawing first, both themes: two small files, so the page has it at once and
         // a change of scheme there too.
-        if let drawing = screen.view.placeDrawing {
+        if let drawing = screen.view.story.last(where: { $0.beat == .plate })?.chapterDrawing {
             asks += [drawing.light, drawing.dark].map { Ask(path: $0, pixels: drawingPixels) }
         }
         if let picture = event?["place"]?["picture"]?["art"]?.string { asks.append(Ask(path: picture, pixels: openerPixels)) }

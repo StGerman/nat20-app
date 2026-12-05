@@ -50,6 +50,8 @@ public struct StoryLine: Equatable, Sendable, Encodable {
     public var picture: PlacePicture?
     /// Swift's own: an opener's `look`, the title page's italic line when there is no picture.
     public var look: String?
+    /// The chapter page's drawing of a place's row (MAP-52); Swift-only, the table's page has none.
+    public var chapterDrawing: PlaceDrawing?
     /// Swift's own: the first line this person speaks in the story, where the reader meets their face.
     public var meets = false
 
@@ -89,11 +91,6 @@ public struct PlaceDrawing: Equatable, Sendable, Encodable {
     }
 
     public func path(dark: Bool) -> String { dark ? self.dark : light }
-}
-
-extension PageView {
-    /// The drawing of the place the situation stands in, if it has one.
-    public var placeDrawing: PlaceDrawing? { PlaceDrawing(situation?.body["place"]?["drawing"]) }
 }
 
 /// The dock's form: what the bottom of the screen offers now.

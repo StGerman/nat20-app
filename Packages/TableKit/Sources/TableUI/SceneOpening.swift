@@ -69,27 +69,31 @@ struct SceneOpeningPage: View {
     }
 }
 
-/// The place's drawing in pencil, shown only once it has come: nothing in its place while it loads or
-/// when the table has none, so the page never holds an empty frame.
+/// The place's drawing in pencil, in a slot of its full height from the start so nothing moves when it
+/// comes; the slot closes only if the drawing cannot be had, leaving the name, hairline and look alone.
 private struct ChapterDrawing: View {
     let path: String
     let art: ArtCache?
     @State private var image: CGImage?
+    @State private var missing = false
 
     var body: some View {
         Group {
             if let image {
-                Image(decorative: image, scale: 1).resizable().scaledToFit().frame(maxHeight: 132)
-                    .accessibilityHidden(true)
+                Image(decorative: image, scale: 1).resizable().scaledToFit()
             } else {
-                // A view of no height, so the load below runs (an empty group never appears).
-                Color.clear.frame(height: 0)
+                Color.clear
             }
         }
+        .frame(height: missing ? 0 : 132)
+        .accessibilityHidden(true)
         .task(id: path) {
-            image = nil
-            guard let art, let fetched = try? await art.image(path, pixels: ArtAhead.drawingPixels), !Task.isCancelled else { return }
-            image = fetched
+            guard let art else { return missing = true }
+            if let fetched = try? await art.image(path, pixels: ArtAhead.drawingPixels) {
+                (image, missing) = (fetched, false)
+            } else if !Task.isCancelled, image == nil {
+                missing = true
+            }
         }
     }
 }

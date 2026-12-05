@@ -24,7 +24,7 @@ enum Goldens {
 /// Keys the Swift screen writes that the page's never does (§6.3): each feature PR names its own here.
 let swiftOnly: Set<String> = [
     "picture", "look", "meets", "underlay", "partyMap", "mapNotes", "targetHandle", "moveName", "targetName", "targetInReach", "moveKind",
-    "opensPick",
+    "opensPick", "chapterDrawing",
 ]
 
 /// The first path where two values differ, or nil when they are the same.

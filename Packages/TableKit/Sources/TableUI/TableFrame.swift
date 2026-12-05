@@ -78,7 +78,7 @@ public struct TableFrame: View {
     private func turnThePage(to id: Int?) {
         defer { state.openerSeen = id }
         guard let id, let line = lastOpener, state.openerSeen != nil, state.openerSeen != id else { return }
-        let (asks, drawing) = (ArtAhead.asks(screen), screen.view.placeDrawing)
+        let (asks, drawing) = (ArtAhead.asks(screen), line.chapterDrawing)
         state.turning?.cancel()
         state.turning = Task { await state.open(line, drawing: drawing, asks: asks, art: art, quietly: reduceMotion) }
     }
