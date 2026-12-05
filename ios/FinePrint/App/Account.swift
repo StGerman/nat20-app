@@ -8,6 +8,8 @@ import UIKit
 @MainActor @Observable
 final class Account {
     enum Status: Equatable {
+        /// Not read from the Keychain yet: the app shows its paper and nothing else.
+        case unknown
         case signedOut, signingIn, signedIn
         case failed
     }
@@ -18,9 +20,9 @@ final class Account {
     /// The sheet holds its context provider weakly, so the account keeps it.
     private var anchor: SheetAnchor?
 
-    init(session: SignInSession = SignInSession(store: KeychainStore())) {
+    init(session: SignInSession) {
         self.session = session
-        status = .signedOut
+        status = .unknown
         Task { await check() }
     }
 
@@ -33,11 +35,15 @@ final class Account {
     }
 
     func signIn() {
+        guard status != .signingIn else { return }
         status = .signingIn
         Task {
             do {
                 try await run()
                 status = .signedIn
+            } catch LoopbackError.ended(Self.closed) {
+                // The player closed the sheet: no failure, the screen returns to its first state (spec S2).
+                status = .signedOut
             } catch {
                 status = .failed
             }
@@ -51,6 +57,9 @@ final class Account {
             await check()
         }
     }
+
+    /// Why the wait ended when the player closed the sheet.
+    private nonisolated static let closed = "closed by the player"
 
     private func run() async throws {
         let pending = try await session.begin()
@@ -74,7 +83,9 @@ final class Account {
         // sheet itself once the code is in. A sheet the player closed first ends the wait.
         let sheet = ASWebAuthenticationSession(url: url, callbackURLScheme: "fineprint-signin") { _, error in
             // Closed by the player, or never shown: either way the wait ends now.
-            if let error { loopback.end("the sign-in sheet ended: \(error.localizedDescription)") }
+            guard let error else { return }
+            let closed = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
+            loopback.end(closed ? Self.closed : "the sign-in sheet ended: \(error.localizedDescription)")
         }
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
             loopback.end("no window to show the sheet over")

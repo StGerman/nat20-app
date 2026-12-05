@@ -1,0 +1,127 @@
+import Screen
+import Seat
+import SwiftUI
+
+/// The dock, "Moves first" (design §7.1, spec F4): with a question open on Story or Who's where it is
+/// whole, the table's moves leading and the player's own words under them; with none, or on Map and
+/// People, it folds to one line. Everything it offers comes from `Chrome`, never from its own rules.
+struct DockView: View {
+    let screen: Screen
+    @Bindable var state: TableViewState
+    let words: TableWords
+    let actions: TableActions
+
+    private var dock: DockChrome { screen.chrome.dock }
+    /// A card stays whole after the vote too, read-only, so the others' votes and the decision show.
+    private var whole: Bool { (dock.open || dock.card != nil) && (state.page == .story || state.page == .place) }
+
+    var body: some View {
+        Group {
+            if whole {
+                VStack(alignment: .leading, spacing: 8) {
+                    DockLines(screen: screen, state: state, words: words, actions: actions)
+                    if dock.open { fieldRow }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("dock.whole")
+            } else {
+                folded
+            }
+        }
+        .padding(12)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 30))
+        .padding(.horizontal, 12)
+    }
+
+    /// One line: the portrait with its health, and who the table waits on or the question waiting on Story.
+    private var folded: some View {
+        HStack(spacing: 12) {
+            HeroPortrait(hero: screen.chrome.me) { state.overlay = .hero }
+            Button {
+                if dock.open { state.page = .story }
+            } label: {
+                Text(foldedLine).font(.subheadline).foregroundStyle(dock.open ? Theme.accent : Theme.ink2)
+                    .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .disabled(!dock.open)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dock.folded")
+    }
+
+    private var foldedLine: String {
+        if case .ended(let text) = screen.view.dock { return text }
+        return dock.placeholder
+    }
+
+    /// The portrait and the player's own words: "Or say your own", and Send once it holds words.
+    private var fieldRow: some View {
+        HStack(spacing: 10) {
+            HeroPortrait(hero: screen.chrome.me) { state.overlay = .hero }
+            if fieldOpen {
+                TextField(placeholder, text: $state.typed, axis: .vertical)
+                    .lineLimit(1...4)
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(Theme.fill, in: Capsule())
+                    .accessibilityIdentifier("dock.field")
+                    .onSubmit(sendTyped)
+                if !state.typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button(words.send, action: sendTyped)
+                        .font(.subheadline.weight(.semibold))
+                        .buttonStyle(.borderedProminent)
+                        .tint(Theme.accent)
+                }
+            } else {
+                Spacer()
+            }
+        }
+    }
+
+    /// A pick, a level-up and the road are chosen from the list only (design §7.1).
+    private var fieldOpen: Bool {
+        let kind = screen.view.ask?.prompt.kind
+        return kind != .pick && kind != .levelUp && kind != .road
+    }
+
+    private var placeholder: String {
+        dock.form == "answer" ? dock.placeholder : Words(screen.chrome.language).text("ui.page.orOwn")
+    }
+
+    private func sendTyped() {
+        let text = state.typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        state.typed = ""
+        actions.send(.text(text))
+    }
+}
+
+/// The hero's face (an initial until the portraits come, PR 8) with a health bar under it; a tap opens «Лист».
+struct HeroPortrait: View {
+    let hero: Chrome.Hero?
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            VStack(spacing: 3) {
+                Text(hero?.initial ?? "")
+                    .font(.headline)
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.fill2, in: Circle())
+                Capsule().fill(Theme.fill2).frame(width: 36, height: 4)
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(hero?.low == true ? Theme.harm : Theme.heal).frame(width: 36 * health, height: 4)
+                    }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(hero.map { "\($0.name), \($0.health) \($0.hpText)" } ?? "")
+        .accessibilityIdentifier("dock.hero")
+    }
+
+    private var health: CGFloat {
+        guard let hero, hero.hpMax > 0 else { return 0 }
+        return CGFloat(max(0, min(1, hero.hp / hero.hpMax)))
+    }
+}

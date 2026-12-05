@@ -9,9 +9,9 @@ included:
   - Packages
   - ios
 excluded:
-  - ios/SignInSpike # the throwaway spike, removed when the app's sign-in lands (§5.6)
   - "**/.build"
   - "**/build"
+  - "**/build-*"
   - "**/*.xcodeproj"
 
 # Limits, as clippy's too_many_arguments and too_many_lines are, a little tighter for Swift.

@@ -64,6 +64,13 @@ public actor RelayClient {
         cancelCalls()
     }
 
+    /// The player signed out: the calls in hand stop, and the table holds them until the next sign-in.
+    public func signedOut() async {
+        cancelCalls()
+        try? await socket?.send(DeviceMessage.signedOut.frame)
+        if loop != nil { onState(.signedOut) }
+    }
+
     /// The player signed in again: `hello` on the open socket, and the table sends the held calls again.
     public func signedIn() async {
         try? await socket?.send(DeviceMessage.hello.frame)

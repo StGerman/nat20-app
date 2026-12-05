@@ -12,6 +12,8 @@ let package = Package(
         .library(name: "Relay", targets: ["Relay"]),
         .library(name: "Seat", targets: ["Seat"]),
         .library(name: "Screen", targets: ["Screen"]),
+        .library(name: "ArtCache", targets: ["ArtCache"]),
+        .library(name: "TableUI", targets: ["TableUI"]),
     ],
     targets: [
         .target(name: "SignIn"),
@@ -20,11 +22,19 @@ let package = Package(
         .target(name: "Seat", dependencies: ["Relay"]),
         // The page's reducer ported (system design §5.3): pure, it imports Foundation and Seat only.
         .target(name: "Screen", dependencies: ["Seat"]),
+        // The table's pictures, fetched with the seat token in a header and cached (system design §7).
+        .target(name: "ArtCache"),
+        // The views of a Screen (system design §3): never the socket, the relay or the sign-in.
+        .target(
+            name: "TableUI", dependencies: ["Screen", "Seat", "ArtCache"],
+            resources: [.process("Resources/Theme.xcassets"), .copy("Resources/Fonts"), .copy("Resources/Marks-LICENSE.txt")]),
         .testTarget(name: "SignInTests", dependencies: ["SignIn"]),
         .testTarget(name: "TableLinkTests", dependencies: ["TableLink"]),
         .testTarget(name: "RelayTests", dependencies: ["Relay"]),
         // Reads the tapes in Tests/Goldens/ (ci/pull-goldens.sh) by path, so no target copies 6 MB.
         .testTarget(name: "SeatTests", dependencies: ["Seat", "Relay"]),
         .testTarget(name: "ScreenTests", dependencies: ["Screen", "Seat"]),
+        .testTarget(name: "ArtCacheTests", dependencies: ["ArtCache"]),
+        .testTarget(name: "TableUITests", dependencies: ["TableUI", "Screen", "Seat"]),
     ]
 )

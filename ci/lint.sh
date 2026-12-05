@@ -11,8 +11,8 @@ cd "$(dirname "$0")/.."
 SWIFTLINT="${SWIFTLINT:-swiftlint}"
 # CI sets SWIFTLINT_REPORTER=github-actions-logging so findings land as annotations on the PR.
 REPORTER=(); [[ -n "${SWIFTLINT_REPORTER:-}" ]] && REPORTER=(--reporter "$SWIFTLINT_REPORTER")
-# Every Swift file of the client, the spike apart (it goes when the app's sign-in lands).
-swift_files() { find Packages ios -name '*.swift' -not -path 'ios/SignInSpike/*' -not -path '*/.build/*' -not -path '*/build/*' 2>/dev/null | sort || true; }
+# Every Swift file of the client.
+swift_files() { find Packages ios -name '*.swift' -not -path '*/.build/*' -not -path '*/build/*' -not -path '*/build-*/*' 2>/dev/null | sort || true; }
 FILES="$(swift_files)"
 
 if [[ "${1:-}" == "--fix" && -n "$FILES" ]]; then

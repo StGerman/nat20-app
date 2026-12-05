@@ -23,7 +23,7 @@ jobs:
   swift-lint:
     # SwiftLint --strict, as clippy -D warnings; swift-format lint --strict, as cargo fmt --check.
     name: swift-lint
-    # The Xcode 27 image, as ios-siwc uses: its toolchain carries swift-format.
+    # The Xcode 27 image: its toolchain carries swift-format.
     runs-on: xcode-27
     timeout-minutes: 10
     steps:
@@ -57,10 +57,10 @@ jobs:
 
   ios-app:
     # The Fine Print app (ios/FinePrint) builds for a real iPhone, unsigned, warnings as errors: the
-    # packages' tests above never compile the app's own code.
+    # packages' tests above never compile the app's own code. Then its UI tests run on the simulator.
     name: ios-app
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: ios/FinePrint
@@ -81,6 +81,23 @@ jobs:
             CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build 2>&1 | tee build-device.log \
             | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)' || true
           grep -q 'BUILD SUCCEEDED' build-device.log
+      - name: UI tests on the simulator
+        run: |
+          set -o pipefail
+          # An iPhone on the newest iOS runtime the image has, at least the app's iOS 26, whatever its name this year.
+          device="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          def version(key):
+              m = re.search(r"iOS-(\d+)-(\d+)", key)
+              return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+          ios = sorted((k for k in runtimes if version(k) >= (26, 0)), key=version, reverse=True)
+          print(next(d["udid"] for k in ios for d in runtimes[k] if d["name"].startswith("iPhone")))
+          ')"
+          xcodebuild -project FinePrint.xcodeproj -scheme FinePrint -sdk iphonesimulator -destination "id=$device" \
+            -derivedDataPath build-sim SWIFT_TREAT_WARNINGS_AS_ERRORS=YES test 2>&1 | tee ui-test.log \
+            | grep -E 'error:|warning:|Test Case|TEST (SUCCEEDED|FAILED)' || true
+          grep -q 'TEST SUCCEEDED' ui-test.log
 
   ci-ok:
     # The one required check: green only when every gating job above passed.

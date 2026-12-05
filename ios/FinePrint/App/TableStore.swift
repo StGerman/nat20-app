@@ -1,0 +1,177 @@
+import ArtCache
+import Relay
+import Screen
+import Seat
+import SwiftUI
+import TableLink
+import TableUI
+
+/// One table (picture-book system design §4.2): the seat's socket into one `Feed`, whose screen the
+/// views draw, and the relay that carries the table's model calls. The socket runs while the app is in
+/// front and closes when it leaves; the phone keeps no game on disk, so a table comes back from `seq` 0.
+@MainActor @Observable
+final class TableStore {
+    /// One notice over the table, highest first (system design §5.3).
+    enum Notice: Equatable {
+        case version, replaced, signedOut, offline
+    }
+
+    let link: TableLink
+    let art: ArtCache
+    let carrier: Carrier
+    let view: TableViewState
+    private(set) var screen: Screen?
+    private(set) var seatState: SeatClient.State = .connecting
+    /// A known message that did not decode: the screen stopped there (spec R3).
+    private(set) var fault: SeatClient.Fault?
+    /// Either socket has been offline for more than 2 s: a quick reconnect shows nothing.
+    private(set) var offlineLong = false
+    /// The seat dropped and has not been back online since: its retries keep it down.
+    private var seatDown = false
+    private let seat: SeatClient
+    private let feed = Feed()
+    private var listening: Task<Void, Never>?
+    private var offlineWait: Task<Void, Never>?
+    /// Every start and stop of the seat, one after the other: separate tasks could reach it out of order.
+    private var lifecycle: Task<Void, Never>?
+    /// The player left: nothing starts the sockets again.
+    private var stopped = false
+
+    init(link: TableLink, account: Account) {
+        self.link = link
+        art = ArtCache(token: link.seatToken, address: { link.artURL($0) })
+        carrier = Carrier(link: link, account: account)
+        view = TableViewState()
+        let feed = feed
+        seat = SeatClient(url: link.seatURL, lastSeq: { await feed.lastSeq })
+        listening = Task { [weak self, seat] in
+            for await output in seat.output { await self?.take(output) }
+        }
+    }
+
+    var notice: Notice? {
+        if fault != nil || screen?.view.refused != nil || carrier.state == .refused { return .version }
+        if seatState == .replaced || carrier.state == .replaced { return .replaced }
+        if carrier.carries, carrier.state == .signedOut { return .signedOut }
+        return offlineLong ? .offline : nil
+    }
+
+    /// In front, the seat's socket and the relay run; in the background both let go (system design §5.2).
+    /// Another phone took the seat, or the player left: coming back to the front starts nothing, but
+    /// going to the background always lets go of what is still open.
+    func phase(_ phase: ScenePhase) {
+        guard !stopped else { return }
+        switch phase {
+        case .active:
+            if carrier.state != .replaced { carrier.phase(phase) }
+            if seatState != .replaced { chain { seat in await seat.start() } }
+        case .background:
+            carrier.phase(phase)
+            chain { seat in await seat.stop() }
+        default: break
+        }
+    }
+
+    private func chain(_ step: @escaping @Sendable (SeatClient) async -> Void) {
+        let previous = lifecycle
+        lifecycle = Task { [seat] in
+            await previous?.value
+            await step(seat)
+        }
+    }
+
+    /// The player's answer: the dock closes at once, then the intent goes to the open ask. With the seat
+    /// offline nothing is sent, and typed words go back into the field.
+    func answer(_ intent: Intent) {
+        // Under any notice (a stopped screen, another phone, signed out, no connection) nothing is sent.
+        guard seatState == .online, notice == nil else {
+            if case .text(let text, _) = intent { view.typed = text }
+            return
+        }
+        Task {
+            show(await feed.apply([.answered]))
+            await seat.send(intent)
+        }
+    }
+
+    /// The stage has shown the player's own roll; a roll that no longer stands there settles nothing.
+    func settle(_ id: String) {
+        Task { show(await feed.settle(id)) }
+    }
+
+    /// The map was opened: kept for this run at once, not only with the next screen (spec F3).
+    func mapOpened() {
+        guard view.mapSeen, let run = screen?.view.hello?.hello.run else { return }
+        MapSeen.add(run)
+    }
+
+    /// The player left: both sockets close and stay closed.
+    func stop() {
+        stopped = true
+        listening?.cancel()
+        offlineWait?.cancel()
+        carrier.stop()
+        chain { seat in await seat.stop() }
+    }
+
+    private func take(_ output: SeatClient.Output) async {
+        switch output {
+        case .message(let message):
+            show(await feed.apply([.message(message)]))
+        case .fault(let fault):
+            await feed.stop(fault.why)
+            self.fault = fault
+        case .state(let state):
+            seatState = state
+            if state == .online { seatDown = false }
+            if state == .offline { seatDown = true }
+            if state == .replaced { show(await feed.apply([.replaced(Words.current.otherPhone)])) }
+            watchOffline()
+        }
+    }
+
+    private func show(_ screen: Screen?) {
+        guard let screen else { return }
+        if self.screen == nil, let run = screen.view.hello?.hello.run { view.mapSeen = MapSeen.contains(run) }
+        self.screen = screen
+        if view.mapSeen, let run = screen.view.hello?.hello.run { MapSeen.add(run) }
+    }
+
+    /// One outage, one timer: retries in between keep it running, and only a socket back online ends it.
+    private func watchOffline() {
+        guard seatDown || carrier.state == .offline else {
+            offlineWait?.cancel()
+            offlineWait = nil
+            offlineLong = false
+            return
+        }
+        guard offlineWait == nil, !offlineLong else { return }
+        offlineWait = Task {
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            offlineLong = true
+            offlineWait = nil
+        }
+    }
+
+    /// The carrier's state changed: the offline notice follows both sockets.
+    func relayChanged() {
+        watchOffline()
+    }
+}
+
+/// The runs whose map the player has opened (spec F3): the last 10, in `UserDefaults`.
+enum MapSeen {
+    private static let key = "map-seen"
+
+    static func contains(_ run: String) -> Bool {
+        UserDefaults.standard.stringArray(forKey: key)?.contains(run) == true
+    }
+
+    static func add(_ run: String) {
+        var runs = UserDefaults.standard.stringArray(forKey: key) ?? []
+        guard !runs.contains(run) else { return }
+        runs.append(run)
+        UserDefaults.standard.set(Array(runs.suffix(10)), forKey: key)
+    }
+}

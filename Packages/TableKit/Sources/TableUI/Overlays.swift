@@ -1,0 +1,116 @@
+import Screen
+import SwiftUI
+
+/// What opens over the table: «Лист», a roll's fine print, or every move the table offers.
+struct OverlaySheet: View {
+    let overlay: TableViewState.Overlay
+    let screen: Screen
+    let words: TableWords
+    let choose: (Int) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                switch overlay {
+                case .hero: HeroSheet(sheet: screen.sheet, later: Words(screen.chrome.language).text("ui.page.sheetLater"))
+                case .roll(let id): roll(id)
+                case .moves: moves
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(Theme.ink)
+        .background(Theme.ground)
+        .presentationDetents([.medium, .large])
+    }
+
+    /// "Roll no. 11", what was rolled and by whom, in the engine's fine print.
+    @ViewBuilder private func roll(_ id: String) -> some View {
+        Text(words.roll(id)).font(Typeface.place)
+        if let token = screen.view.rolls[id] {
+            Text([token.roller, token.label].filter { !$0.isEmpty }.joined(separator: " · ")).font(.headline)
+            Text(token.text).font(Typeface.finePrint).foregroundStyle(Theme.ink2)
+        }
+    }
+
+    /// Every move by what it costs, and those not open now with why.
+    @ViewBuilder private var moves: some View {
+        let sheet = screen.chrome.dock.sheet
+        ForEach(Array((sheet?.groups ?? []).enumerated()), id: \.offset) { _, group in
+            if let title = group.title { Text(title.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink3) }
+            ForEach(group.moves, id: \.number) { move in
+                MoveLine(text: move.label, side: move.side, style: .plain) { choose(move.number) }
+            }
+        }
+        if let closed = sheet?.closed {
+            Text(closed.title.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink3)
+            ForEach(closed.rows, id: \.name) { row in
+                Text("\(row.name): \(row.message)").font(.footnote).foregroundStyle(Theme.ink2)
+            }
+        }
+    }
+}
+
+/// «Лист» as grouped rows: the stats as tiles, the rest as a label over its parts.
+struct HeroSheet: View {
+    let sheet: SheetView
+    let later: String
+
+    var body: some View {
+        if let title = sheet.title { Text(title).font(Typeface.place) }
+        if let sub = sheet.sub { Text(sub).font(.subheadline).foregroundStyle(Theme.ink2) }
+        if sheet.later { Text(later).font(.footnote).foregroundStyle(Theme.ink2) }
+        ForEach(Array(sheet.rows.enumerated()), id: \.offset) { _, row in
+            switch row {
+            case .tiles(let tiles):
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
+                    ForEach(tiles, id: \.label) { tile in
+                        VStack(spacing: 2) {
+                            Text(tile.label).font(.caption2.weight(.semibold)).foregroundStyle(Theme.ink3)
+                            Text(tile.value).font(.headline)
+                        }
+                        .frame(maxWidth: .infinity).padding(.vertical, 8).background(Theme.fill, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                }
+            case .parts(let label, let parts):
+                VStack(alignment: .leading, spacing: 2) {
+                    if let label { Text(label.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink3) }
+                    ForEach(parts, id: \.self) { Text($0).font(.callout) }
+                }
+            }
+        }
+    }
+}
+
+/// The die on the stage for the player's own roll, once per roll id, with the engine's number; then
+/// the token stays in the story (`settle`). It is the engine's number and never one of the app's own.
+struct Stage: View {
+    let screen: Screen
+    let settle: (String) -> Void
+
+    var body: some View {
+        if let id = screen.view.stage, let token = screen.view.rolls[id] {
+            Text(face(token))
+                .font(Typeface.literata(56, relativeTo: .largeTitle).weight(.semibold))
+                .minimumScaleFactor(0.4)
+                .lineLimit(1)
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, 16)
+                .frame(minWidth: 120, maxWidth: 260, minHeight: 120, maxHeight: 120)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
+                .accessibilityIdentifier("stage")
+                .task(id: id) {
+                    // Cancelled (another roll took the stage, or the view went): this roll does not settle.
+                    do { try await Task.sleep(for: .seconds(1.4)) } catch { return }
+                    settle(id)
+                }
+        }
+    }
+
+    /// Every face the engine rolled, in its order (advantage and disadvantage roll two).
+    private func face(_ token: RollToken) -> String {
+        let faces = token.d20.isEmpty ? [token.total] : token.d20
+        return faces.map { $0 == $0.rounded() ? String(Int($0)) : String($0) }.joined(separator: " · ")
+    }
+}

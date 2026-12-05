@@ -1,0 +1,178 @@
+import ArtCache
+import Screen
+import SwiftUI
+
+/// The table (design §7.1, spec §5.6): the top with leave, the place and Settings; the pages, the
+/// swipe running Story, Who's where and Map, People from the bar only; the dock above the bar of four.
+/// It draws a `Screen` and nothing else: every rule was applied before it got here.
+public struct TableFrame: View {
+    let screen: Screen
+    @Bindable var state: TableViewState
+    let art: ArtCache?
+    let actions: TableActions
+
+    public init(screen: Screen, state: TableViewState, art: ArtCache?, actions: TableActions) {
+        self.screen = screen
+        self.state = state
+        self.art = art
+        self.actions = actions
+    }
+
+    private var words: TableWords { TableWords(screen.chrome.language) }
+
+    public var body: some View {
+        pages
+            .background(Theme.ground.ignoresSafeArea())
+            .safeAreaInset(edge: .top, spacing: 0) {
+                TopBar(chrome: screen.chrome, words: words, actions: actions)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 8) {
+                VStack(spacing: 8) {
+                    DockView(screen: screen, state: state, words: words, actions: actions)
+                    BottomBar(chrome: screen.chrome, state: state, words: words)
+                }
+            }
+            .overlay { Stage(screen: screen, settle: actions.settle) }
+            .sheet(item: $state.overlay) { overlay in
+                OverlaySheet(overlay: overlay, screen: screen, words: words) { move in
+                    state.overlay = nil
+                    actions.send(.option(move))
+                }
+            }
+            .onChange(of: screen.view.ask?.id, initial: true) { _, id in
+                state.asked(id)
+                askForSheet()
+            }
+            .onChange(of: state.overlay) { _, overlay in
+                if overlay == .hero { askForSheet() }
+            }
+    }
+
+    /// «Лист» asks the table for a fresh sheet when it is old, as /sheet does: at once when a question
+    /// is open, else when the next one opens while the sheet stands open.
+    private func askForSheet() {
+        guard state.overlay == .hero, screen.chrome.sheetStale, screen.view.ask != nil, state.sheetAsked != screen.view.ask?.id else {
+            return
+        }
+        state.sheetAsked = screen.view.ask?.id
+        actions.send(.command(.sheet))
+    }
+
+    @ViewBuilder private var pages: some View {
+        if state.page == .people {
+            PlaceholderPage(mark: .users, word: screen.chrome.tabs.people)
+        } else {
+            TabView(selection: $state.page) {
+                StoryView(screen: screen, art: art, words: words) { state.overlay = .roll($0) }.tag(TableViewState.Page.story)
+                PlaceholderPage(mark: .landPlot, word: screen.chrome.tabs.where).tag(TableViewState.Page.place)
+                PlaceholderPage(mark: .map, word: words.map).tag(TableViewState.Page.map)
+            }
+            #if os(iOS)
+                .tabViewStyle(.page(indexDisplayMode: .never))
+            #endif
+        }
+    }
+}
+
+/// The top (design §7.1): leave on the left, the place or the fight's turn line in the middle,
+/// Settings with its word on the right, and the developer's capsule under it while that mode is on.
+struct TopBar: View {
+    let chrome: Chrome
+    let words: TableWords
+    let actions: TableActions
+
+    var body: some View {
+        HStack(alignment: .top) {
+            Button(action: actions.leave) {
+                Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
+            }
+            .glassEffect(.regular, in: Circle())
+            .accessibilityLabel(words.leave)
+            .accessibilityIdentifier("table.leave")
+            Spacer()
+            if !title.isEmpty {
+                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    .foregroundStyle(chrome.pill?.mine == true ? Theme.accent : Theme.ink)
+                    .padding(.horizontal, 14).frame(height: 44)
+                    .glassEffect(.regular, in: Capsule())
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 6) {
+                Button(action: actions.settings) {
+                    Label(words.settings, systemImage: "gearshape").font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 12).frame(height: 44)
+                }
+                .glassEffect(.regular, in: Capsule())
+                .accessibilityIdentifier("table.settings")
+                if let developer = actions.developer {
+                    Button(words.developer, action: developer).font(.caption.weight(.bold))
+                        .padding(.horizontal, 10).padding(.vertical, 4).glassEffect(.regular, in: Capsule())
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, 12)
+    }
+
+    /// The fight's turn line in a fight, else the place.
+    private var title: String {
+        if chrome.fight == true, let pill = chrome.pill { return pill.text }
+        return chrome.where ?? chrome.place?["name"]?.string ?? chrome.title
+    }
+}
+
+/// The bar of four, each a mark over its word (design §7.1, spec F3): a dot on Map until the map is
+/// first opened, and on Story when a question opens while the player is elsewhere.
+struct BottomBar: View {
+    let chrome: Chrome
+    @Bindable var state: TableViewState
+    let words: TableWords
+
+    var body: some View {
+        HStack(spacing: 0) {
+            item(.story, .bookOpen, chrome.tabs.story, dot: state.storyDot ? words.questionWaiting : nil)
+            item(.place, .landPlot, chrome.tabs.where, dot: nil)
+            item(.map, .map, words.map, dot: state.mapSeen ? nil : words.mapUnopened)
+            item(.people, .users, chrome.tabs.people, dot: nil)
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 56)
+        .glassEffect(.regular, in: Capsule())
+        .padding(.horizontal, 12)
+    }
+
+    /// `dot` is what the dot says to VoiceOver, nil for no dot.
+    private func item(_ page: TableViewState.Page, _ mark: Mark, _ word: String, dot: String?) -> some View {
+        Button {
+            state.page = page
+        } label: {
+            MarkOverWord(mark: mark, word: word)
+                .foregroundStyle(state.page == page ? Theme.ink : Theme.ink2)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(state.page == page ? Theme.fill : .clear, in: Capsule())
+                .overlay(alignment: .topTrailing) {
+                    if dot != nil { Circle().fill(Theme.accent).frame(width: 7, height: 7).padding(.trailing, 18).padding(.top, 6) }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(state.page == page ? .isSelected : [])
+        .accessibilityValue(dot ?? "")
+        .accessibilityIdentifier("bar.\(mark.rawValue)")
+    }
+}
+
+/// A page PR 6 to PR 8 fill: its mark and word, so the bar and the swipe already lead somewhere.
+struct PlaceholderPage: View {
+    let mark: Mark
+    let word: String
+
+    var body: some View {
+        VStack(spacing: 12) {
+            mark.image.resizable().frame(width: 40, height: 40)
+            Text(word).font(Typeface.place)
+        }
+        .foregroundStyle(Theme.ink3)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}

@@ -12,11 +12,27 @@ private let relay = "fedcba9876543210fedcba9876543210"
     #expect(link.relayURL == nil)
 }
 
-@Test func thePageGetsTheSeatTokenOnly() throws {
+@Test func theSeatGetsTheSeatTokenOnly() throws {
     let link = try #require(TableLink(" fineprint://table?host=10.0.0.2&port=8080&token=\(seat)&relay=\(relay)\n"))
-    #expect(link.pageURL.absoluteString == "http://10.0.0.2:8080/index.html?port=8080&token=\(seat)&app=fineprint")
-    #expect(!link.pageURL.absoluteString.contains(relay))
+    #expect(link.seatURL.absoluteString == "ws://10.0.0.2:8080/?token=\(seat)")
+    #expect(!link.seatURL.absoluteString.contains(relay))
     #expect(link.relayURL?.absoluteString == "ws://10.0.0.2:8080/relay?relay=\(relay)")
+}
+
+@Test func artHasNoTokenInItsAddress() throws {
+    let link = TableLink(host: "stas-air.local", port: 4000, seatToken: seat)
+    #expect(link.artURL("plates/mill/s1-green.jpg")?.absoluteString == "http://stas-air.local:4000/art/plates/mill/s1-green.jpg")
+    #expect(link.artURL("../secret") == nil)
+    #expect(link.artURL("portraits//x.jpg") == nil)
+    #expect(link.name == "stas-air")
+    #expect(TableLink(host: "10.0.0.2", port: 1, seatToken: seat).name == "10.0.0.2")
+}
+
+/// The QR code on the Mac holds the same link the table copies (spec L3): the scanner's text is read the same way.
+@Test func aScannedCodeIsTheSameLink() throws {
+    let text = "fineprint://table?host=stas-air.local&port=51234&token=\(seat)&relay=\(relay)"
+    #expect(TableLink(text) == TableLink(host: "stas-air.local", port: 51_234, seatToken: seat, relayToken: relay))
+    #expect(TableLink("https://example.com/\(seat)") == nil)
 }
 
 @Test func theLinkSurvivesBeingKept() throws {

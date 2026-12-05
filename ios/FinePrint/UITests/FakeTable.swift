@@ -1,0 +1,76 @@
+import Foundation
+import Network
+
+/// A table on 127.0.0.1 for the UI tests (picture-book system design §8): it plays a recorded tape's
+/// messages to every seat socket that opens, as the table's `WebSeat` sends them, and ignores what the
+/// seat says back. The simulator's app reaches it on the Mac's own loopback.
+final class FakeTable: @unchecked Sendable {
+    let token = "0123456789abcdef0123456789abcdef"
+    private let listener: NWListener
+    private let frames: [Data]
+    private var connections: [NWConnection] = []
+    private let queue = DispatchQueue(label: "fake-table")
+
+    /// Plays the tape's messages up to, not including, line `upTo`.
+    init(tape name: String, upTo end: Int) throws {
+        let parameters = NWParameters.tcp
+        let socket = NWProtocolWebSocket.Options()
+        socket.autoReplyPing = true
+        parameters.defaultProtocolStack.applicationProtocols.insert(socket, at: 0)
+        listener = try NWListener(using: parameters, on: .any)
+        let url = try unwrapURL(Bundle(for: FakeTable.self).url(forResource: name, withExtension: "tape.jsonl"))
+        let lines = try Data(contentsOf: url).split(separator: UInt8(ascii: "\n")).prefix(end)
+        frames = lines.compactMap { Self.frame(Data($0)) }
+    }
+
+    /// Starts listening and returns the link that sits at this table.
+    func start() throws -> String {
+        let ready = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+        listener.newConnectionHandler = { [weak self] connection in self?.serve(connection) }
+        listener.start(queue: queue)
+        guard ready.wait(timeout: .now() + 5) == .success, let port = listener.port?.rawValue else { throw FakeTableError.noPort }
+        return "fineprint://table?host=127.0.0.1&port=\(port)&token=\(token)"
+    }
+
+    func stop() {
+        listener.cancel()
+        queue.sync { connections.forEach { $0.cancel() } }
+    }
+
+    private func serve(_ connection: NWConnection) {
+        connections.append(connection)
+        connection.start(queue: queue)
+        receive(connection)
+        for frame in frames {
+            let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
+            let context = NWConnection.ContentContext(identifier: "frame", metadata: [metadata])
+            connection.send(content: frame, contentContext: context, isComplete: true, completion: .idempotent)
+        }
+    }
+
+    /// Reads and drops what the seat sends (`resume`, `intent`), so the socket stays open.
+    private func receive(_ connection: NWConnection) {
+        connection.receiveMessage { [weak self] _, _, _, error in
+            if error == nil { self?.receive(connection) }
+        }
+    }
+
+    /// A tape line as the wire frame: an event line gains its `type`, a message line is the message,
+    /// and the page's own actions are not sent.
+    private static func frame(_ line: Data) -> Data? {
+        guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { return nil }
+        if let message = object["message"] { return try? JSONSerialization.data(withJSONObject: message) }
+        guard let event = object["event"], let seq = object["seq"] else { return nil }
+        return try? JSONSerialization.data(withJSONObject: ["type": "event", "seq": seq, "event": event])
+    }
+}
+
+enum FakeTableError: Error {
+    case noPort, noTape
+}
+
+private func unwrapURL(_ url: URL?) throws -> URL {
+    guard let url else { throw FakeTableError.noTape }
+    return url
+}

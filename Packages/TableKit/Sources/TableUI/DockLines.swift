@@ -1,0 +1,157 @@
+import Screen
+import Seat
+import SwiftUI
+
+/// The moves of the whole dock, top to bottom: the table's line on a refused move, the card or the
+/// question, then each move a whole line (a fight's moves as tiles, with "End turn" under them), and
+/// "What else" last and quieter when the table has more than the lines show.
+struct DockLines: View {
+    let screen: Screen
+    @Bindable var state: TableViewState
+    let words: TableWords
+    let actions: TableActions
+
+    private var dock: DockChrome { screen.chrome.dock }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let refusal = dock.refusal { Text(refusal).font(.footnote).foregroundStyle(Theme.ink2) }
+            ForEach(dock.spent, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.ink2) }
+            if let text = screen.view.card?.card["text"]?.string { Text(text).font(Typeface.narration) }
+            if let lead = dock.sheet?.lead ?? dock.sheet?.question { Text(lead).font(Typeface.narration).foregroundStyle(Theme.ink) }
+            if lineCount > 6 {
+                // A long pick scrolls within the dock rather than run off the screen.
+                ScrollView { VStack(alignment: .leading, spacing: 6) { moves } }.frame(height: 340)
+            } else {
+                moves
+            }
+        }
+    }
+
+    private var lineCount: Int {
+        dock.sheet?.forced == true ? (dock.sheet?.groups.flatMap(\.moves).count ?? 0) : dock.chips.count
+    }
+
+    private var isPick: Bool { screen.view.ask?.prompt.kind == .pick }
+
+    @ViewBuilder private var moves: some View {
+        if let reaction = dock.sheet?.reaction {
+            reactionLines(reaction)
+        } else if let card = dock.card {
+            ForEach(card.choices, id: \.id) { choice in
+                MoveLine(text: choice.text, votes: choice.votes, style: choice.id == card.decided ? .accent : .plain) {
+                    choice.number.map { actions.send(.option($0)) }
+                }
+                .disabled(choice.number == nil || !card.asked || !dock.open)
+            }
+            if let own = card.own { Text(own).font(.footnote).foregroundStyle(Theme.ink2) }
+            // The line that fell once the card was decided (the table's words).
+            if let fell = card.fell { Text(fell).font(Typeface.narration).foregroundStyle(Theme.ink) }
+        } else if dock.sheet?.forced == true {
+            ForEach(dock.sheet?.groups.flatMap(\.moves) ?? [], id: \.number) { move in
+                MoveLine(text: move.label, side: move.side, style: .plain) { actions.send(.option(move.number)) }
+            }
+            // A pick (whom to strike, where to move) can be left without choosing.
+            if isPick { MoveLine(text: words.back, style: .quiet) { actions.send(.back) } }
+        } else if dock.budget != nil {
+            tiles
+        } else {
+            ForEach(dock.chips, id: \.number) { move in
+                MoveLine(text: move.label, style: .plain) { actions.send(.option(move.number)) }
+            }
+            if let more = dock.more { MoveLine(text: more, style: .quiet) { state.overlay = .moves } }
+        }
+    }
+
+    /// A reaction on offer is filled with the accent, and "no" is the quiet line; several on offer are
+    /// ordinary numbered lines (Stas, 2026-12-04).
+    @ViewBuilder private func reactionLines(_ reaction: DockChrome.Sheet.Reaction) -> some View {
+        if let answers = reaction.answers {
+            ForEach(answers, id: \.number) { answer in
+                MoveLine(text: answer.label, style: .plain) { actions.send(.option(answer.number)) }
+            }
+        } else {
+            MoveLine(text: [reaction.yes, reaction.what].compactMap(\.self).joined(separator: ": "), style: .accent) {
+                actions.send(.reaction(take: true))
+            }
+        }
+        MoveLine(text: reaction.no, style: .quiet) { actions.send(.reaction(take: false)) }
+    }
+
+    /// A fight turn: tiles in two columns, each move with what it costs; "What else" the last tile;
+    /// "End turn" one line under them.
+    private var tiles: some View {
+        VStack(spacing: 6) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                ForEach(dock.chips, id: \.number) { move in
+                    MoveTile(title: move.label, cost: move.cost, quiet: false) { actions.send(.option(move.number)) }
+                }
+                if let more = dock.more { MoveTile(title: more, cost: nil, quiet: true) { state.overlay = .moves } }
+            }
+            if let end = dock.endTurn { MoveLine(text: end.label, style: .plain) { actions.send(.option(end.number)) } }
+        }
+    }
+}
+
+/// One move, a whole sentence on a line 44 high.
+struct MoveLine: View {
+    enum Style { case plain, accent, quiet }
+
+    let text: String
+    var side: String?
+    var votes: [DockChrome.Card.Vote] = []
+    let style: Style
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(text).font(.body.weight(style == .quiet ? .regular : .semibold)).multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                if let side { Text(side).font(.footnote).foregroundStyle(Theme.ink2) }
+                ForEach(votes, id: \.who) { vote in
+                    Text(vote.initial).font(.caption2.weight(.bold)).frame(width: 24, height: 24).background(Theme.fill2, in: Circle())
+                        .overlay(Circle().strokeBorder(vote.mine ? Theme.accent : .clear, lineWidth: 2))
+                        .accessibilityLabel(vote.name)
+                }
+            }
+            .foregroundStyle(style == .accent ? Theme.onAccent : style == .quiet ? Theme.ink2 : Theme.ink)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(background, in: RoundedRectangle(cornerRadius: 18))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var background: Color {
+        switch style {
+        case .plain: Theme.fill
+        case .accent: Theme.accent
+        case .quiet: .clear
+        }
+    }
+}
+
+/// One move of a fight turn, its cost under its name.
+struct MoveTile: View {
+    let title: String
+    let cost: String?
+    let quiet: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(quiet ? .regular : .semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                if let cost { Text(cost).font(.caption).foregroundStyle(Theme.ink2) }
+            }
+            .foregroundStyle(quiet ? Theme.ink2 : Theme.ink)
+            .padding(10)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .background(quiet ? .clear : Theme.fill, in: RoundedRectangle(cornerRadius: 18))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
