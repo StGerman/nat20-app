@@ -80,17 +80,14 @@ struct DockLines: View {
         MoveLine(text: reaction.no, style: .quiet) { actions.send(.reaction(take: false)) }
     }
 
-    /// A fight turn: tiles in two columns, each move with what it costs; "What else" the last tile;
-    /// "End turn" one line under them.
+    /// A fight turn: each move a line with its mark, cost and target; "What else" and "End turn" as two
+    /// quiet halves under them (design §7.1, variant F).
     private var tiles: some View {
         VStack(spacing: 6) {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
-                ForEach(dock.chips, id: \.number) { move in
-                    MoveTile(label: move.label, cost: move.cost, target: move.targetHandle, art: art) { actions.send(.option(move.number)) }
-                }
-                if let more = dock.more { MoveTile(label: more, cost: nil, quiet: true, art: nil) { state.overlay = .moves } }
+            ForEach(dock.chips, id: \.number) { move in
+                FightLine(move: move, art: art) { actions.send(.option(move.number)) }
             }
-            if let end = dock.endTurn { MoveLine(text: end.label, style: .plain) { actions.send(.option(end.number)) } }
+            FightHalves(more: dock.more, endTurn: dock.endTurn, openMore: { state.overlay = .moves }, end: { actions.send(.option($0)) })
         }
     }
 }
