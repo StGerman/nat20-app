@@ -190,6 +190,12 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
   - Under the lines stand two quiet halves of one row: "What else" with `ellipsis` at the left and "End turn" with `hourglass` at the right. "End turn" was a bold line of the full width, the heaviest thing in the dock; it is now no louder than "What else". It keeps the right half when the table has no more moves to show, so it never moves under the thumb.
   - When foes are ready to give up, the table's line that accepts it comes first and takes `handshake` (AGT-169 in nat20-table); "Fight on" takes `swords`, here and in the surrender question.
   - What it needs: the move's name apart from its target, the target (who, and whether in reach) and the kind of move. The table already sends the target and the kind with a choice that has them, and the name only joined into the label. The app never cuts the table's label apart to find the name; the table sends it as a field of its own, which is an addition to the seat wire and no change to the page. The Swift screen's move gains the three, under "Swift first, page frozen" (§4).
+- **Once the turn's main move is made** (Stas, 2026-12-05, decisions 32 and 33, after a first-time player's first fight on the phone; the Fight dock page's lower rows). The dock said "Dash, Disengage, Dodge, …, Longsword strike, Unarmed strike: no strength or charges are left for this", and she asked where her strength and charges had gone; under it stood a healing potion for the hero, who was unhurt, and she did not see why she would want one.
+  - **One told line, no list.** When the turn's action is spent the dock opens with one line in the system font, `ink-2`: "Your main move this turn is made. You still have time for something small." (Russian: «Главное дело этого хода сделано. Осталось время на что-то небольшое.», which addresses nobody, so it holds whichever form of address the app takes.) With no Bonus Action left it is the first sentence alone. The moves that are closed are not listed in the dock; they stand in "What else" under "Not now", each with its own reason.
+  - **The reason is the true one.** The engine closes a move with one reason, `insufficient_resource`, whether the turn's action is gone, the move's own uses ran out or the walk is too long, and the table had one sentence for all three; the English seat showed the engine's own sentence, "The actor lacks the resources this option costs." The table tells the three apart by the turn's `budget` and the move's `cost`, in both languages: "No time left for this on this turn." (the words `action_already_used` has), "Used up; it comes back after a rest.", "Too far to walk this turn." No engine sentence reaches a player.
+  - **A line needs a reason.** After the main move, the dock's lines hold only a move the dock can give a reason for: a strike the hero can still make at a foe, and healing for someone hurt. Healing (a potion, Second Wind, a healing spell) stands in the dock only for a creature the table shows as bloodied or down, the hero included, and that rule holds before the main move too. The reason stands at the right, under the target's name, in `harm`: the table's band word for bloodied, and "unconscious" («без сознания») for down, because the band's Russian word «вне боя» under a potion was read as "the potion works only out of combat". What is left of a move that runs out stands under its name in place of its cost: "2 left".
+  - **Nobody hurt, no strike left:** no lines. The dock is the told line, "What else" and "End turn", and the field. Every move the table offers is still in "What else"; Action Surge is there too, and coming forward after the main move is a question for later, not decided here.
+  - What it needs from the table: the told line and the three reasons as its words; a choice that heals says so, so the app stops guessing it from the move's id; the health bands already ride the seat's `situation`.
 - On a 390 width it stands 224 high with three moves and 288 on a fight turn with three moves, against 126 for today's dock, whose one line of chips runs off the screen at three moves. The fold with no question open is what pays for it.
 - The states other than the open question (the player's own words, a fight turn, a card after the vote, a reaction, no question open) are drawn for this layout on the same page, in English, in Russian and in the dark theme, with the keyboard up beside them. Stas took them as drawn, with the reaction's fill as his one change. Two of those boards are replaced since: the fight turn and the keyboard, by the Fight dock page (2026-12-05, above and below).
 - With the keyboard up the bar gives way and the dock rides on the keyboard. While the player types, the table's moves fold away (Stas, 2026-12-05): the dock is the portrait, the field and Send, 70 high, and the story gets the room back; on his phone a fight turn with the keyboard up had left three lines of it. The moves return when the keyboard goes. A card's choices and a reaction's answers do not fold: they are the question being answered. This replaces the keyboard board of the Dock page, where the lines stayed in reach.
@@ -204,7 +210,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 | speech | a 28 face and the name as a label in the system font, the words in Literata |
 | words (the player's) | as speech, the name in `accent` |
 | act | one line in the system font, `ink-2` |
-| fact | the engine's fine print, 12.5/17 serif, roll tokens in it |
+| fact | the engine's fine print, 12.5/17 serif; its rolls fold into one quiet line under it (below) |
 | refused | the table's line when a move is refused or already spent, in the system font, `ink-2`; never "you typed it wrong" |
 | note | "New ink on the map." with «Показать», after the narration that told the deed |
 | place | an eyebrow in small caps over the next row |
@@ -215,6 +221,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 | info | a ruled block in the system font |
 | end | a centred closing line and "leave the table" |
 
+- **The reader turns the page** (decision 34; the Fight dock page's lower rows, board "Turn the page"). On the road to the mill a first-time player had not finished the Narrator's last lines when the chapter page took the screen, and the fight began at once: the page opened the moment the table named the new place and held a second and a half at most. Now the old place keeps the screen. The dock becomes one line with `book-open`, "Turn the page" («Перевернуть страницу»), and everything the table sends from the new place's line on (its lines, its pictures, a question) is held until the tap; the place's pictures are fetched meanwhile, so the chapter page that follows the tap mostly holds its least. The first place of a game opens by itself, as does a place that opens with nothing told since the last one. On Map and People the dock's one line says the page waits, and Story gets its dot (§7.1). The table is not asked to wait: it waits for the player's answer as it always does, and the phone goes on carrying the model calls while the page is unturned.
 - **A new place turns the page** (decisions 22 to 29; the canvas's Scene opening page, boards J, Q, R and S). The page holds, centred: the place's drawing, up to 132 high; its name in Literata 36, semibold; a hairline; its `look` in italics, `ink-2`. The hairline is the loader: the accent draws along it as the place's pictures arrive. The page holds for at least 0.5 s and at most 1.5 s, then the whole scene appears at once, the opener's picture first. Under Reduce Motion nothing draws and the page is swapped plainly. The page adds no words: no caption, no "chapter", no number.
   - **Fetch ahead.** When the table names a place, the app fetches its picture, its plans and the faces of those present before their rows are on the screen; a picture the table refused is asked for again when the screen's data changes. Nothing is fetched that the table has not handed out (§10).
   - **The drawing** is the one this place has on the party's map: the Dead Man's pencil, with the company's ink where the company has drawn onto it. A place with no drawing on the map takes one drawn for this page in the Dead Man's hand, made the way the map's are (nat20-table `tools/mapgen`). A drawing made for the page does not go onto the map and takes none of a place's three entries there.
@@ -225,7 +232,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
   - **No drawing, or it fails to load:** the name, the hairline and the `look` alone (§11).
 - **Drop cap** (3 lines, in `accent`, Literata) and the **meeting face** (44, at the line's start) are one paragraph view built on TextKit exclusion paths: `UIViewRepresentable` on the phone, `NSViewRepresentable` on the Mac. SwiftUI's `Text` cannot wrap text around a shape.
 - **Names** are tappable (link attributes) and open the person's card (§7.5).
-- **A roll token** "no. 11" opens the fine print for that roll: "Roll no. 11", what was rolled, by whom.
+- **What was rolled** (decision 35; replaces the roll tokens). A told line that had rolls gets one quiet line under it: the die mark and "what was rolled" («что выпало»), in the system font, `ink-3`. It opens the fine print for all of that line's rolls at once: each as "Roll no. 11", what was rolled, by whom. The story no longer shows "Roll no. 56  Roll no. 57" in the accent under every blow. Rule 4 is kept where it binds: the record cites every roll by its id, the audit reads the record, and the player can still open every roll that touched the line.
 - **The die** appears on the stage for the player's own roll, once per roll id, showing the engine's number. It is the wireframe d20, drawn in a SwiftUI `Canvas`; no chrome die is planned (decision 5).
 - **Preview** (the Narrator typing) is the last row in `ink-3`.
 
@@ -323,7 +330,7 @@ The screens before the table (§7.6) add these lines, in English here; the Russi
 - "Legend", the folded legend's button (§7.4).
 - "How much of your plan is left", "Settings", "Done", "Reading", "Appearance", "As on the phone", "Light", "Dark", "Vibrate when it is your turn", "About", "Version", "Credits and licences".
 
-The marks these screens use that the guide's 16 lack (settings, the code to scan, a link that leaves the app, a row's arrow, the check, the developer capsule's) join the guide first. The six the fight turn adds (`sword`, `sparkles`, `hand`, `hourglass`, `ellipsis`, `handshake`) joined it on 2026-12-05. The fight turn adds no sentence: "walk", "another target", "What else", "End turn" and the cost words are the table's own, now set apart instead of joined into one label. The ChatGPT mark is not one of ours and is bundled as OpenAI provides it (§7.6).
+The marks these screens use that the guide's 16 lack (settings, the code to scan, a link that leaves the app, a row's arrow, the check, the developer capsule's) join the guide first. The six the fight turn adds (`sword`, `sparkles`, `hand`, `hourglass`, `ellipsis`, `handshake`) joined it on 2026-12-05. The fight turn adds no sentence: "walk", "another target", "What else", "End turn" and the cost words are the table's own, now set apart instead of joined into one label. Decisions 32 to 35 add two marks, `book-open` for "Turn the page" and `dice-5` for "what was rolled", which join the guide first, and these words, which are the table's and were read by Vera (§16): the told line after the main move, the two reasons "Used up; it comes back after a rest." and "Too far to walk this turn.", "unconscious", "Turn the page" and "what was rolled". The ChatGPT mark is not one of ours and is bundled as OpenAI provides it (§7.6).
 
 ## 10. Rules 3 and 4
 
@@ -437,6 +444,15 @@ Decided on 2026-12-05, on a shot of the built Table link screen («поменя�
 |---|---|---|---|
 | 31 | Table link and Sign in, to match the chapter page | T2: the book's title page in the chapter page's layout, with the company's quill over the name and the button at the foot (§7.6) | The same |
 
+Decided on 2026-12-05, after a first-time player's first fight on the phone («Все да» to the four recommendations), from the options drawn on the canvas's Fight dock page:
+
+| # | Question | Decided | Recommended was |
+|---|---|---|---|
+| 32 | The dock's line about spent moves («Куда делись силы и заряды?») | One told line and no list; the closed moves stay in "What else", each with its true reason (§7.1) | The same |
+| 33 | When the dock shows quick moves («не понятно зачем нужно зелье лечения») | A line needs a reason: healing only for someone hurt, the reason and what is left on the line; nobody hurt, no lines (§7.1) | The same |
+| 34 | A new place came before the last lines were read | The reader turns the page: "Turn the page" in the dock, the new place held until the tap (§7.2) | The same |
+| 35 | "Roll no. 11" under the told lines («особенного смысла их показывать я не вижу») | Folded into one quiet line, "what was rolled", which opens the same fine print (§7.2) | The same |
+
 
 ## 16. Read by
 
@@ -482,6 +498,18 @@ What did not change: "Fine Print" read to her as a link to terms ("I thought it 
 > "Accept the surrender of goblin 1" reads like an official form after "It yields. Your call."
 
 None of these lines changes here: they are the table's, and they go to the tone guide with row 7's three. Her question about "End turn" is the risk named in row 19.
+
+**Vera on the dock after the strike, the page turn and the rolls** (the `vera` subagent, 2026-12-05, three rounds, in Russian and in English; she read the dock's text with the story above it). The first wording failed and is not used: of "You have acted this turn. Before it ends you still have one Bonus Action and can move." she asked "a bonus for what?", and of the band word under the potion's target: «Самое непонятное место. Я прочла это как «зелье можно пить только вне боя», то есть сейчас нельзя.» The lines of §7.1 and §7.2 she read like this:
+
+> The obvious small thing is to give Ilsa a healing potion, and I have two. That's what I'd tap. On the second screen I can see the other choices, and I can see what's off the table and why.
+
+> "Your main move this turn is made. You still have time for something small.": I worked it out, but why is drinking a potion small and swinging a sword big? I'm accepting the rule without understanding it.
+
+> "[a grey line with a small die] what was rolled": what am I supposed to do with that? Is it a dice roll I should be reading? I'd ignore it and hope nothing depends on it.
+
+> The road scene ends on a single "Turn the page" button. That's fine; it's a book.
+
+In Russian: «Ильза без сознания, а у меня два зелья, так что я нажму «Зелье лечения»», and of the page: «Это настоящее начало главы, и хочется перевернуть страницу.» What she still stumbled on, left as it is: the two "No time left for this on this turn." in a row read "like a form"; "Action Surge. Used up": "I never used it, so how is it already gone?" (the example was Claude's, not a game's); "Dodge" as a main move, "Go…", and the Fighter's moves by their names, which is what "What else" holds today.
 
 **Zoya on the chapter page's drawings** (the `zoya` subagent, 2026-12-05) chose what the Dead Man drew, against the places' records, the map's notes and her own earlier pages on his drawings. Her rule: "A place shows the Dead Man's drawing at the map place it sits `in`, with any company ink drawn onto that drawing. A separate company drawing stays on the map only." Her picks stand in §7.2 except where rows 24 to 26 and 28 overrule her. On the mill: "He knew the lane and the dogs, never the inside. A smuggler's drawing of Pell's cellar would plant a fact nobody wrote." On Saltmouth: "Boat: cut. On a dead smuggler's map a boat reads as *his* boat, and no card answers that." and, of the gull, "Of the whole town (walls, charter, warden) he drew the one thing there that pays no duty. The page never says so." On Wendford after the stocks: "On a page shown at every return, the hat mocks Col more than it mocks the institution, and the deed already shows on the map." She proposed no captions, so the page adds no player-facing words and Vera was not asked. Her page and the drawings are in the project's files (`assets/generations/chapter-ornaments-v1/`), not in a repository.
 
