@@ -22,7 +22,7 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
 }
 
 @Test func everyMarkHasAFile() {
-    #expect(Mark.allCases.count == 16)
+    #expect(TableUI.Mark.allCases.count == 22)
 }
 
 /// A face is asked for by its handle, then by the handle without its number, as the table's `faceFiles` serves it.
@@ -85,4 +85,27 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
     #expect(MoveLabel("Longsword attack → goblin 2").targetLine == "goblin 2")
     #expect(MoveLabel("Second Wind") == MoveLabel(title: "Second Wind"))
     #expect(MoveLabel("Удар длинным мечом, другая цель…") == MoveLabel(title: "Удар длинным мечом, другая цель…"))
+}
+
+/// Each kind of fight move has its mark, and one the app does not know gets `hand` (design §7.1).
+@Test(arguments: [
+    ("melee_attack/longsword", TableUI.Mark.sword), ("unarmed_attack", .sword), ("use/potion_of_healing", .flaskRound),
+    ("fighter/second_wind", .heartPulse), ("dodge", .shield), ("dash", .footprints), ("move", .footprints),
+    ("spell/fire_bolt", .sparkles), ("accept_surrender", .handshake), ("fight_on", .swords), ("end_turn", .hourglass),
+    ("fighter/action_surge", .hand), ("help/assist_ability_check", .hand),
+])
+func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
+    #expect(TableUI.Mark.move(kind) == mark)
+}
+
+/// While the player types the moves fold away, but a card's choices and a reaction's answers stay.
+@Test func theMovesFoldWhileTypingButACardOrReactionStays() throws {
+    let plain = DockChrome(form: "moves", placeholder: "", open: true, spent: [], chips: [])
+    #expect(foldsWhileTyping(plain))
+    var reaction = plain
+    reaction.sheet = .init(forced: true, reaction: .init(yes: "yes", no: "no"))
+    #expect(!foldsWhileTyping(reaction))
+    var card = plain
+    card.card = .init(asked: true, choices: [])
+    #expect(!foldsWhileTyping(card))
 }

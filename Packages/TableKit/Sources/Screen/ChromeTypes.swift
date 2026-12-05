@@ -14,10 +14,19 @@ public struct Chrome: Equatable, Sendable, Encodable {
         public var side: String?
         /// Swift's own: the handle of the move's one target, when the table names it, for its face.
         public var targetHandle: String?
+        /// Swift's own (table #613): the move's own name and its target's, apart from the label.
+        public var moveName: String?
+        public var targetName: String?
+        // Swift's own: the target stands in reach, so no walk is needed (absent: no target).
+        // swiftlint:disable:next discouraged_optional_boolean - absent when the move has no target
+        public var targetInReach: Bool?
+        /// Swift's own: the move's kind (`about.id`), for its mark, and whether it opens a pick of targets.
+        public var moveKind: String?
+        public var opensPick = false
 
         private enum CodingKeys: String, CodingKey {
             case number = "n"
-            case id, label, cost, summary, side, targetHandle
+            case id, label, cost, summary, side, targetHandle, moveName, targetName, targetInReach, moveKind, opensPick
         }
     }
 
