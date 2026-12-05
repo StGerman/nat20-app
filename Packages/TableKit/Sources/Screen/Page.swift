@@ -57,6 +57,9 @@ public struct PageView: Equatable, Sendable, Encodable {
     /// The first row since the human last answered.
     public var fresh = 0
     public var next = 0
+    /// Swift's own: the party's map as last sent, and the story's lines of new ink on it (MAP-40).
+    public var partyMap: PartyMap?
+    public var mapNotes: [MapNote] = []
 
     public init() {}
 

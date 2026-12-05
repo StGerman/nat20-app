@@ -19,6 +19,9 @@ public enum Theme {
     public static let glassSolid = color("glass-solid")
     public static let dim = color("dim")
     public static let shadow = color("shadow")
+    /// The party's map only: the Dead Man's pencil and the company's ink (design system, the party's map).
+    public static let pencil = color("pencil")
+    public static let mapInk = color("map-ink")
 
     private static func color(_ name: String) -> Color {
         Color(name, bundle: .module)

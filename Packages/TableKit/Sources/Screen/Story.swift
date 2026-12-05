@@ -71,6 +71,10 @@ extension PageView {
     }
 
     private func situated(_ event: TableEvent) -> PageView {
+        mapped(event).placed(event)
+    }
+
+    private func placed(_ event: TableEvent) -> PageView {
         let since = Array(story.dropFirst(looked))
         let people = event.body["situation"]?["people"]?.array ?? []
         let first = !sawPeople && !people.isEmpty

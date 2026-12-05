@@ -30,9 +30,22 @@ public final class TableViewState {
     public var page: Page = .story {
         didSet {
             if page == .story { storyDot = false }
-            if page == .map { mapSeen = true }
+            if oldValue == .map, page != .map { (showing, mapSheet) = ([], nil) }
+            guard page == .map, oldValue != .map else { return }
+            // The legend is open the first time the map opens in a game, folded after (spec P3).
+            legendOpen = !mapSeen
+            mapSeen = true
+            mapNew = false
         }
     }
+    /// The legend at the map's foot stands open.
+    public var legendOpen = false
+    /// New company ink since the map was last open: a dot on Map (design §6.1).
+    public var mapNew = false
+    /// The pieces «Показать» fades in, and the sheet it opens on.
+    public var showing: [String] = []
+    public var mapSheet: String?
+    private var notesSeen = 0
     public var typed = ""
     public var overlay: Overlay?
     /// A question opened while the player was on another page (spec F3).
@@ -48,6 +61,22 @@ public final class TableViewState {
 
     public init(mapSeen: Bool = false) {
         self.mapSeen = mapSeen
+    }
+
+    /// The story's lines of new ink: a new one dots Map while the player is elsewhere.
+    func noted(_ count: Int) {
+        // A rebuilt screen (another run) starts its count again.
+        if count < notesSeen { (notesSeen, showing, mapSheet) = (count, [], nil) }
+        guard count > notesSeen else { return }
+        notesSeen = count
+        if page != .map { mapNew = true }
+    }
+
+    /// «Показать»: the map opens at the note, its new pieces fading in.
+    func show(_ fresh: [String], on sheet: String?) {
+        showing = fresh
+        mapSheet = sheet
+        page = .map
     }
 
     /// A new question is open: a dot on Story when the player is elsewhere. True when it is new.
