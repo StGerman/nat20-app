@@ -1,3 +1,4 @@
+import ArtCache
 import Screen
 import SwiftUI
 
@@ -6,6 +7,7 @@ struct OverlaySheet: View {
     let overlay: TableViewState.Overlay
     let screen: Screen
     let words: TableWords
+    let art: ArtCache?
     let choose: (Int) -> Void
 
     var body: some View {
@@ -15,6 +17,13 @@ struct OverlaySheet: View {
                 case .hero: HeroSheet(sheet: screen.sheet, later: Words(screen.chrome.language).text("ui.page.sheetLater"))
                 case .roll(let id): roll(id)
                 case .moves: moves
+                case .person(let id):
+                    if let person = screen.view.people.map(Person.init).first(where: { $0.id == id }) {
+                        PersonCard(person: person, words: words, art: art)
+                    } else {
+                        // Gone from the list while the card was open: it says so rather than stand empty.
+                        Text(words.states["elsewhere"] ?? "").font(.subheadline).foregroundStyle(Theme.ink2)
+                    }
                 }
             }
             .padding(24)

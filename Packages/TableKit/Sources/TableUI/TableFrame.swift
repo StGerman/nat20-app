@@ -34,7 +34,7 @@ public struct TableFrame: View {
             }
             .overlay { Stage(screen: screen, settle: actions.settle) }
             .sheet(item: $state.overlay) { overlay in
-                OverlaySheet(overlay: overlay, screen: screen, words: words) { move in
+                OverlaySheet(overlay: overlay, screen: screen, words: words, art: art) { move in
                     state.overlay = nil
                     actions.send(.option(move))
                 }
@@ -60,7 +60,7 @@ public struct TableFrame: View {
 
     @ViewBuilder private var pages: some View {
         if state.page == .people {
-            PlaceholderPage(mark: .users, word: screen.chrome.tabs.people)
+            PeoplePage(screen: screen, art: art) { state.overlay = .person($0) }
         } else {
             TabView(selection: $state.page) {
                 StoryView(screen: screen, art: art, words: words) { state.overlay = .roll($0) }.tag(TableViewState.Page.story)
