@@ -18,7 +18,8 @@ struct DockLines: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let refusal = dock.refusal { Text(refusal).font(.footnote).foregroundStyle(Theme.ink2) }
-            ForEach(dock.spent, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.ink2) }
+            // A fight turn lists no closed move: they wait in "What else" with their reasons (decision 32).
+            if dock.budget == nil { ForEach(dock.spent, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.ink2) } }
             if let text = screen.view.card?.card["text"]?.string { Text(text).font(Typeface.narration) }
             if let lead = dock.sheet?.lead ?? dock.sheet?.question { Text(lead).font(Typeface.narration).foregroundStyle(Theme.ink) }
             if lineCount > 6 {
@@ -84,10 +85,29 @@ struct DockLines: View {
     /// quiet halves under them (design §7.1, variant F).
     private var tiles: some View {
         VStack(spacing: 6) {
-            ForEach(dock.chips, id: \.number) { move in
-                FightLine(move: move, art: art) { actions.send(.option(move.number)) }
+            // The turn's main move is made: one told line, no list (decision 32).
+            if dock.mainMade {
+                Text(dock.bonusLeft ? words.mainMade + " " + words.timeForSmall : words.mainMade)
+                    .font(.subheadline).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("dock.mainMade")
+            }
+            ForEach(dock.fightLines ?? dock.chips, id: \.number) { move in
+                FightLine(move: move, band: band(move), art: art) { actions.send(.option(move.number)) }
             }
             FightHalves(more: dock.more, endTurn: dock.endTurn, openMore: { state.overlay = .moves }, end: { actions.send(.option($0)) })
+        }
+    }
+}
+
+extension DockLines {
+    /// How the one a healing line is for stands, in harm: the table's band word for bloodied, and
+    /// "unconscious" for down (the band's «вне боя» read as "only out of a fight").
+    func band(_ move: Chrome.Move) -> String? {
+        switch move.healthBand {
+        case "bloodied": Words(screen.chrome.language).text("ui.panel.health.bloodied")
+        case "down": words.unconscious
+        default: nil
         }
     }
 }

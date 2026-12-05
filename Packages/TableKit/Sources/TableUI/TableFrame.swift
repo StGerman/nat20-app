@@ -38,7 +38,7 @@ public struct TableFrame: View {
             }
             .safeAreaBar(edge: .bottom, spacing: 8) {
                 VStack(spacing: 8) {
-                    DockView(screen: screen, state: state, words: words, art: art, actions: actions)
+                    DockView(screen: screen, state: state, words: words, art: art, actions: actions, turnPage: pageTurned)
                     if !state.keyboardUp { BottomBar(chrome: screen.chrome, state: state, words: words) }
                 }
                 .onGeometryChange(for: CGFloat.self) {
@@ -91,13 +91,39 @@ public struct TableFrame: View {
     private var lastOpener: StoryLine? { screen.view.story.last { $0.beat == .plate } }
 
     /// A place that opens after the screen stood holds the page for a beat (scene opening J); the opener
-    /// already there when the table is joined does not.
+    /// already there when the table is joined does not. When something was told since the last place,
+    /// the reader turns the page (decision 34): the new place and all after it wait for the tap.
     private func turnThePage(to id: Int?) {
         defer { state.openerSeen = id }
-        guard let id, let line = lastOpener, state.openerSeen != nil, state.openerSeen != id else { return }
+        guard let id, lastOpener != nil, let seen = state.openerSeen, seen != id else { return }
+        if state.heldFrom == nil, toldSince(seen, before: id) {
+            state.heldFrom = id
+            if state.page != .story { state.storyDot = true }
+        } else if state.heldFrom == nil {
+            openTheChapter()
+        }
+    }
+
+    /// The tap on "Turn the page": the held place shows, its chapter page first.
+    private func pageTurned() {
+        state.heldFrom = nil
+        state.page = .story
+        openTheChapter()
+    }
+
+    private func openTheChapter() {
+        guard let line = lastOpener else { return }
         let (asks, drawing) = (ArtAhead.asks(screen), line.chapterDrawing)
         state.turning?.cancel()
         state.turning = Task { await state.open(line, drawing: drawing, asks: asks, art: art, quietly: reduceMotion) }
+    }
+
+    /// Whether the table told anything between the last place's line and the new one's.
+    private func toldSince(_ last: Int, before id: Int) -> Bool {
+        let story = screen.view.story
+        guard let from = story.firstIndex(where: { $0.id == last }), let to = story.firstIndex(where: { $0.id == id }), from < to
+        else { return false }
+        return story[(from + 1)..<to].contains { [.narration, .speech, .words].contains($0.beat) }
     }
 
     @ViewBuilder private var pages: some View {
@@ -106,9 +132,9 @@ public struct TableFrame: View {
         } else {
             TabView(selection: $state.page) {
                 StoryView(
-                    screen: screen, art: art, words: words, openRoll: { state.overlay = .roll($0) },
+                    screen: screen, art: art, words: words, openRoll: { state.overlay = .rolls($0) },
                     showNote: { state.show($0.fresh, on: $0.fresh.first?.split(separator: ".").first.map(String.init)) },
-                    bars: (state.topBarBottom, state.dockTop)
+                    heldFrom: state.heldFrom, bars: (state.topBarBottom, state.dockTop)
                 )
                 .tag(TableViewState.Page.story)
                 WherePage(screen: screen, art: art) { state.page = .map }.tag(TableViewState.Page.place)
