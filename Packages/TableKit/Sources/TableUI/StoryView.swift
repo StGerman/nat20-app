@@ -15,7 +15,7 @@ struct StoryView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
                     ForEach(rows, id: \.key) { row in
-                        StoryRow(line: row.line, read: row.read, art: art, words: words, openRoll: openRoll).id(row.key)
+                        StoryRow(line: row.line, look: row.look, art: art, words: words, openRoll: openRoll).id(row.key)
                     }
                     if let preview = screen.view.preview, !preview.isEmpty {
                         Text(preview).font(Typeface.narration).foregroundStyle(Theme.ink3).id("preview")
@@ -32,26 +32,43 @@ struct StoryView: View {
         .accessibilityIdentifier("story")
     }
 
-    private var rows: [(key: Int, line: StoryLine, read: Bool)] {
-        screen.view.story.enumerated().map { index, line in
-            (line.id ?? -index - 1, line, (line.id ?? .max) < screen.view.fresh)
+    private var rows: [(key: Int, line: StoryLine, look: RowLook)] {
+        let story = screen.view.story
+        return story.enumerated().map { index, line in
+            let after = index > 0 ? story[index - 1].beat : nil
+            let look = RowLook(
+                read: (line.id ?? .max) < screen.view.fresh, capped: line.beat == .narration && (after == .place || after == .plate))
+            return (line.id ?? -index - 1, line, look)
         }
     }
+}
+
+/// How a row is drawn, apart from what it says: read before the last answer, or the first paragraph of a place.
+struct RowLook: Equatable {
+    /// Read before the player last answered: narration drops to `ink-2`.
+    var read: Bool
+    /// The first narration after a place or its opener takes the drop cap (design §7.2).
+    var capped: Bool
 }
 
 /// One line of the story.
 struct StoryRow: View {
     let line: StoryLine
-    /// Read before the player last answered: narration drops to `ink-2`.
-    let read: Bool
+    let look: RowLook
     let art: ArtCache?
     let words: TableWords
     let openRoll: (String) -> Void
 
     var body: some View {
         switch line.beat {
+        case .narration where look.capped && line.text.first?.isLetter == true:
+            VStack(alignment: .leading, spacing: 6) {
+                DropCapParagraph(text: line.text, read: look.read)
+                if !line.rolls.isEmpty { RollTokens(ids: line.rolls, words: words, open: openRoll) }
+            }
+            .padding(.top, 4)
         case .narration:
-            told(Text(line.text).font(Typeface.narration).foregroundStyle(read ? Theme.ink2 : Theme.ink))
+            told(Text(line.text).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
         case .speech, .words:
             speech
         case .act:
@@ -61,7 +78,7 @@ struct StoryRow: View {
         case .place:
             Text(line.text.uppercased()).font(.caption.weight(.semibold)).kerning(1).foregroundStyle(Theme.ink3)
         case .plate:
-            Opener(name: line.text, path: line.title.map { "plates/\($0)" }, art: art)
+            Opener(name: line.text, picture: line.picture, look: line.look, art: art)
         case .info:
             info
         case .end:
@@ -77,13 +94,22 @@ struct StoryRow: View {
         }
     }
 
+    /// A 28 face and the name over the words (design §7.2); the same speaker again keeps the face's room.
     private var speech: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if line.cont != true, let who = line.who {
-                Text(line.to.map { "\(who) → \($0)" } ?? who).font(.footnote.weight(.semibold))
-                    .foregroundStyle(line.beat == .words ? Theme.accent : Theme.ink2)
+        HStack(alignment: .top, spacing: 10) {
+            if line.cont == true {
+                Color.clear.frame(width: 28, height: 1)
+            } else {
+                // The line where the reader meets this person starts with their face, larger (design §7.2).
+                Portrait(handle: line.person, name: line.who ?? "", size: line.meets ? 44 : 28, art: art).padding(.top, 2)
             }
-            told(Text(line.text).font(Typeface.narration).foregroundStyle(read ? Theme.ink2 : Theme.ink))
+            VStack(alignment: .leading, spacing: 4) {
+                if line.cont != true, let who = line.who {
+                    Text(line.to.map { "\(who) → \($0)" } ?? who).font(.footnote.weight(.semibold))
+                        .foregroundStyle(line.beat == .words ? Theme.accent : Theme.ink2)
+                }
+                told(Text(line.text).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
+            }
         }
     }
 
@@ -120,26 +146,59 @@ struct RollTokens: View {
 /// not come (spec E2): never an empty frame.
 struct Opener: View {
     let name: String
-    let path: String?
+    let picture: PlacePicture?
+    let look: String?
     let art: ArtCache?
-    @State private var picture: CGImage?
+    @State private var image: CGImage?
+
+    /// The title page, when the place has no picture: a rule, the name large, room around it.
+    private var titlePage: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Rectangle().fill(Theme.accent).frame(width: 36, height: 2)
+            Text(name).font(Typeface.place).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+            if let look { Text(look).font(Typeface.line).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 28)
+        .padding(.bottom, 8)
+        .accessibilityAddTraits(.isHeader)
+    }
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            if let picture {
-                Image(decorative: picture, scale: 1).resizable().scaledToFill()
-                    .frame(maxWidth: .infinity).frame(height: 300).clipped()
-                LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
-                Text(name).font(Typeface.place).foregroundStyle(.white).padding(16)
+        Group {
+            if let image {
+                plate(image)
             } else {
-                Text(name).font(Typeface.place).foregroundStyle(Theme.ink).padding(.vertical, 24)
+                titlePage
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: picture == nil ? 0 : 14))
-        .padding(.horizontal, picture == nil ? 0 : -8)
-        .task(id: path) {
-            guard let art, let path, picture == nil else { return }
-            picture = try? await art.image(path, pixels: 1_400)
+        .task(id: picture?.art) {
+            guard let art, let path = picture?.art, image == nil else { return }
+            image = try? await art.image(path, pixels: 1_600)
         }
+    }
+
+    /// Full bleed: the picture cropped around its focus, min(4:3 of the width, 70% of the screen) high,
+    /// a scrim, the name in white at the bottom left (design §7.2).
+    private func plate(_ image: CGImage) -> some View {
+        GeometryReader { space in
+            let height = space.size.height
+            let scale = max(space.size.width / CGFloat(image.width), height / CGFloat(image.height))
+            let (width, tall) = (CGFloat(image.width) * scale, CGFloat(image.height) * scale)
+            let x = min(0, max(space.size.width - width, space.size.width / 2 - width * (picture?.focusX ?? 0.5)))
+            let y = min(0, max(height - tall, height / 2 - tall * (picture?.focusY ?? 0.5)))
+            ZStack(alignment: .bottomLeading) {
+                Image(decorative: image, scale: 1).resizable().frame(width: width, height: tall).offset(x: x, y: y)
+                    .frame(width: space.size.width, height: height, alignment: .topLeading).clipped()
+                LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
+                Text(name).font(Typeface.place).foregroundStyle(.white).padding(20)
+            }
+        }
+        .aspectRatio(4 / 3, contentMode: .fit)
+        .frame(maxHeight: 560)
+        .padding(.horizontal, -24)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([name, picture?.shows].compactMap(\.self).joined(separator: ". "))
+        .accessibilityAddTraits(.isHeader)
     }
 }

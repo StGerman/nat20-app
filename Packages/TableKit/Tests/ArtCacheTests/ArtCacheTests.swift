@@ -57,4 +57,17 @@ private let pixel =
         StubTable.respond = { _ in (200, Data("not a picture".utf8)) }
         await #expect(throws: ArtCache.Failure.unreadable) { try await cache().image("plates/mill/x.jpg", pixels: 10) }
     }
+
+    @Test func aPictureIsLoadedOnceAndARefusalIsNotAskedAgain() async throws {
+        StubTable.asked = []
+        StubTable.respond = { $0.url?.path.hasSuffix("bren.jpg") == true ? (200, pixel) : (404, Data()) }
+        let art = cache()
+        async let one = art.image("portraits/bren.jpg", pixels: 64)
+        async let two = art.image("portraits/bren.jpg", pixels: 64)
+        _ = try await (one, two)
+        _ = try await art.image("portraits/bren.jpg", pixels: 64)
+        _ = try? await art.image("portraits/goblin.jpg", pixels: 64)
+        _ = try? await art.image("portraits/goblin.jpg", pixels: 64)
+        #expect(StubTable.asked.count == 2)
+    }
 }

@@ -1,0 +1,33 @@
+import Foundation
+import Testing
+
+@testable import Screen
+@testable import Seat
+
+/// Swift's own opener fields (system design §6.3) on the table's AGT-159 tape (`place-pictures-ru`): a place opens with its
+/// picture and `look`, and a person's first line is where the reader meets them.
+@Suite struct OpenerTests {
+    private func screen(_ name: String) throws -> PageView {
+        let tape = try Goldens.lines("\(name).tape.jsonl").reduce(into: Data()) { $0 += $1 + [10] }
+        return try Tape.read(tape).map(Action.init).reduce(PageView()) { $0.reduce($1) }
+    }
+
+    @Test func aPlaceOpensWithItsPictureAndLook() throws {
+        let openers = try screen("place-pictures-ru").story.filter { $0.beat == .plate }
+        let green = try #require(openers.first { $0.picture != nil })
+        #expect(green.picture?.art == "places/wend/green.jpg")
+        #expect(green.picture?.focusY == 0.4)
+        #expect(openers.allSatisfy { $0.look?.isEmpty == false })
+    }
+
+    @Test func aPersonIsMetOnTheirFirstLineOnly() {
+        var view = PageView().reduce(
+            .message(.hello(.init(wire: Wire.version, hash: Wire.hash, run: "r", language: "en", handle: "bren", title: "t"))))
+        for seq in 1...3 {
+            let json = try? JSONValue(
+                parsing: Data(#"{"kind":"speech","speaker":"\#(seq == 2 ? "bren" : "osric")","text":"Hi \#(seq)"}"#.utf8))
+            if let json, let event = try? TableEvent(json: json) { view = view.reduce(.message(.event(seq: seq, event: event))) }
+        }
+        #expect(view.story.map(\.meets) == [true, false, false])
+    }
+}
