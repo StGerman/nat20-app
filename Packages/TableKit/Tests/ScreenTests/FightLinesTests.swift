@@ -16,9 +16,7 @@ import Testing
         }
     }
 
-    private func healing(_ move: Chrome.Move) -> Bool {
-        ["potion", "second_wind", "heal"].contains { move.id.contains($0) }
-    }
+    private func healing(_ move: Chrome.Move) -> Bool { move.moveHeals }
 
     @Test func afterTheMainMoveOnlyAStrikeOrHealingForSomeoneHurt() throws {
         let after = try docks().filter(\.mainMade)

@@ -17,7 +17,7 @@ struct FightLine: View {
         let label = MoveLabel(move.label)
         Button(action: action) {
             HStack(spacing: 10) {
-                Mark.move(move.moveKind).image.resizable().frame(width: 16, height: 16)
+                Mark.move(move.moveKind, heals: move.moveHeals).image.resizable().frame(width: 16, height: 16)
                     .frame(width: 30, height: 30).background(Theme.fill2, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     Text(move.moveName ?? label.title).font(.subheadline.weight(.semibold)).lineLimit(1)

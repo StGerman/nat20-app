@@ -95,7 +95,7 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
     ("fighter/action_surge", .hand), ("help/assist_ability_check", .hand),
 ])
 func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
-    #expect(TableUI.Mark.move(kind) == mark)
+    #expect(TableUI.Mark.move(kind, heals: kind.contains("potion") || kind.contains("second_wind")) == mark)
 }
 
 /// While the player types the moves fold away, but a card's choices and a reaction's answers stay.

@@ -65,6 +65,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.nat20.fineprint
         TARGETED_DEVICE_FAMILY: "1"
+        # The keycap with F and its touch-typing bump (decision 0103), light, dark and tinted.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   # The one XCTest target (docs/quality-gates.md): the entry states, the scanner, a deep link, the
   # camera refused, leave and return, the dock folded and whole, against a fake table on 127.0.0.1.
   FinePrintUITests:

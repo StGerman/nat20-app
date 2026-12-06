@@ -36,22 +36,28 @@
         "hp": {
           "template": "{0} of {1}"
         },
+        "mainMoveMade": "Your main move this turn is made. You still have time for something small.",
+        "mainMoveMadeAlone": "Your main move this turn is made.",
         "near": "Near",
         "noFaces": "No portraits:",
         "noPlan": "No plan of the place:",
         "noPlate": "The picture of the place is not drawn yet",
         "notNow": "Not now",
-        "orOwn": "Or say your own",
+        "orOwn": "Or write your own",
         "order": "turn order",
         "path": "Moving",
         "sheet": "Sheet",
         "sheetLater": "A fresh sheet comes when the table comes to you.",
         "story": "Story",
+        "turnPage": "Turn the page",
+        "typeHere": "What do you do? Type it here",
+        "unconscious": "unconscious",
         "waiting": {
           "none": "The table plays",
           "template": "{0}"
         },
         "walk": "You can get here this turn",
+        "whatWasRolled": "what was rolled",
         "where": "Who's where",
         "you": "you"
       },
@@ -155,14 +161,14 @@
       "options": "Что можно сделать",
       "sheet": "Лист персонажа",
       "usage": "Расход",
-      "where": "Где вы",
-      "yourTurn": "Ваш ход: выберите номер из списка или скажите, что делаете."
+      "where": "Где ты",
+      "yourTurn": "Твой ход: выбери номер из списка или скажи, что делаешь."
     },
     "ui": {
       "no": "нет",
       "page": {
         "allMoves": "Что ещё можно",
-        "answer": "Ваш ответ",
+        "answer": "Твой ответ",
         "ask": {
           "template": "Что делает {0}?"
         },
@@ -187,24 +193,30 @@
         "hp": {
           "template": "{0} из {1}"
         },
+        "mainMoveMade": "Главное дело этого хода сделано. Осталось время на что-то небольшое.",
+        "mainMoveMadeAlone": "Главное дело этого хода сделано.",
         "near": "Рядом",
         "noFaces": "Нет портретов:",
         "noPlan": "Нет плана места:",
         "noPlate": "Картина места не нарисована",
         "notNow": "Сейчас нельзя",
-        "orOwn": "Или скажите своё",
+        "orOwn": "Или напиши своими словами",
         "order": "порядок ходов",
         "path": "Путь",
         "sheet": "Лист",
-        "sheetLater": "Свежий лист придёт, когда очередь дойдёт до вас.",
+        "sheetLater": "Свежий лист придёт, когда очередь дойдёт до тебя.",
         "story": "Рассказ",
+        "turnPage": "Перевернуть страницу",
+        "typeHere": "Что ты делаешь? Напиши здесь",
+        "unconscious": "без сознания",
         "waiting": {
           "none": "Стол играет",
           "template": "{0}"
         },
-        "walk": "Сюда дойдёте за этот ход",
+        "walk": "Сюда дойдёшь за этот ход",
+        "whatWasRolled": "что выпало",
         "where": "Где все",
-        "you": "вы"
+        "you": "ты"
       },
       "panel": {
         "action": "Действие",
@@ -230,7 +242,7 @@
             "unconscious": "без сознания"
           }
         },
-        "endTurnCard": "Закончить ход. Неистраченное пропадает; ответный ход вернётся в начале вашего следующего хода.",
+        "endTurnCard": "Закончить ход. Неистраченное пропадает; ответный ход вернётся в начале твоего следующего хода.",
         "explore": "Без боя",
         "fallen": {
           "template": "Выбыли: {0}"
@@ -260,7 +272,7 @@
         "more": {
           "template": "ещё {0} · /where"
         },
-        "moveCard": "Подойти к кому-то или к месту. Если уйти от врага, он может ударить вслед, если вы не отступили осторожно.",
+        "moveCard": "Подойти к кому-то или к месту. Уйдёшь от врага без осторожного отступления, и он может ударить вслед.",
         "movementLeft": {
           "plural": {
             "arg": 0,
@@ -293,10 +305,10 @@
           "template": "ходит {0}"
         },
         "upIn": {
-          "template": " · ваш ход через {0}"
+          "template": " · твой ход через {0}"
         },
         "used": "потрачено",
-        "yourTurn": "ваш ход"
+        "yourTurn": "твой ход"
       },
       "yes": "да"
     }
