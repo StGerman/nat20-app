@@ -1,6 +1,6 @@
 # What heroes and foes carry: requirements and screens
 
-- **Status:** Proposed, 2026-12-05; revised 2026-12-06 after Stas rejected the first draft's foe part ("no foe card, the gear is one list"); his answers to questions 2 and 3 folded in the same evening. For Stas's review; no task rows until he answers §6.
+- **Status:** Proposed, 2026-12-05; revised 2026-12-06 after Stas rejected the first draft's foe part ("no foe card, the gear is one list"); his answers to questions 1 to 3 folded in the same evening. For Stas's review; no task rows until he answers §6.
 - **Asked by:** Stas, 2026-12-05: «А что там по инвентарю героев и противников, давай напишем требования и UI design и включим как часть истории с неймингом гоблинов волков».
 - **Drawn on:** the canvas, page "Carry": https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw#page-carry (sheet today, A in Russian and English, three wolves by their number in words, B's foe card). The wolves and B boards predate this revision: the names on them would now be the Narrator's (§2).
 - **Builds on:** table decisions 0114 (the Narrator dresses nameless foes, `dress`) and 0115 (a scene is text and the Narrator stands it), both merged 2026-12-05; 0115 is built (MAP-45, table #604), 0114 is not; table #612 (a foe alone of its kind loses its number) and #620 (English names creatures, never handles); this repo's `picture-book-design.md` and `picture-book-spec.md` (the sheet opens from the hero's portrait; People shows a face only once met).
@@ -35,7 +35,7 @@ The foe part of this design stands on one evening's thread about fight narration
 5. A scene with no clothing line: «может ставить все что имеет смысл для сцены».
 6. «Давай сразу Б»: the Narrator stands the scene itself (0115).
 
-And on 2026-12-06, on this design: «если задача Расказчика создавать сцену то он тут сам должен описать, Лучник в котелком на голове и желтыми зубами - и тогда мы можем его звать и гоблин и котелок и зеленозубый как в целом удобно будет самому рассказчику, инвентарь вторичен и служит повествованию, а еще это сразу дает нам лут. У него палка и шапочка из фольги в кармане». Parts of this went beyond the 12-04 decisions; they were questions 1 to 3 in §6. His answers (2026-12-06): pockets «так»; several names «не так - ничего не меняем»; loot of a worn piece «не уверен», pros and cons in §6.
+And on 2026-12-06, on this design: «если задача Расказчика создавать сцену то он тут сам должен описать, Лучник в котелком на голове и желтыми зубами - и тогда мы можем его звать и гоблин и котелок и зеленозубый как в целом удобно будет самому рассказчику, инвентарь вторичен и служит повествованию, а еще это сразу дает нам лут. У него палка и шапочка из фольги в кармане». Parts of this went beyond the 12-04 decisions; they were questions 1 to 3 in §6. His answers (2026-12-06): pockets «так»; several names «не так - ничего не меняем»; loot of a worn piece «не уверен», then, after the pros and cons in §6, «Да берем "вещь которую надел Рассказчик"».
 
 ### 1.2 The rules already in force
 
@@ -85,7 +85,7 @@ Numbered so the variants can say which they meet.
 - Foes are the Narrator's (§2): placed, named and dressed by it, recorded by the engine, named on the buttons by the placement name and the piece. 0114's kit line gives the Narrator each foe's kit in a fight's wakes; A widens it to the party, so «Чем вооружена Ильза?» is answered from her sheet and not invented (Lev: one of four bench runs called `get_sheet`; unprompted, the model invents).
 - Loot through the Narrator: «обыскиваю того, в котелке» is a sentence to the Narrator, who calls `loot`; what is taken shows on the sheet (R9). No loot screen.
 - Meets R1 to R9.
-- Cost: one `table:` PR for the sheet (seat text, `ru` and `en`, goldens re-pulled); the names and the kit line ride on 0114's and 0115's build; Narrator-given pockets (question 2) and, if question 1 is a yes, the loot of a worn piece are engine changes listed in §9. No app change beyond the goldens.
+- Cost: one `table:` PR for the sheet (seat text, `ru` and `en`, goldens re-pulled); the names and the kit line ride on 0114's and 0115's build; Narrator-given pockets (question 2) and the loot of a piece the Narrator put on (question 1) are engine changes listed in §9. No app change beyond the goldens.
 
 ### B. A foe card (dropped)
 
@@ -108,16 +108,16 @@ Six things Stas would type, or tap, in a game:
 | 3. «Что у него в руках?» | yes, the Narrator from the kit line | yes |
 | 4. «Чем вооружена Ильза?» | yes, the Narrator from the widened kit line | yes |
 | 5. «Дай Ильзе зелье» | yes, the dock's potion names her | yes |
-| 6. «Обыскиваю того, что упал» | yes through the Narrator once the pockets land (question 2); the worn piece too if question 1 is a yes | yes |
+| 6. «Обыскиваю того, что упал» | yes through the Narrator once the pockets and the worn-piece loot land (questions 1, 2) | yes |
 
 A answers 6 of 6, 1 and 5 on the screen alone, the rest once 0114 and the loot change are built.
 
 ## 6. Questions for Stas
 
-1. **Loot of a worn piece** (open; Stas «не уверен», asked for pros and cons). May a piece the Narrator put on a foe be taken from it once it falls?
+1. **Loot of a worn piece.** Answered 2026-12-06, «Да берем "вещь которую надел Рассказчик"»: a piece the Narrator put on comes off a fallen foe with `loot`; the stat block's weapons and armour stay on the body. The case as it was put to him:
    - For: the player called the foe «тот, в котелке» all fight, and «забираю котелок» is the first thing they will type; a refusal looks odd next to a foil hat taken from the same goblin's pocket. No effect and no value, so no balance or economy moves. Cheap beside the pockets: one engine PR (0114's PR 2).
    - Against: it changes an engine rule (protocol §4.9: nothing worn or wielded changes hands), and the next question is «а лук?», «а щит?», so a line is needed: only what the Narrator put on comes off, the stat block's weapons and armour stay on the body; the Narrator holds that line and the player can't see it. Clutter: four goblin pieces plus their pockets on one sheet after the yard. Nothing in the game reads a taken piece yet: it is flavour, as the pockets are.
-   - Recommended: yes, only for a piece the Narrator put on, in one PR with the pockets.
+   - Recommended and taken: yes, only for a piece the Narrator put on, in one PR with the pockets.
 2. **Pockets.** Answered 2026-12-06, «так»: the Narrator fills a foe's pockets too (reverses 2026-12-04 «Карманы по таблице Trinkets - Пока не надо» and widens 0114's exception). Within 0114's limits: things with no effect and no value; no coin, potion, key or weapon from the Narrator (coin stays authored, as MAP-37's pay does).
 3. **Several names in the prose.** Answered 2026-12-06, «не так - ничего не меняем»: the buttons hold one name and the prose keeps `dm.md`'s rules as they are (#597's "he, that one, the other"; "one thing, one name"). 0114 §3.5's rewrite of the `# fights` paragraph stays as that design has it.
 4. **Variant.** A as revised (recommended), or C now.
@@ -130,7 +130,7 @@ The first draft's question on wolves (ordinals, digits or marks) is closed by 01
 
 | Rule | How |
 |---|---|
-| 1, contract first | A's sheet changes no contract. Question 1: `loot` moving a worn piece changes protocol §4.9's meaning (CHANGELOG line, fixture). Pockets (question 2): a pocket thing the Narrator names has no registry id; `CarriedItem` holds only an id today, so it needs 0114's own answer for a piece outside the registry (a named item with no effect, or overlay records), and the DM tool's `carries` opens to the Narrator. |
+| 1, contract first | A's sheet changes no contract. Loot of a worn piece (question 1): `loot` moving a piece the Narrator put on changes protocol §4.9's meaning (CHANGELOG line, fixture); a stat block's gear still never moves. Pockets (question 2): a pocket thing the Narrator names has no registry id; `CarriedItem` holds only an id today, so it needs 0114's own answer for a piece outside the registry (a named item with no effect, or overlay records), and the DM tool's `carries` opens to the Narrator. |
 | 3, visibility | A shows a player only their own sheet; the kit line goes to the Narrator alone. Pockets stay unseen until `loot` (protocol §5). A player view carries no AC, HP, stat block or `carries`. |
 | 4, the engine rolls | No roll, no number. |
 | 7, content | Item names are core's, our `ru` words, or the Narrator's own words for a piece; C would need our own descriptions. |
@@ -184,5 +184,5 @@ What changed because of him: A with the kit line widened to the party; his potio
 | PR | What | Lowest layer that tests it (decision 0080) |
 |---|---|---|
 | 1 `table:` | The sheet's things in three lines, «ты» on the whole sheet, a taken piece by its name; app goldens re-pulled | a test with no model (seat text, goldens) |
-| 2 `table:` | Into 0114's PR 2 (`dress`): the Narrator's pocket things on `place_creature` (question 2) and, if question 1 is a yes, `loot` moves a piece the Narrator put on | a test with no model (fixture replay) |
+| 2 `table:` | Into 0114's PR 2 (`dress`): the Narrator's pocket things on `place_creature` (question 2) and `loot` moving a piece the Narrator put on, never a stat block's gear (question 1) | a test with no model (fixture replay) |
 | 3 `table:` | Into 0114's PR 1 and PR 3: the kit line widened to the party; the ordinal fallback in `SeatNames` | a test with no model (names, wake text); then a yard fight on seed 101 with Dina on the names and Vera on the lines |
