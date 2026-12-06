@@ -3,7 +3,7 @@
 - **Status:** Proposed, 2026-12-05; revised 2026-12-06 after Stas rejected the first draft's foe part ("no foe card, the gear is one list"). For Stas's review; no task rows until he answers §6.
 - **Asked by:** Stas, 2026-12-05: «А что там по инвентарю героев и противников, давай напишем требования и UI design и включим как часть истории с неймингом гоблинов волков».
 - **Drawn on:** the canvas, page "Carry": https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw#page-carry (sheet today, A in Russian and English, three wolves by their number in words, B's foe card). The wolves and B boards predate this revision: the names on them would now be the Narrator's (§2).
-- **Builds on:** table decisions 0114 (the Narrator dresses nameless foes, `dress`) and 0115 (a scene is text and the Narrator stands it), both merged 2026-12-05 and not yet built; table #612 (a foe alone of its kind loses its number) and #620 (English names creatures, never handles); this repo's `picture-book-design.md` and `picture-book-spec.md` (the sheet opens from the hero's portrait; People shows a face only once met).
+- **Builds on:** table decisions 0114 (the Narrator dresses nameless foes, `dress`) and 0115 (a scene is text and the Narrator stands it), both merged 2026-12-05; 0115 is built (MAP-45, table #604), 0114 is not; table #612 (a foe alone of its kind loses its number) and #620 (English names creatures, never handles); this repo's `picture-book-design.md` and `picture-book-spec.md` (the sheet opens from the hero's portrait; People shows a face only once met).
 
 ## 1. What is on the screen today
 
@@ -52,7 +52,7 @@ Nothing here replaces these; the design only fills the gaps between them (Stas, 
 | The seat's names | table #612, #620 | A lone foe of its kind has no number; English names creatures, never handles. |
 | People | `registries-and-picture-book-design.md` (decision 0101), MAP-38 (`npcs.json` `names`), decision 0116 (titles on the person), Stas's naming rule (short names a non-native speaker can say, a different first letter each, one worn anachronism of clothing) | A person's forms are the only words the story underlines; a face only once met. |
 
-Today, before 0114 and 0115 are built, the Mill yard's text gives its goblins one shared mark (green teeth) and its wolves none, so the Narrator has the place once and "the other", and the seat has «гоблин 3» and «волк 2».
+Today, with 0114 not built and the Mill yard still a scene written as data, the yard's text gives its goblins one shared mark (green teeth) and its wolves none, so the Narrator has the place once and "the other", and the seat has «гоблин 3» and «волк 2».
 
 ## 2. A foe is the Narrator's
 
