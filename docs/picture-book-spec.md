@@ -126,7 +126,7 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 
 ### 5.9 Everywhere
 
-- **E1.** Light and dark, English and Russian, default and largest Dynamic Type, Reduce Motion (fades only, no parallax, no map draw-in), VoiceOver reads the speaker first and never reads a new line over the player's choice.
+- **E1.** Light and dark, English and Russian, default and largest Dynamic Type, Reduce Motion (fades only, no parallax, no map draw-in). VoiceOver: not yet (Stas, 2026-12-05, §9 row 12). Controls keep their labels, but a game played by ear is neither designed nor checked; the rule it will start from stays: the speaker first, and no new line read over the player's choice.
 - **E2.** A picture, plan or portrait that fails to load shows its description line, the title page or the name alone; never an empty frame. A chapter page whose drawing fails to load holds without it.
 
 ### 5.10 Later (P2, built so as not to block them)
@@ -184,7 +184,7 @@ The design owes the same pass: §7.1's dock table gains a row with no question (
 | 9 | Table link and Sign in, to match the chapter page (2026-12-05, from three drawn on the canvas's Scene opening page) | The book's title page in the chapter page's layout, the company's quill over the name, the button at the foot: T2, picked on the card (L1, S4, design §7.6 and §15 row 31) |
 | 10 | After a first-time player's first fight (2026-12-05): the line about spent moves, when quick moves show, a new place that came too fast, the "Roll no." marks | One told line with no list; healing only for someone hurt; the reader turns the page; the rolls folded into "what was rolled": «Все да» (F4, P1, design §7.1, §7.2 and §15 rows 32 to 35) |
 | 11 | How the Russian words address the player (2026-12-05) | «Ты» in every line the player reads, the table's and the app's: «Везде ты, прочь условности» (design §9 and §15 row 36) |
-
+| 12 | VoiceOver as a promise of E1, which nobody checked (Lev's triage of the open phone UI items, 2026-12-05) | Not yet: «ок по всем». Large type stays and is checked by pictures in the PR that changes a dock; play by ear gets its own design when a player needs it |
 No question is open.
 
 ## 10. Order
