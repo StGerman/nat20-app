@@ -94,10 +94,21 @@ jobs:
           ios = sorted((k for k in runtimes if version(k) >= (26, 0)), key=version, reverse=True)
           print(next(d["udid"] for k in ios for d in runtimes[k] if d["name"].startswith("iPhone")))
           ')"
+          # Boot first and wait: a cold boot inside xcodebuild's launch timeout failed EntryTests (224 s) on 2026-12-05.
+          xcrun simctl boot "$device" 2>/dev/null || true
+          xcrun simctl bootstatus "$device" -b
           xcodebuild -project FinePrint.xcodeproj -scheme FinePrint -sdk iphonesimulator -destination "id=$device" \
             -derivedDataPath build-sim SWIFT_TREAT_WARNINGS_AS_ERRORS=YES test 2>&1 | tee ui-test.log \
             | grep -E 'error:|warning:|Test Case|TEST (SUCCEEDED|FAILED)' || true
-          grep -q 'TEST SUCCEEDED' ui-test.log
+          # A failure with no Test Case line hides its reason: show the log's end.
+          grep -q 'TEST SUCCEEDED' ui-test.log || { tail -n 80 ui-test.log; exit 1; }
+      - name: The UI test log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-test-log
+          path: ios/FinePrint/ui-test.log
+          if-no-files-found: ignore
 
   ci-ok:
     # The one required check: green only when every gating job above passed.
