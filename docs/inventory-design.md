@@ -163,6 +163,8 @@ What changed because of her: B is not recommended; the wolves get ordinals (ques
 
 What changed because of him: the recommendation moved from B to A with the kit line widened to the party; his Rule 3 limits on B went into §7; his potion question is question 4; the People kit line and the foe card are cut from the recommendation (drawn on the canvas for comparison only).
 
+**References** (2026-12-06, Stas asked for other text and mobile RPGs and roguelikes): https://claude.ai/artifact/1wVyZKyMCGuMJ84ZnWFMQW. No game there shows a foe's gear on a card unless that gear differs between foes and can be looted (Caves of Qud, NetHack); text games keep the hero's list short and free of numbers (80 Days, Roadwarden); interactive-fiction authors prefer "old wolf" and "lean wolf" over numbers, which makes a body word from the scene's text, where Stas writes one, the step after the ordinal (question 2).
+
 ## 9. PRs if A is picked (rows only after Stas's yes)
 
 | PR | What | Lowest layer that tests it (decision 0080) |
