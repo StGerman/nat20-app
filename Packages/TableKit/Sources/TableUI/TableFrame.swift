@@ -23,7 +23,7 @@ public struct TableFrame: View {
     public var body: some View {
         pages
             .overlay {
-                if let opening = state.opening { SceneOpeningPage(opening: opening).transition(.opacity) }
+                if let opening = state.opening { SceneOpeningPage(opening: opening, art: art).transition(.opacity) }
             }
             .background(Theme.ground.ignoresSafeArea())
             // Bars over the story, not beside it: the story scrolls under their glass, with the system's
@@ -113,9 +113,9 @@ public struct TableFrame: View {
 
     private func openTheChapter() {
         guard let line = lastOpener else { return }
-        let asks = ArtAhead.asks(screen)
+        let (asks, drawing) = (ArtAhead.asks(screen), line.chapterDrawing)
         state.turning?.cancel()
-        state.turning = Task { await state.open(line, asks: asks, art: art, quietly: reduceMotion) }
+        state.turning = Task { await state.open(line, drawing: drawing, asks: asks, art: art, quietly: reduceMotion) }
     }
 
     /// Whether the table told anything between the last place's line and the new one's.

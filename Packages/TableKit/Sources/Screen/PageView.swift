@@ -50,6 +50,8 @@ public struct StoryLine: Equatable, Sendable, Encodable {
     public var picture: PlacePicture?
     /// Swift's own: an opener's `look`, the title page's italic line when there is no picture.
     public var look: String?
+    /// The chapter page's drawing of a place's row (MAP-52); Swift-only, the table's page has none.
+    public var chapterDrawing: PlaceDrawing?
     /// Swift's own: the first line this person speaks in the story, where the reader meets their face.
     public var meets = false
 
@@ -75,6 +77,20 @@ public struct PlacePicture: Equatable, Sendable, Encodable {
         focusY = json?["focus"]?["y"]?.number ?? 0.5
         shows = json?["shows"]?.string
     }
+}
+
+/// The drawing the chapter page shows over a new place's name (MAP-52), one per colour scheme:
+/// `chapter/<world>/<theme>/<id>.webp`, served by the table's `/art` once the place names it.
+public struct PlaceDrawing: Equatable, Sendable, Encodable {
+    public var light: String
+    public var dark: String
+
+    init?(_ json: JSONValue?) {
+        guard let light = json?["light"]?.string, let dark = json?["dark"]?.string, !light.isEmpty, !dark.isEmpty else { return nil }
+        (self.light, self.dark) = (light, dark)
+    }
+
+    public func path(dark: Bool) -> String { dark ? self.dark : light }
 }
 
 /// The dock's form: what the bottom of the screen offers now.
