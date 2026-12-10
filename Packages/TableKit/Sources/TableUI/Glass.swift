@@ -18,7 +18,7 @@ struct TableGlass<S: InsettableShape>: ViewModifier {
 }
 
 extension View {
-    /// Clear glass in `shape`, solid paper under Reduce Transparency.
+    /// Regular glass in `shape`, solid paper under Reduce Transparency.
     public func tableGlass<S: InsettableShape>(in shape: S) -> some View {
         modifier(TableGlass(shape: shape))
     }
