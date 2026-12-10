@@ -1,8 +1,8 @@
 # What heroes and foes carry: requirements and screens
 
-- **Status:** Proposed, 2026-12-05; revised 2026-12-06 after Stas rejected the first draft's foe part ("no foe card, the gear is one list"); his answers to questions 1 to 4 folded in the same evening, C picked (§4). For Stas's review; no task rows until he reads §4 and answers §6's last two.
+- **Status:** Proposed, 2026-12-05; revised 2026-12-06 after Stas rejected the first draft's foe part ("no foe card, the gear is one list"); his answers to questions 1 to 4 folded in the same evening, C picked (§4); questions 5 and 6 answered 2026-12-10. Every question is answered; rows follow Stas's read of §4.
 - **Asked by:** Stas, 2026-12-05: «А что там по инвентарю героев и противников, давай напишем требования и UI design и включим как часть истории с неймингом гоблинов волков».
-- **Drawn on:** the canvas, page "Carry": https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw#page-carry (first row: the sheet today and the 2026-12-05 draft, A superseded and B dropped; second row: C, the bag).
+- **Drawn on:** the canvas, page "Carry", in the table's current frame (top bar, dock and tab bar as glass over bare paper; the sheet is paper, as `OverlaySheet` draws it): https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw#page-carry (first row: the sheet today and the 2026-12-05 draft, A superseded and B dropped; second row: C, the bag).
 - **Builds on:** table decisions 0114 (the Narrator dresses nameless foes, `dress`) and 0115 (a scene is text and the Narrator stands it), both merged 2026-12-05; 0115 is built (MAP-45, table #604), 0114 is not; table #612 (a foe alone of its kind loses its number) and #620 (English names creatures, never handles); this repo's `picture-book-design.md` and `picture-book-spec.md` (the sheet opens from the hero's portrait; People shows a face only once met).
 
 ## 1. What is on the screen today
@@ -135,8 +135,8 @@ Six things Stas would type, or tap, in a game:
 2. **Pockets.** Answered 2026-12-06, «так»: the Narrator fills a foe's pockets too (reverses 2026-12-04 «Карманы по таблице Trinkets - Пока не надо» and widens 0114's exception). Within 0114's limits: things with no effect and no value; no coin, potion, key or weapon from the Narrator (coin stays authored, as MAP-37's pay does).
 3. **Several names in the prose.** Answered 2026-12-06, «не так - ничего не меняем»: the buttons hold one name and the prose keeps `dm.md`'s rules as they are (#597's "he, that one, the other"; "one thing, one name"). 0114 §3.5's rewrite of the `# fights` paragraph stays as that design has it.
 4. **Variant.** Answered 2026-12-06, «"C прямо сейчас" конечно!»: §4.
-5. **Where things sit on the sheet.** The three groups right under the health row, before the numbers (recommended, and drawn so: what Vera reads first), or where equipment is now, near the end.
-6. **Who still has a potion.** A companion's potions are carried, so only its owner and the DM see them (protocol §5). Keep it so: the «Дать…» panel shows health words, not potions, and a companion says what it has when asked (recommended); or show allies each other's potion count (a Rule 3 row).
+5. **Where things sit on the sheet.** Answered 2026-12-10, «да»: the three groups right under the health row, before the numbers.
+6. **Who still has a potion.** Answered 2026-12-10, «не показываем»: a companion's potions stay its own and the DM's (protocol §5); the «Дать…» panel shows health words, not potions, and a companion says what it has when asked.
 
 The first draft's question on wolves (ordinals, digits or marks) is closed by 0115: the Narrator's placement name is the seat's name, and the ordinal word is only the fallback for a creature nobody named.
 
