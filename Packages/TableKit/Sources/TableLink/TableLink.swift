@@ -1,7 +1,9 @@
 import Foundation
 
 /// Where a table is and the tokens to sit at it, from the link the table prints and copies
-/// (`fineprint://table?host=…&port=…&token=…&relay=…`, nat20-table `listener.ts`).
+/// (`fineprint://table?host=…&port=…&token=…&relay=…`, nat20-table `listener.ts`). A server that holds
+/// many tables (the Rust table, nat20-table CON-49) adds `table=<id>`, and each wire is then under
+/// `/table/<id>/`; a link without it is today's one-table server.
 ///
 /// The seat token opens the seat wire and fetches the art; the relay token, when there is one, opens
 /// the relay wire only (docs/system-design.md §4.3). A link read from a QR code is the same link.
@@ -10,12 +12,15 @@ public struct TableLink: Equatable, Sendable {
     public let port: Int
     public let seatToken: String
     public let relayToken: String?
+    /// The table's id on a server that holds many; nil for a one-table server.
+    public let table: String?
 
-    public init(host: String, port: Int, seatToken: String, relayToken: String? = nil) {
+    public init(host: String, port: Int, seatToken: String, relayToken: String? = nil, table: String? = nil) {
         self.host = host
         self.port = port
         self.seatToken = seatToken
         self.relayToken = relayToken
+        self.table = table
     }
 
     /// Reads a pasted or opened link; nil when it is not a table's.
@@ -29,13 +34,16 @@ public struct TableLink: Equatable, Sendable {
             let token = query["token"], Self.isToken(token)
         else { return nil }
         let relay = query["relay"].flatMap { Self.isToken($0) ? $0 : nil }
-        self.init(host: host, port: port, seatToken: token, relayToken: relay)
+        // A table id that is not one would send the phone to the wrong seat: the whole link is refused.
+        let table = query["table"]
+        if let table, !Self.isTableID(table) { return nil }
+        self.init(host: host, port: port, seatToken: token, relayToken: relay, table: table)
     }
 
     /// The seat wire, with the seat token: the one way the game comes in (picture-book system design §5.1).
     public var seatURL: URL {
         var parts = base(scheme: "ws")
-        parts.path = "/"
+        parts.path = table.map { "/table/\($0)/seat" } ?? "/"
         parts.queryItems = [URLQueryItem(name: "token", value: seatToken)]
         return parts.url ?? URL(fileURLWithPath: "/")
     }
@@ -46,7 +54,7 @@ public struct TableLink: Equatable, Sendable {
         let parts = path.split(separator: "/", omittingEmptySubsequences: false)
         guard !parts.isEmpty, parts.allSatisfy({ !$0.isEmpty && $0 != ".." && $0 != "." }) else { return nil }
         var url = base(scheme: "http")
-        url.path = "/art/" + path
+        url.path = prefix + "/art/" + path
         return url.url
     }
 
@@ -59,7 +67,7 @@ public struct TableLink: Equatable, Sendable {
     public var relayURL: URL? {
         guard let relayToken else { return nil }
         var parts = base(scheme: "ws")
-        parts.path = "/relay"
+        parts.path = prefix + "/relay"
         parts.queryItems = [URLQueryItem(name: "relay", value: relayToken)]
         return parts.url
     }
@@ -75,8 +83,14 @@ public struct TableLink: Equatable, Sendable {
             URLQueryItem(name: "token", value: seatToken),
         ]
         if let relayToken { items.append(URLQueryItem(name: "relay", value: relayToken)) }
+        if let table { items.append(URLQueryItem(name: "table", value: table)) }
         parts.queryItems = items
         return parts.string ?? ""
+    }
+
+    /// Where this table's routes start: `/table/<id>` on a server of many tables, else the root.
+    private var prefix: String {
+        table.map { "/table/\($0)" } ?? ""
     }
 
     private func base(scheme: String) -> URLComponents {
@@ -95,6 +109,11 @@ public struct TableLink: Equatable, Sendable {
             (1...63).contains(label.count) && label.first != "-" && label.last != "-"
                 && label.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
         }
+    }
+
+    /// A table's id: 1 to 32 lowercase letters, digits, `-` or `_`, so it is one path segment.
+    private static func isTableID(_ id: String) -> Bool {
+        (1...32).contains(id.count) && id.allSatisfy { $0.isASCII && ($0.isLowercase || $0.isNumber || $0 == "-" || $0 == "_") }
     }
 
     /// The table's tokens are hex.

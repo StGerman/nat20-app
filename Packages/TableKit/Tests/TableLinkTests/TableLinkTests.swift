@@ -62,3 +62,20 @@ func refusesWhatIsNotATablesLink(_ text: String) {
     let link = try #require(TableLink("fineprint://table?host=1.2.3.4&port=80&token=\(seat)&relay=nothex!"))
     #expect(link.relayToken == nil)
 }
+
+/// A server of many tables (nat20-table CON-49) names the table; each wire is under its path.
+@Test func aTableIDPutsEveryWireUnderTheTable() throws {
+    let link = try #require(TableLink("fineprint://table?host=10.0.0.2&port=8080&token=\(seat)&relay=\(relay)&table=t3"))
+    #expect(link.table == "t3")
+    #expect(link.seatURL.absoluteString == "ws://10.0.0.2:8080/table/t3/seat?token=\(seat)")
+    #expect(link.relayURL?.absoluteString == "ws://10.0.0.2:8080/table/t3/relay?relay=\(relay)")
+    #expect(link.artURL("portraits/x.jpg")?.absoluteString == "http://10.0.0.2:8080/table/t3/art/portraits/x.jpg")
+    #expect(TableLink(link.text) == link)
+}
+
+@Test(arguments: ["", "T1", "t/1", "../t1", "t 1", String(repeating: "t", count: 33)])
+func aBadTableIDRefusesTheLink(_ id: String) throws {
+    var parts = try #require(URLComponents(string: "fineprint://table?host=1.2.3.4&port=80&token=\(seat)"))
+    parts.queryItems?.append(URLQueryItem(name: "table", value: id))
+    #expect(TableLink(parts.string ?? "") == nil)
+}
