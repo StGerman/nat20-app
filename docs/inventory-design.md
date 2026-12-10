@@ -100,7 +100,7 @@ As §2: the Narrator places, names and dresses each foe and fills its pockets wi
 - Under the health row, three groups: «При тебе» (equipped), «В мешке» (carried), «Кошелёк» / "On you", "In your pack", "Purse" (question 5). The whole sheet in «ты».
 - Every thing is a row that opens in place to one line of what it is for, in our own words (Rule 7: never the SRD's text), and, out of a fight, its buttons:
   - a potion: «Затягивает раны. Выпей сам или влей раненому, если он рядом.»; «Выпить» only while the hero is hurt (decision 33's rule for healing), «Дать…» always;
-  - a weapon, armour, a shield: its line, «Дать…»;
+  - a weapon, armour, a shield: its line only. Worn and wielded gear never changes hands (protocol §4.9: `give` answers `not_carried`), and the sheet offers no «Снять», so it gets no «Дать…»;
   - a thing taken from a foe: where it came from, then whether it helps: «Нашлась в кармане у гоблина в котелке, во дворе мельницы. В бою не поможет.»; «Дать…». The origin comes from the `ledger` entry that moved it (who it was taken from, the place then).
 - «Дать…» opens a small panel: «Кому отдать зелье лечения?», the party with their face, name and health word («ранена, рядом», «без ран»), and «Не отдавать». A pick sends «Отдаю Ильзе зелье лечения.» (R10); the Narrator moves the hero within reach and calls `give` (or, for a potion poured into someone hurt, the potion's own option).
 - In a fight the rows open to their line only (R7): the dock's potion line stays the one way to drink or pour a potion there.
@@ -119,12 +119,12 @@ Six things Stas would type, or tap, in a game:
 |---|---|
 | 1. «Сколько у меня зелий?» | yes, the sheet |
 | 2. «Бью того, что в котелке» | yes once 0114 is built (the name) |
-| 3. «Что у него в руках?» | yes, the Narrator from the kit line |
+| 3. «Что у него в руках?» | in part: the Narrator says what the foe carries from the kit line (scimitar, shield, bow, the piece it wears), and which one is in its hand only from the weapon of its last attack. "In hand" is not modelled (§1) and no PR here adds it. |
 | 4. «Чем вооружена Ильза?» | yes, the Narrator from the widened kit line |
 | 5. «Дай Ильзе зелье» | yes, the sheet's «Дать…» out of a fight, the dock's potion line in one |
 | 6. «Обыскиваю того, что упал» | yes, the search line or typed, once the pockets and the worn-piece loot land |
 
-6 of 6, 1 and 5 on the screen today's engine can serve; 2, 3, 4 and 6 once 0114 and the loot change are built.
+5 of 6, and 3 in part: 1 and 5 on the screen today's engine can serve; 2, 4 and 6 once 0114 and the loot change are built.
 
 ## 6. Questions for Stas
 
