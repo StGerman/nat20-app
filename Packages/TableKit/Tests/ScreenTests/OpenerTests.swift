@@ -26,8 +26,8 @@ import Testing
         for seq in 1...3 {
             let json = try? JSONValue(
                 parsing: Data(#"{"kind":"speech","speaker":"\#(seq == 2 ? "bren" : "osric")","text":"Hi \#(seq)"}"#.utf8))
-            if let json, let event = try? TableEvent(json: json) {
-                view = view.reduce(.message(.event(.init(event: event.event, seq: seq))))
+            if let json, let event = try? Wire.TableEvent(json: json) {
+                view = view.reduce(.message(.event(.init(event: event, seq: seq))))
             }
         }
         #expect(view.story.map(\.meets) == [true, false, false])

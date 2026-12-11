@@ -69,7 +69,7 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
     var view = PageView().reduce(.message(.hello(hello)))
     #expect(heroHandle(Screen(view)) == nil)
     let json = try JSONValue(parsing: Data((#"{"kind":"situation","situation":"# + situation(creatures: "") + "}").utf8))
-    view = view.reduce(.message(.event(.init(event: try TableEvent(json: json).event, seq: 1)))).reduce(.message(.unnarrated))
+    view = view.reduce(.message(.event(.init(event: try Wire.TableEvent(json: json), seq: 1)))).reduce(.message(.unnarrated))
     #expect(heroHandle(Screen(view)) == "bren")
 }
 
@@ -120,7 +120,8 @@ func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
 /// What a situation names is asked for ahead: the place's picture, its plans and the faces present.
 @Test func aSituationsArtIsFetchedAhead() throws {
     let hello = Wire.HostMessage.HelloBody(handle: "bren", hash: Wire.hash, language: .en, run: "r", title: "t", wire: Wire.version)
-    let wolf = #"{"conditions":[],"distance_ft":10,"handle":"wolf_2","health":"unhurt","in_reach":false,"kind":"Grey Wolf","#
+    let wolf =
+        #"{"conditions":[],"distance_ft":10,"handle":"wolf_2","health":"unhurt","in_reach":false,"kind":"Grey Wolf","#
         + #""name":"Wolf","side":"hostile"}"#
     let json = try JSONValue(
         parsing: Data(
@@ -130,7 +131,7 @@ func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
                 + #""drawing":{"light":"chapter/wend/light/mill_dog.webp","dark":"chapter/wend/dark/mill_dog.webp"}},"#
                 + #""situation":"# + situation(creatures: wolf) + "}")
                 .utf8))
-    let view = PageView().reduce(.message(.hello(hello))).reduce(.message(.event(.init(event: try TableEvent(json: json).event, seq: 1))))
+    let view = PageView().reduce(.message(.hello(hello))).reduce(.message(.event(.init(event: try Wire.TableEvent(json: json), seq: 1))))
         .reduce(.message(.unnarrated))
     let asks = ArtAhead.asks(Screen(view))
     #expect(asks.contains(.init(path: "places/wend/mill-yard.jpg", pixels: ArtAhead.openerPixels)))

@@ -1,7 +1,7 @@
 import Foundation
+import Relay
 import Testing
 
-import Relay
 @testable import Seat
 
 /// The tapes and the wire pair the table wrote (Tests/Goldens/, ci/pull-goldens.sh).

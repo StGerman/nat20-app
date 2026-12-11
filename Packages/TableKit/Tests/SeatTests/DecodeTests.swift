@@ -48,7 +48,8 @@ private func intent(_ id: String, _ intent: Wire.PlayerIntent) -> String { Wire.
     }
 
     @Test func aRollWithoutItsTotalOrWithBrokenDiceIsAFault() {
-        let roll = #"{"view":"player","id":"r12","kind":"initiative","label":"initiative","outcome":"value","roller":"bren","#
+        let roll =
+            #"{"view":"player","id":"r12","kind":"initiative","label":"initiative","outcome":"value","roller":"bren","#
             + #""advantage":"normal","#
         let die = #"{"dice":"1d20","kept":3,"results":[3],"source":"d20"}"#
         func frame(_ body: String) -> String {

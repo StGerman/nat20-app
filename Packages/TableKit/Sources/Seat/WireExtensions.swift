@@ -8,6 +8,13 @@ extension Wire.PageMessage {
     }
 }
 
+extension Wire.TableEvent {
+    /// The event from its JSON, as the table would have sent it.
+    public init(json: JSONValue) throws {
+        self = try JSONDecoder().decode(Wire.TableEvent.self, from: Tape.encoder.encode(json))
+    }
+}
+
 extension Wire.HumanPrompt {
     /// A road card waits for the human's word.
     public var isCard: Bool {
