@@ -63,7 +63,7 @@ public struct TableFrame: View {
             .sheet(item: $state.overlay) { overlay in
                 OverlaySheet(overlay: overlay, screen: screen, words: words, art: art) { move in
                     state.overlay = nil
-                    actions.send(.option(move))
+                    actions.send(.option(.init(number: move)))
                 }
             }
             .onChange(of: screen.view.ask?.id, initial: true) { _, id in
@@ -83,7 +83,7 @@ public struct TableFrame: View {
             return
         }
         state.sheetAsked = screen.view.ask?.id
-        actions.send(.command(.sheet))
+        actions.send(.command(.init(name: .sheet)))
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

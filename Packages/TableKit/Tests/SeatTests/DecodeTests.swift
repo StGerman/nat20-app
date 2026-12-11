@@ -5,18 +5,20 @@ import Testing
 
 private func output(_ frame: String) -> SeatClient.Output { SeatClient.output(of: Data(frame.utf8)) }
 
+private func intent(_ id: String, _ intent: Wire.PlayerIntent) -> String { Wire.PageMessage.intent(.init(id: id, intent: intent)).frame }
+
 @Suite struct DecodeTests {
     @Test func anUnknownMessageTypeIsSkippedAndTheNextApplies() {
-        #expect(output(#"{"type":"weather","rain":true}"#) == .message(.unknown(type: "weather")))
+        #expect(output(#"{"type":"weather","rain":true}"#) == .message(.unknown("weather")))
         #expect(output(#"{"type":"unnarrated"}"#) == .message(.unnarrated))
     }
 
-    @Test func anUnknownEventKindDecodesWhole() throws {
-        guard case .message(.event(7, let event)) = output(#"{"type":"event","seq":7,"event":{"kind":"map_line","x":1}}"#) else {
-            Issue.record("not an event")
-            return
-        }
-        #expect(event.kind == nil && event.name == "map_line" && event.body["x"]?.number == 1)
+    /// The `hello` hash pins every kind, so an unknown one only comes from a table of another wire.
+    @Test func anUnknownEventKindDecodesByItsName() throws {
+        let frame = #"{"type":"event","seq":7,"event":{"kind":"map_line","x":1}}"#
+        #expect(output(frame) == .message(.event(.init(event: .unknown("map_line"), seq: 7))))
+        let event = TableEvent(.unknown("map_line"))
+        #expect(event.kind == nil && event.name == "map_line")
     }
 
     @Test(arguments: [
@@ -46,41 +48,51 @@ private func output(_ frame: String) -> SeatClient.Output { SeatClient.output(of
     }
 
     @Test func aRollWithoutItsTotalOrWithBrokenDiceIsAFault() {
-        let roll = #"{"view":"player","id":"r1","kind":"attack","label":"Sword","outcome":"hit","roller":"bren","#
+        let roll =
+            #"{"view":"player","id":"r12","kind":"initiative","label":"initiative","outcome":"value","roller":"bren","#
+            + #""advantage":"normal","#
+        let die = #"{"dice":"1d20","kept":3,"results":[3],"source":"d20"}"#
+        func frame(_ body: String) -> String {
+            let event = #"{"kind":"roll","round":1,"scene":"s","seq":12,"text":"t","visibility":{"scope":"public"},"roll":"#
+            let engine = #"{"kind":"engine","text":"t","seq":12,"roll":"r12","event":"# + event + roll + body + "}}"
+            return #"{"type":"event","seq":7,"event":"# + engine + "}"
+        }
+        guard case .message = output(frame(#""total":5,"dice":["# + die + "]}")) else {
+            Issue.record("the whole roll did not decode")
+            return
+        }
         for (body, why) in [
-            (#""dice":[{"dice":"1d20","results":[12]}]}"#, "total"),
-            (#""total":"14","dice":[{"dice":"1d20","results":[12]}]}"#, "total"),
-            (#""total":14,"dice":[{"dice":"1d20","results":["x"]}]}"#, "dice"),
+            (#""dice":["# + die + "]}", "total"),
+            (#""total":"5","dice":["# + die + "]}", "total"),
+            (#""total":5,"dice":[{"dice":"1d20","kept":3,"results":["x"],"source":"d20"}]}"#, "dice"),
         ] {
-            let engine = #"{"kind":"engine","text":"t","seq":3,"roll":"r1","event":{"kind":"roll","roll":"#
-            let frame = #"{"type":"event","seq":7,"event":"# + engine + roll + body + "}}}"
-            guard case .fault(let fault) = output(frame) else {
+            guard case .fault(let fault) = output(frame(body)) else {
                 Issue.record("decoded a roll with broken \(why)")
                 continue
             }
-            #expect(fault.seq == 7 && fault.why.contains(why))
+            #expect(fault.seq == 7 && fault.why.contains(why), "\(fault.why)")
         }
     }
 
     @Test func helloReadsItsCatchUpMark() {
         let frame = #"{"type":"hello","wire":1,"hash":"h","seq":42,"run":"r","language":"en","handle":"bren","title":"T"}"#
-        #expect(output(frame) == .message(.hello(.init(wire: 1, hash: "h", seq: 42, run: "r", language: "en", handle: "bren", title: "T"))))
+        #expect(output(frame) == .message(.hello(.init(handle: "bren", hash: "h", language: .en, run: "r", seq: 42, title: "T", wire: 1))))
     }
 
     /// What the app sends, as the table's `PageMessageSchema` takes it.
     @Test func repliesAreTheTablesShape() {
-        #expect(SeatReply.resume(seq: 0).frame == #"{"seq":0,"type":"resume"}"#)
-        let said = SeatReply.intent(id: "a1", intent: .text("Иду", suggestion: .init(row: 2, edited: true))).frame
+        #expect(Wire.PageMessage.resume(.init(seq: 0)).frame == #"{"seq":0,"type":"resume"}"#)
+        let said = intent("a1", .text(.init(suggestion: .init(edited: true, n: 2), text: "Иду")))
         #expect(said == #"{"id":"a1","intent":{"kind":"text","suggestion":{"edited":true,"n":2},"text":"Иду"},"type":"intent"}"#)
         #expect(
-            SeatReply.intent(id: "a2", intent: .option(1)).frame == #"{"id":"a2","intent":{"kind":"option","number":1},"type":"intent"}"#)
+            intent("a2", .option(.init(number: 1))) == #"{"id":"a2","intent":{"kind":"option","number":1},"type":"intent"}"#)
         #expect(
-            SeatReply.intent(id: "a3", intent: .reaction(take: false)).frame
+            intent("a3", .reaction(.init(take: false)))
                 == #"{"id":"a3","intent":{"kind":"reaction","take":false},"type":"intent"}"#)
         #expect(
-            SeatReply.intent(id: "a4", intent: .command(.sheet)).frame
+            intent("a4", .command(.init(name: .sheet)))
                 == #"{"id":"a4","intent":{"kind":"command","name":"sheet"},"type":"intent"}"#)
-        #expect(SeatReply.intent(id: "a5", intent: .back).frame == #"{"id":"a5","intent":{"kind":"back"},"type":"intent"}"#)
+        #expect(intent("a5", .back) == #"{"id":"a5","intent":{"kind":"back"},"type":"intent"}"#)
     }
 
     @Test func theReaderTakesEscapesNumbersAndNesting() throws {

@@ -53,7 +53,7 @@ extension PageView {
     private func said(_ intent: JSONValue) -> PageView {
         let kind = intent["kind"]?.string
         let done =
-            options != nil && options?.body["budget"]?.truthy != true && ask?.prompt.kind != .pick
+            options != nil && options?.body["budget"]?.truthy != true && ask?.prompt != .pick
             && (kind == "option" || kind == "text")
         var page = self
         if kind != "command" {

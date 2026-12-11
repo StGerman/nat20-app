@@ -20,7 +20,7 @@ public actor SeatClient {
     }
 
     public enum Output: Equatable, Sendable {
-        case message(SeatMessage)
+        case message(Wire.HostMessage)
         case fault(Fault)
         case state(State)
     }
@@ -72,21 +72,22 @@ public actor SeatClient {
     }
 
     /// Answers the open ask. A send that fails is not retried: the table asks again after `resume`.
-    public func send(_ intent: Intent) async {
+    public func send(_ intent: Wire.PlayerIntent) async {
         // The ask stays open after a `refused`, so the id is kept until the next ask or a drop.
         guard let socket, let asked else { return }
-        try? await socket.send(SeatReply.intent(id: asked, intent: intent).frame)
+        try? await socket.send(Wire.PageMessage.intent(.init(id: asked, intent: intent)).frame)
     }
 
     /// What a frame says, or why it says nothing this app can apply.
     public static func output(of frame: Data) -> Output {
-        let raw = try? JSONValue(parsing: frame)
         do {
-            guard let raw else { throw WireError("a frame that is not JSON") }
-            return .message(try SeatMessage(json: raw))
+            return .message(try JSONDecoder().decode(Wire.HostMessage.self, from: frame))
         } catch {
+            // Only a broken frame is read a second time, to name what broke.
+            let raw = try? JSONValue(parsing: frame)
             let kind = raw?["event"]?["kind"]?.string ?? raw?["prompt"]?["kind"]?.string ?? raw?["type"]?.string ?? "?"
-            return .fault(Fault(seq: raw?["seq"]?.number.map { Int($0) }, kind: kind, why: String(describing: error)))
+            let seq = raw?["seq"]?.number.flatMap { Int(exactly: $0) }
+            return .fault(Fault(seq: seq, kind: kind, why: String(describing: error)))
         }
     }
 
@@ -119,7 +120,7 @@ public actor SeatClient {
         do {
             guard case .message(.hello) = take(try await socket.receive()), current == generation else { return false }
             welcomed = true
-            try await socket.send(SeatReply.resume(seq: await lastSeq()).frame)
+            try await socket.send(Wire.PageMessage.resume(.init(seq: await lastSeq())).frame)
             guard current == generation else { return true }
             out.yield(.state(.online))
             while !Task.isCancelled {
@@ -137,7 +138,7 @@ public actor SeatClient {
     @discardableResult
     private func take(_ frame: Data) -> Output {
         let output = Self.output(of: frame)
-        if case .message(.ask(let id, _)) = output { asked = id }
+        if case .message(.ask(let ask)) = output { asked = ask.id }
         out.yield(output)
         return output
     }

@@ -1,4 +1,5 @@
 import Foundation
+import Relay
 import Testing
 
 @testable import Seat
@@ -44,8 +45,10 @@ enum Goldens {
         for line in try Tape.read(try Goldens.data("\(tape).tape.jsonl")) {
             switch line {
             case .message(.unknown(let type), _): Issue.record("unknown message \(type)")
-            case .message(.event(_, let event), _): #expect(event.kind != nil, "unknown event \(event.name)")
-            case .message(.ask(_, let prompt), _): #expect(prompt.kind != nil, "unknown prompt \(prompt.name)")
+            case .message(.event(let body), _):
+                if case .unknown(let kind) = body.event { Issue.record("unknown event \(kind)") }
+            case .message(.ask(let ask), _):
+                if case .unknown(let kind) = ask.prompt { Issue.record("unknown prompt \(kind)") }
             default: break
             }
         }
@@ -55,6 +58,12 @@ enum Goldens {
         let wire = try JSONDecoder().decode([String: JSONValue].self, from: try Goldens.data("wire.json"))
         #expect(wire["version"]?.number == Double(Wire.version))
         #expect(wire["hash"]?.string == Wire.hash)
+    }
+
+    /// The relay's hand-written messages sign with the hash the table's contract crate made for them.
+    @Test func theRelayWireIsTheTablesPair() {
+        #expect(RelayWire.version == Wire.relayVersion)
+        #expect(RelayWire.hash == Wire.relayHash)
     }
 
     @Test func eachTapeOpensWithTheTablesHello() throws {

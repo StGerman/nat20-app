@@ -106,14 +106,14 @@ public final class TableViewState {
 
 /// What the player does at the table: each one goes to the store, never to the socket directly.
 public struct TableActions {
-    public var send: (Intent) -> Void
+    public var send: (Wire.PlayerIntent) -> Void
     public var leave: () -> Void
     public var settings: () -> Void
     /// The stage has shown the player's own roll, by its id.
     public var settle: (String) -> Void
 
     public init(
-        send: @escaping (Intent) -> Void, leave: @escaping () -> Void, settings: @escaping () -> Void,
+        send: @escaping (Wire.PlayerIntent) -> Void, leave: @escaping () -> Void, settings: @escaping () -> Void,
         settle: @escaping (String) -> Void
     ) {
         (self.send, self.leave, self.settings, self.settle) = (send, leave, settings, settle)

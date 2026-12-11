@@ -5,7 +5,7 @@ import Testing
 @testable import Seat
 
 private func message(_ frame: String) throws -> Action {
-    .message(try JSONDecoder().decode(SeatMessage.self, from: Data(frame.utf8)))
+    .message(try JSONDecoder().decode(Wire.HostMessage.self, from: Data(frame.utf8)))
 }
 
 private func hello(seq: Int) -> String {

@@ -65,7 +65,7 @@ public struct PageView: Equatable, Sendable, Encodable {
 
     /// The human's handle.
     var me: String { hello?.hello.handle ?? "" }
-    var language: String { hello?.hello.language ?? "en" }
+    var language: String { hello?.hello.language.rawValue ?? "en" }
     /// The panel: `situation` of the situation event.
     var panel: JSONValue? { situation?.body["situation"] }
 

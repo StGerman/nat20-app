@@ -118,11 +118,7 @@ private func until(_ check: () -> Bool) async {
         #expect(seen.first == .state(.connecting))
         #expect(seen.dropFirst().first.map { if case .message(.hello) = $0 { true } else { false } } == true)
         #expect(seen.dropFirst(2).first == .state(.online))
-        guard case .message(.ask("a7", let prompt)) = seen.last else {
-            Issue.record("no ask")
-            return
-        }
-        #expect(prompt.kind == .explore)
+        #expect(seen.last == .message(.ask(.init(id: "a7", prompt: .explore))))
         #expect(sockets.all.first?.heard == [#"{"seq":5,"type":"resume"}"#])
     }
 
@@ -131,7 +127,7 @@ private func until(_ check: () -> Bool) async {
         let seat = client(sockets)
         await seat.start()
         _ = await outputs(of: seat) { $0.count == 4 }
-        await seat.send(.option(2))
+        await seat.send(.option(.init(number: 2)))
         await seat.stop()
         #expect(
             sockets.all.first?.heard == [

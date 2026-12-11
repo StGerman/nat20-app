@@ -35,7 +35,7 @@ struct DockLines: View {
         dock.sheet?.forced == true ? (dock.sheet?.groups.flatMap(\.moves).count ?? 0) : dock.chips.count
     }
 
-    private var isPick: Bool { screen.view.ask?.prompt.kind == .pick }
+    private var isPick: Bool { screen.view.ask?.prompt == .pick }
 
     @ViewBuilder private var moves: some View {
         if let reaction = dock.sheet?.reaction {
@@ -43,7 +43,7 @@ struct DockLines: View {
         } else if let card = dock.card {
             ForEach(card.choices, id: \.id) { choice in
                 MoveLine(text: choice.text, votes: choice.votes, style: choice.id == card.decided ? .accent : .plain) {
-                    choice.number.map { actions.send(.option($0)) }
+                    choice.number.map { actions.send(.option(.init(number: $0))) }
                 }
                 .disabled(choice.number == nil || !card.asked || !dock.open)
             }
@@ -52,7 +52,7 @@ struct DockLines: View {
             if let fell = card.fell { Text(fell).font(Typeface.narration).foregroundStyle(Theme.ink) }
         } else if dock.sheet?.forced == true {
             ForEach(dock.sheet?.groups.flatMap(\.moves) ?? [], id: \.number) { move in
-                MoveLine(text: move.label, side: move.side, style: .plain) { actions.send(.option(move.number)) }
+                MoveLine(text: move.label, side: move.side, style: .plain) { actions.send(.option(.init(number: move.number))) }
             }
             // A pick (whom to strike, where to move) can be left without choosing.
             if isPick { MoveLine(text: words.back, style: .quiet) { actions.send(.back) } }
@@ -60,7 +60,7 @@ struct DockLines: View {
             tiles
         } else {
             ForEach(dock.chips, id: \.number) { move in
-                MoveLine(text: move.label, style: .plain) { actions.send(.option(move.number)) }
+                MoveLine(text: move.label, style: .plain) { actions.send(.option(.init(number: move.number))) }
             }
             if let more = dock.more { MoveLine(text: more, style: .quiet) { state.overlay = .moves } }
         }
@@ -71,14 +71,14 @@ struct DockLines: View {
     @ViewBuilder private func reactionLines(_ reaction: DockChrome.Sheet.Reaction) -> some View {
         if let answers = reaction.answers {
             ForEach(answers, id: \.number) { answer in
-                MoveLine(text: answer.label, style: .plain) { actions.send(.option(answer.number)) }
+                MoveLine(text: answer.label, style: .plain) { actions.send(.option(.init(number: answer.number))) }
             }
         } else {
             MoveLine(text: [reaction.yes, reaction.what].compactMap(\.self).joined(separator: ": "), style: .accent) {
-                actions.send(.reaction(take: true))
+                actions.send(.reaction(.init(take: true)))
             }
         }
-        MoveLine(text: reaction.no, style: .quiet) { actions.send(.reaction(take: false)) }
+        MoveLine(text: reaction.no, style: .quiet) { actions.send(.reaction(.init(take: false))) }
     }
 
     /// A fight turn: each move a line with its mark, cost and target; "What else" and "End turn" as two
@@ -93,9 +93,11 @@ struct DockLines: View {
                     .accessibilityIdentifier("dock.mainMade")
             }
             ForEach(dock.fightLines ?? dock.chips, id: \.number) { move in
-                FightLine(move: move, band: band(move), art: art) { actions.send(.option(move.number)) }
+                FightLine(move: move, band: band(move), art: art) { actions.send(.option(.init(number: move.number))) }
             }
-            FightHalves(more: dock.more, endTurn: dock.endTurn, openMore: { state.overlay = .moves }, end: { actions.send(.option($0)) })
+            FightHalves(
+                more: dock.more, endTurn: dock.endTurn, openMore: { state.overlay = .moves },
+                end: { actions.send(.option(.init(number: $0))) })
         }
     }
 }

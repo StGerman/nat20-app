@@ -82,10 +82,10 @@ final class TableStore {
 
     /// The player's answer: the dock closes at once, then the intent goes to the open ask. With the seat
     /// offline nothing is sent, and typed words go back into the field.
-    func answer(_ intent: Intent) {
+    func answer(_ intent: Wire.PlayerIntent) {
         // Under any notice (a stopped screen, another phone, signed out, no connection) nothing is sent.
         guard seatState == .online, notice == nil else {
-            if case .text(let text, _) = intent { view.typed = text }
+            if case .text(let said) = intent { view.typed = said.text }
             return
         }
         Task {
