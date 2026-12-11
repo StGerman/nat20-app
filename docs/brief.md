@@ -137,7 +137,7 @@ nat20-app #2 (`engine-ffi`) is closed (Stas, 2026-11-28).
 
 ## 7. Steps
 
-One PR per step, each with its own test with no model (decision 0080). Branches and titles follow nat20-table Rule 8 (`table:` there, `app:` here). Every PR gets a review comment, 🟢 or 🟠, and Stas merges.
+One PR per step, each with its own test with no model (decision 0080). Branches and titles follow nat20-table Rule 8 (`table:` there, `app:` here). Every PR gets `/code-review high` and a 🟢 or 🟠 verdict on its current head; on 🟢 and green `ci-ok` the thread turns on auto-merge (nat20-table decision 0125), and a PR that touches `docs/`, `CLAUDE.md`, `.claude/` or `.github/` waits for Stas's label `stas-ok`.
 
 | Step | PR | Test with no model | Live check (Stas) |
 |---|---|---|---|
