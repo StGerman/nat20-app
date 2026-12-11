@@ -30,7 +30,7 @@ concurrency:
 
 env:
   # Paths that need Stas: the brief and designs in docs/, the rules, the agents, this gate.
-  DESIGN_PATHS: '^(docs/(design|decisions|scope)/|CLAUDE\.md$|\.claude/|\.github/workflows/merge-gate\.yml$)'
+  DESIGN_PATHS: '^(docs/|CLAUDE\.md$|\.claude/|\.github/workflows/merge-gate\.yml$)'
   LABEL: stas-ok
 
 jobs:
