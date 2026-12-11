@@ -12,7 +12,7 @@ Three new modules join `TableKit`, and the app's wiring gets one store:
 ```
           Mac: table server (nat20-table)                      iPhone: Fine Print (nat20-app)
  ┌──────────────────────────────────────────┐      ┌───────────────────────────────────────────────────┐
- │ WebSeat ── ws /?token=<seat> (seat v1) ──┼──────┼─► Seat: SeatClient (actor) ─► SeatMessage stream  │
+ │ WebSeat ── ws /?token=<seat> (seat v1) ──┼──────┼─► Seat: SeatClient (actor) ─► Wire.HostMessage    │
  │ GET /art/… (seat token in a header) ─────┼──────┼─► ArtCache                         │              │
  │ RelayHub ── ws /relay (relay wire) ──────┼──────┼─► Relay: Carrier (as today)        ▼              │
  │                                          │      │   TableStore (@MainActor) ─► Feed (actor)         │
@@ -75,9 +75,9 @@ ios/FinePrint/App/
 ### 4.1 Types
 
 - **Seat messages** are the table's own types, generated (CON-48, decision 0118): nat20-table's `cargo run -p xtask -- gen` writes `generated/Wire.generated.swift` from `crates/nat20-seat-contract`, and `ci/pull-goldens.sh` fetches it into `Seat/`. `Wire.HostMessage`, `Wire.TableEvent` (the engine's `Event` inside it included), `Wire.HumanPrompt`, `Wire.PlayerIntent` and `Wire.PageMessage` decode the whole wire; a known kind with a field missing or of another type is a fault, an unknown kind decodes as `.unknown` and is skipped. The `hello` hash pins every field, so an added field is a new wire, never one the app ignores. The reducer reads an event through `TableEvent`, which keeps the typed value and the same value as JSON. (Until CON-48 the app wrote these types by hand, decoding only the fields the reducer reads.)
-- **Hand-written, not generated.** The seat wire is zod with loose event bodies, so there is no schema to generate Swift from today. When PR 1 makes the hash cover event bodies (design §4), the JSON Schema it hashes can feed a generator; that is a later choice and no PR here.
+- **Generated, not hand-written** (CON-48). Until then the seat wire was zod with loose event bodies and the app wrote its types by hand; since table #663 the contract crate types every body, and its schema feeds the Swift emitter in `xtask gen`.
 - **`Screen`** is a tree of `struct`s, `Equatable`, `Codable`, `Sendable`. Its ported part is field for field the shapes the TypeScript side writes as goldens: `PageView` plus `Chrome`, the lens, the labels and the sheet (§6.1). Keys match the TypeScript names, so a golden compares as JSON. Fields added after the port (the opener, the meeting face, the map) are Swift's own and have no TypeScript twin. The grouping drawn in design §5 (`lines`, `top`, `me`, `dock`, `where`, `people`, `map`, `sheet`, `live`) is how `TableUI` reads it, through computed properties; it is not a second model.
-- **`Action`** is `.message(SeatMessage)`, `.answered`, `.settle`, `.replaced(String)`: the seat's messages and the page's own three actions (design §5).
+- **`Action`** is `.message(Wire.HostMessage)`, `.answered`, `.settle`, `.replaced(String)`: the seat's messages and the page's own three actions (design §5).
 
 ### 4.2 The loop
 
@@ -211,7 +211,7 @@ The order is design §14's, with its two `table:` PRs before PR 1 (the pause lea
 | PR | Adds from this file |
 |---|---|
 | 1 `table:` | lossless `resume` (past `unnarrated` and `ask` replayed in place) with its live-equals-resumed test (§5.2); `hello` carries the last event `seq` (§4.2); tapes with page actions, `screens:golden` and `screens:check`, checkpoints, `words.json` and `wire.json`, the art route with the header token, the CON-38 marks off `chromeOf` and onto `app=fineprint` |
-| 2 `app:` Seat | `SeatMessage`, `TableEvent`, `Prompt`, `Intent`, `SeatClient`, `Tape`, `Wire.generated.swift`; `SeatTests` |
+| 2 `app:` Seat | `SeatMessage`, `TableEvent`, `Prompt`, `Intent`, `SeatClient`, `Tape`, `Wire.generated.swift`; `SeatTests` (the hand-written types gave way to the generated `Wire` in CON-48) |
 | 3 `app:` Screen | `Screen`, `Action`, `reduce` and the ported rules, `Feed`, `Words.generated.swift`, `pull-goldens.sh`, the two custom lint rules, `goldens-drift`; `ScreenTests` |
 | 4 `app:` frame and entry | `AppFlow`, `TableStore`, notices, `Scanner`, `ArtCache`, Settings; the link to the Keychain; the WebView, `ConnectScreen` and the spike out (after CON-37, §9); the UI test target |
 | 5 to 8 | each feature's fields in `Screen` with their tests on a tape (§6.3), and its views, with previews from tapes and its tour pictures |

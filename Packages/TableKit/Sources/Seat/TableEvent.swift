@@ -44,7 +44,7 @@ public struct TableEvent: Equatable, Sendable, Codable {
     }
 }
 
-/// A message the app cannot apply: a frame that is not JSON, or a tape line that is no line.
+/// A tape line the app cannot read: an action it does not know.
 public struct WireError: Error, Equatable, CustomStringConvertible {
     public let description: String
 

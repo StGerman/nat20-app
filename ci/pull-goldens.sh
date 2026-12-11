@@ -13,6 +13,12 @@ commit="${1:?usage: ci/pull-goldens.sh <nat20-table commit>}"
 repo="StGerman/nat20-table"
 dir="Packages/TableKit/Tests/Goldens"
 
+# The wire first: a table commit without it (before CON-48) stops here, with nothing changed.
+wire="Packages/TableKit/Sources/Seat/Wire.generated.swift"
+fetched="$(mktemp)"
+trap 'rm -f "$fetched"' EXIT
+gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/generated/Wire.generated.swift?ref=$commit" > "$fetched"
+
 rm -rf "$dir"
 mkdir -p "$dir"
 names="$(gh api "repos/$repo/contents/game/test/goldens?ref=$commit" --jq '.[] | select(.type == "file") | .name')"
@@ -24,8 +30,7 @@ done
   (cd "$dir" && for name in $names; do shasum -a 256 "$name"; done)
 } > "$dir/SOURCE"
 
-wire="Packages/TableKit/Sources/Seat/Wire.generated.swift"
-gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/generated/Wire.generated.swift?ref=$commit" > "$wire"
+mv "$fetched" "$wire"
 (cd "$(dirname "$wire")" && shasum -a 256 Wire.generated.swift) >> "$dir/SOURCE"
 python3 - "$dir/words.json" Packages/TableKit/Sources/Screen/Words.generated.swift "$commit" <<'PY'
 import json, sys

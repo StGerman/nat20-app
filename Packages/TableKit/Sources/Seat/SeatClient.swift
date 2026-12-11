@@ -80,13 +80,14 @@ public actor SeatClient {
 
     /// What a frame says, or why it says nothing this app can apply.
     public static func output(of frame: Data) -> Output {
-        let raw = try? JSONValue(parsing: frame)
         do {
-            guard raw != nil else { throw WireError("a frame that is not JSON") }
             return .message(try JSONDecoder().decode(Wire.HostMessage.self, from: frame))
         } catch {
+            // Only a broken frame is read a second time, to name what broke.
+            let raw = try? JSONValue(parsing: frame)
             let kind = raw?["event"]?["kind"]?.string ?? raw?["prompt"]?["kind"]?.string ?? raw?["type"]?.string ?? "?"
-            return .fault(Fault(seq: raw?["seq"]?.number.map { Int($0) }, kind: kind, why: String(describing: error)))
+            let seq = raw?["seq"]?.number.flatMap { Int(exactly: $0) }
+            return .fault(Fault(seq: seq, kind: kind, why: String(describing: error)))
         }
     }
 
