@@ -31,7 +31,7 @@ import Testing
         Issue.record("not a call")
         return
     }
-    #expect(String(decoding: body, as: UTF8.self) == #"{"input":[{"content":"x","role":"user"}],"model":"m","stream":true}"#)
+    #expect(String(bytes: body, encoding: .utf8) == #"{"input":[{"content":"x","role":"user"}],"model":"m","stream":true}"#)
 }
 
 @Test func theSSEReaderGivesEachPayloadVerbatim() {
