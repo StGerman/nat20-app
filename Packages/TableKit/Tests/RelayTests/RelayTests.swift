@@ -25,6 +25,15 @@ import Testing
     #expect((try JSONSerialization.jsonObject(with: body) as? [String: Bool]) == ["store": false])
 }
 
+@Test func aCallsBodyIsWrittenWithItsKeysSorted() {
+    let frame = #"{"type":"call","id":"c4","body":{"stream":true,"input":[{"role":"user","content":"x"}],"model":"m"}}"#
+    guard case .call(_, let body) = TableMessage(Data(frame.utf8)) else {
+        Issue.record("not a call")
+        return
+    }
+    #expect(String(decoding: body, as: UTF8.self) == #"{"input":[{"content":"x","role":"user"}],"model":"m","stream":true}"#)
+}
+
 @Test func theSSEReaderGivesEachPayloadVerbatim() {
     var reader = SSEReader()
     let lines = ["event: response.created", #"data: {"a":1}"#, "", "data: one", "data:two", "", "data: last"]

@@ -18,7 +18,9 @@ public enum RelayWire {
 /// What the table sends.
 public enum TableMessage: Equatable, Sendable {
     case welcome
-    /// POST `body` as it is, adding only `Authorization`.
+    /// POST `body` with its keys sorted, so each call's text is the same for the same values and the
+    /// prompt cache holds (Stas, 2026-12-11; nat20-table design rust-table-design §7.3); adds only
+    /// `Authorization`.
     case call(id: String, body: Data)
     case cancel(id: String)
 
@@ -32,7 +34,7 @@ public enum TableMessage: Equatable, Sendable {
             self = .welcome
         case "call":
             guard let id = object["id"] as? String, let body = object["body"] as? [String: Any],
-                let data = try? JSONSerialization.data(withJSONObject: body)
+                let data = try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
             else { return nil }
             self = .call(id: id, body: data)
         case "cancel":
