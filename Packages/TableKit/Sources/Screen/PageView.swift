@@ -98,7 +98,7 @@ public enum Dock: Equatable, Sendable, Encodable {
     /// Nobody asks the human: who the table waits on, if anyone is named.
     case waiting(on: String?)
     /// Numbered moves: a combat turn, a pick, a card, a level-up, the road, a surrender.
-    case moves(ask: String, prompt: Prompt, options: TableEvent?)
+    case moves(ask: String, prompt: Wire.HumanPrompt, options: TableEvent?)
     /// A reaction the engine offers.
     case reaction(ask: String, reaction: TableEvent?)
     /// The Narrator's question, answered in words.
@@ -174,7 +174,7 @@ public struct CardView: Equatable, Sendable, Encodable {
 /// The open ask, or the one the human last answered.
 public struct Asked: Equatable, Sendable, Encodable {
     public var id: String
-    public var prompt: Prompt
+    public var prompt: Wire.HumanPrompt
 }
 
 /// A command's answer laid over the story (/where, /log, /usage, /options).
@@ -208,15 +208,15 @@ public struct SheetMark: Equatable, Sendable, Encodable {
 
 /// Suggestions for the open ask.
 public struct Suggestions: Equatable, Sendable, Encodable {
-    public var state: SeatMessage.Suggest
+    public var state: Wire.SuggestState
     public var rows: [String]?
 }
 
 /// The `hello` the screen took, written back as the table sent it.
 public struct Greeting: Equatable, Sendable, Encodable {
-    public var hello: SeatMessage.Hello
+    public var hello: Wire.HostMessage.HelloBody
 
     public func encode(to encoder: Encoder) throws {
-        try SeatMessage.hello(hello).encode(to: encoder)
+        try Wire.HostMessage.hello(hello).encode(to: encoder)
     }
 }

@@ -65,12 +65,11 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
 
 /// The dock asks for the hero's face only once a situation has named it, never at `hello` alone.
 @Test func theHerosFaceWaitsForTheFirstSituation() throws {
-    let hello = SeatMessage.Hello(wire: Wire.version, hash: Wire.hash, run: "r", language: "ru", handle: "bren", title: "t")
+    let hello = Wire.HostMessage.HelloBody(handle: "bren", hash: Wire.hash, language: .ru, run: "r", title: "t", wire: Wire.version)
     var view = PageView().reduce(.message(.hello(hello)))
     #expect(heroHandle(Screen(view)) == nil)
-    let json = try JSONValue(
-        parsing: Data(#"{"kind":"situation","text":"","situation":{"me":{"handle":"bren","hp":20,"hp_max":20}}}"#.utf8))
-    view = view.reduce(.message(.event(seq: 1, event: try TableEvent(json: json)))).reduce(.message(.unnarrated))
+    let json = try JSONValue(parsing: Data((#"{"kind":"situation","situation":"# + situation(creatures: "") + "}").utf8))
+    view = view.reduce(.message(.event(.init(event: try TableEvent(json: json).event, seq: 1)))).reduce(.message(.unnarrated))
     #expect(heroHandle(Screen(view)) == "bren")
 }
 
@@ -120,16 +119,18 @@ func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
 
 /// What a situation names is asked for ahead: the place's picture, its plans and the faces present.
 @Test func aSituationsArtIsFetchedAhead() throws {
-    let hello = SeatMessage.Hello(wire: Wire.version, hash: Wire.hash, run: "r", language: "en", handle: "bren", title: "t")
+    let hello = Wire.HostMessage.HelloBody(handle: "bren", hash: Wire.hash, language: .en, run: "r", title: "t", wire: Wire.version)
+    let wolf = #"{"conditions":[],"distance_ft":10,"handle":"wolf_2","health":"unhurt","in_reach":false,"kind":"Grey Wolf","#
+        + #""name":"Wolf","side":"hostile"}"#
     let json = try JSONValue(
         parsing: Data(
-            (#"{"kind":"situation","text":"","place":{"name":"Yard","plate":"p","picture":{"art":"places/wend/mill-yard.jpg"},"#
+            (#"{"kind":"situation","place":{"name":"Yard","plate":"p","plan":"wend/yard","#
+                + #""picture":{"art":"places/wend/mill-yard.jpg","focus":{"x":0.5,"y":0.5},"shows":"A yard."},"#
                 + #""plan_art":{"light":"plans/wend/yard.jpg"},"#
                 + #""drawing":{"light":"chapter/wend/light/mill_dog.webp","dark":"chapter/wend/dark/mill_dog.webp"}},"#
-                + #""situation":{"me":{"handle":"bren","hp":1,"hp_max":1},"#
-                + #""creatures":[{"handle":"wolf_2","kind":"Grey Wolf"}]}}"#)
+                + #""situation":"# + situation(creatures: wolf) + "}")
                 .utf8))
-    let view = PageView().reduce(.message(.hello(hello))).reduce(.message(.event(seq: 1, event: try TableEvent(json: json))))
+    let view = PageView().reduce(.message(.hello(hello))).reduce(.message(.event(.init(event: try TableEvent(json: json).event, seq: 1))))
         .reduce(.message(.unnarrated))
     let asks = ArtAhead.asks(Screen(view))
     #expect(asks.contains(.init(path: "places/wend/mill-yard.jpg", pixels: ArtAhead.openerPixels)))
@@ -139,4 +140,10 @@ func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
     #expect(asks.contains(.init(path: "chapter/wend/light/mill_dog.webp", pixels: ArtAhead.drawingPixels)))
     #expect(asks.contains(.init(path: "chapter/wend/dark/mill_dog.webp", pixels: ArtAhead.drawingPixels)))
     #expect(asks.contains { $0.paths == ["portraits/wolf_2.jpg", "portraits/wolf.jpg", "portraits/grey_wolf.jpg"] })
+}
+
+/// A situation as the table sends it: the human's character whole, and these creatures.
+private func situation(creatures: String) -> String {
+    let me = #"{"conditions":[],"effects":[],"handle":"bren","hp":20,"hp_max":20,"life_state":"conscious","name":"Bren","temp_hp":0}"#
+    return #"{"creatures":["# + creatures + #"],"down":[],"me":"# + me + #","mode":"explore","next":[]}"#
 }

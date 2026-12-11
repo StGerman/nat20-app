@@ -45,7 +45,7 @@ Packages/TableKit/Sources/
   SignIn/      unchanged
   Relay/       unchanged
   TableLink/   + seatURL, artURL; parses the QR's text the same way as a pasted or opened link
-  Seat/        SeatMessage, TableEvent, Prompt, Intent (Codable); SeatClient; Tape (record and read)
+  Seat/        Wire.generated.swift (the table's seat wire types); TableEvent (the screen's view); SeatClient; Tape
   Screen/      Screen and its parts; Action; reduce; the ported rules; Words (generated, §6.2)
   TableUI/     views, theme tokens, Literata, the marks; ViewState; previews from goldens
   ArtCache/    fetch and cache of art by URL, seat token in a header
@@ -74,7 +74,7 @@ ios/FinePrint/App/
 
 ### 4.1 Types
 
-- **Seat messages** are `enum SeatMessage: Decodable, Sendable`, one case per host message of `seat-wire/messages.ts`. An event is `enum TableEvent` with a case per kind the reducer reads and `.unknown(kind)` for the rest. Each case decodes **only the fields the TypeScript reducer reads**; the rest of the JSON is ignored, as the wire's rule for clients asks. So the Swift types are a projection of the wire, not a mirror of it, and an added field on the table costs the app nothing. The engine's `Event` inside an `engine` line is decoded the same way: roll id, roller, label, kind, d20 faces, total, outcome, actor.
+- **Seat messages** are the table's own types, generated (CON-48, decision 0118): nat20-table's `cargo run -p xtask -- gen` writes `generated/Wire.generated.swift` from `crates/nat20-seat-contract`, and `ci/pull-goldens.sh` fetches it into `Seat/`. `Wire.HostMessage`, `Wire.TableEvent` (the engine's `Event` inside it included), `Wire.HumanPrompt`, `Wire.PlayerIntent` and `Wire.PageMessage` decode the whole wire; a known kind with a field missing or of another type is a fault, an unknown kind decodes as `.unknown` and is skipped. The `hello` hash pins every field, so an added field is a new wire, never one the app ignores. The reducer reads an event through `TableEvent`, which keeps the typed value and the same value as JSON. (Until CON-48 the app wrote these types by hand, decoding only the fields the reducer reads.)
 - **Hand-written, not generated.** The seat wire is zod with loose event bodies, so there is no schema to generate Swift from today. When PR 1 makes the hash cover event bodies (design §4), the JSON Schema it hashes can feed a generator; that is a later choice and no PR here.
 - **`Screen`** is a tree of `struct`s, `Equatable`, `Codable`, `Sendable`. Its ported part is field for field the shapes the TypeScript side writes as goldens: `PageView` plus `Chrome`, the lens, the labels and the sheet (§6.1). Keys match the TypeScript names, so a golden compares as JSON. Fields added after the port (the opener, the meeting face, the map) are Swift's own and have no TypeScript twin. The grouping drawn in design §5 (`lines`, `top`, `me`, `dock`, `where`, `people`, `map`, `sheet`, `live`) is how `TableUI` reads it, through computed properties; it is not a second model.
 - **`Action`** is `.message(SeatMessage)`, `.answered`, `.settle`, `.replaced(String)`: the seat's messages and the page's own three actions (design §5).
@@ -158,7 +158,7 @@ The store derives one notice from the two clients and the account, highest first
 
 - `Packages/TableKit/Tests/ScreenTests/Goldens/` holds the tapes, the screens, `words.json`, `wire.json`, and `SOURCE` (the nat20-table commit and each file's sha256).
 - `ci/pull-goldens.sh <table-commit>` fetches them with `gh api` and rewrites `SOURCE`. Moving to a new table commit is its own PR, `app: Goldens from table <sha>`, with whatever Swift change makes them pass.
-- `words.json` and `wire.json` become `Screen/Words.generated.swift` and `Seat/Wire.generated.swift` through a small script in the same PR, never by hand. A test checks the generated files against the JSON beside them.
+- `words.json` becomes `Screen/Words.generated.swift` through a small script in the same PR, never by hand; `Seat/Wire.generated.swift` is the table's own generated file, fetched at the same commit. Tests check both against `wire.json` beside them, the relay's pair included.
 - **The test:** `@Test(arguments: tapes)` replays a tape through `Feed`'s reducer and compares every checkpoint. A second test feeds every recorded message to the decoder: all decode, an unknown kind is skipped and the next still applies, a known kind with a broken body stops with `seq` unmoved (design §12, row 4).
 - **Drift:** a weekly, non-gating job `goldens-drift` compares `SOURCE` with nat20-table `main`'s goldens and opens nothing; a red run means the table changed something the page shows, and the app has not caught up.
 

@@ -54,7 +54,7 @@ extension PageView {
     func cardChrome() -> DockChrome.Card? {
         guard let card else { return nil }
         var asked = false
-        if case .moves(_, let prompt, _) = dock { asked = prompt.kind == .card }
+        if case .moves(_, let prompt, _) = dock { asked = prompt.isCard }
         let listed = (options?.body["choices"]?.array ?? []).map(Choice.init)
         let choices = (card.card["choices"]?.array ?? []).map { choice in
             let id = choice["id"]?.string ?? ""

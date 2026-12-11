@@ -110,8 +110,8 @@ struct DockView: View {
 
     /// A pick, a level-up and the road are chosen from the list only (design §7.1).
     private var fieldOpen: Bool {
-        let kind = screen.view.ask?.prompt.kind
-        return kind != .pick && kind != .levelUp && kind != .road
+        let prompt = screen.view.ask?.prompt
+        return prompt != .pick && prompt != .levelUp && prompt != .road
     }
 
     private var placeholder: String {
@@ -123,7 +123,7 @@ struct DockView: View {
         let text = state.typed.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         state.typed = ""
-        actions.send(.text(text))
+        actions.send(.text(.init(text: text)))
     }
 }
 

@@ -22,11 +22,13 @@ import Testing
 
     @Test func aPersonIsMetOnTheirFirstLineOnly() {
         var view = PageView().reduce(
-            .message(.hello(.init(wire: Wire.version, hash: Wire.hash, run: "r", language: "en", handle: "bren", title: "t"))))
+            .message(.hello(.init(handle: "bren", hash: Wire.hash, language: .en, run: "r", title: "t", wire: Wire.version))))
         for seq in 1...3 {
             let json = try? JSONValue(
                 parsing: Data(#"{"kind":"speech","speaker":"\#(seq == 2 ? "bren" : "osric")","text":"Hi \#(seq)"}"#.utf8))
-            if let json, let event = try? TableEvent(json: json) { view = view.reduce(.message(.event(seq: seq, event: event))) }
+            if let json, let event = try? TableEvent(json: json) {
+                view = view.reduce(.message(.event(.init(event: event.event, seq: seq))))
+            }
         }
         #expect(view.story.map(\.meets) == [true, false, false])
     }

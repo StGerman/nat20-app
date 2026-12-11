@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Have the table's golden screens moved since the app last pulled them (system design §6.2)? Compares
-# each file's sha256 in Packages/TableKit/Tests/Goldens/SOURCE with nat20-table `main`'s. A
+# Have the table's golden screens or its generated seat wire moved since the app last pulled them
+# (system design §6.2)? Compares each file's sha256 in Packages/TableKit/Tests/Goldens/SOURCE with
+# nat20-table `main`'s (`game/test/goldens/` and `generated/Wire.generated.swift`). A
 # difference means the table changed something the page shows and the app has not caught up:
 # `ci/pull-goldens.sh <sha>` in an `app: Goldens from table <sha>` PR. Needs `gh` with read access
 # to nat20-table. Run from the repository root.
@@ -18,6 +19,7 @@ names="$(gh api "repos/$repo/contents/game/test/goldens?ref=$head" --jq '.[] | s
 for name in $names; do
   gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/game/test/goldens/$name?ref=$head" > "$scratch/$name"
 done
+gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/generated/Wire.generated.swift?ref=$head" > "$scratch/Wire.generated.swift"
 (cd "$scratch" && shasum -a 256 * | sort -k2) > "$scratch.main"
 tail -n +2 "$source_file" | sort -k2 > "$scratch.app"
 

@@ -5,10 +5,10 @@ import Foundation
 /// SSE payload back verbatim. No message carries a token, a plan name or a usage figure.
 public enum RelayWire {
     public static let version = 1
-    /// The table's `RELAY_HASH`. A table built against another wire refuses this device's `hello`.
-    /// After a change to the wire on the table: `node --experimental-strip-types -e
-    /// 'import("./game/src/relay-wire/schema.ts").then(m => console.log(m.RELAY_HASH))'`.
-    public static let hash = "4c261069afd0e279c0597124bc40255e7e6e89c43b6aadc5adcd9cc006a7e47f"
+    /// The relay wire's hash, made by the table's contract crate. A table built against another wire
+    /// refuses this device's `hello`. The messages stay written here, because a call's body passes byte
+    /// for byte; SeatTests checks this pair against `Wire.relayVersion` and `Wire.relayHash`.
+    public static let hash = "c06021f20113973cc3e464399744c951a382660ff0b236ba49f49412524cd503"
     /// The table closed this relay because another device took its place.
     public static let closeReplaced = 4001
     /// The table refused this relay: a wrong `hello`, or no `hello` in time.

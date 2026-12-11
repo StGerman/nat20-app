@@ -170,7 +170,7 @@ extension PageView {
 
     /// How far the human may still walk this turn.
     private var walkLeft: Double {
-        guard case .moves(_, let prompt, let options) = dock, prompt.kind == .combatTurn else { return 0 }
+        guard case .moves(_, let prompt, let options) = dock, prompt == .combatTurn else { return 0 }
         return options?.body["budget"]?["movement_ft"]?.number ?? 0
     }
 }

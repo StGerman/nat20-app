@@ -60,7 +60,7 @@ extension PageView {
             (out.fightLines, out.mainMade, out.bonusLeft) = fightLines(listed, words: words)
         }
         out.card = cardChrome()
-        if case .moves(_, let prompt, let options) = dock, prompt.kind == .combatTurn, let budget = options?.body["budget"], budget.truthy {
+        if case .moves(_, let prompt, let options) = dock, prompt == .combatTurn, let budget = options?.body["budget"], budget.truthy {
             let feet = budget["movement_ft"]?.number ?? 0
             let walk = words.fill("ui.page.feet", numeral(feet)).replacingOccurrences(
                 of: #"^\d+\s*"#, with: "", options: .regularExpression)
@@ -115,7 +115,7 @@ extension Dock {
     /// The chips stand on a fight turn and out of a fight; the other forms show the sheet.
     var isChipForm: Bool {
         switch self {
-        case .moves(_, let prompt, _): prompt.kind == .combatTurn
+        case .moves(_, let prompt, _): prompt == .combatTurn
         case .input: true
         default: false
         }
@@ -124,7 +124,7 @@ extension Dock {
     /// The list is a fight turn's (it carries a budget), and not a pick inside one.
     var isFight: Bool {
         guard options?.body["budget"] != nil else { return false }
-        if case .moves(_, let prompt, _) = self { return prompt.kind != .pick }
+        if case .moves(_, let prompt, _) = self { return prompt != .pick }
         return true
     }
 }

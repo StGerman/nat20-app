@@ -6,7 +6,7 @@ import Foundation
 /// from tapes, and the app's recorder writes the same lines.
 public enum TapeLine: Equatable, Sendable, Codable {
     /// A message from the table; `seat` is the handle it was sent to, when the line names one.
-    case message(SeatMessage, seat: String? = nil)
+    case message(Wire.HostMessage, seat: String? = nil)
     /// The human pressed: the dock closes until the table answers.
     case answered
     /// The stage has shown the human's own roll.
@@ -17,35 +17,32 @@ public enum TapeLine: Equatable, Sendable, Codable {
     private enum Keys: String, CodingKey { case action, text, seq, seat, event, message }
 
     public init(from decoder: Decoder) throws {
-        try self.init(json: JSONValue(from: decoder))
-    }
-
-    public init(json: JSONValue) throws {
-        let fields = Fields(json)
-        if let action = json["action"]?.string {
+        let fields = try decoder.container(keyedBy: Keys.self)
+        if let action = try fields.decodeIfPresent(String.self, forKey: .action) {
             switch action {
             case "answered": self = .answered
             case "settle": self = .settle
-            case "replaced": self = .replaced(try fields.string("text"))
+            case "replaced": self = .replaced(try fields.decode(String.self, forKey: .text))
             default: throw WireError("no action \(action)")
             }
             return
         }
-        let seat = try fields.optional("seat", \.string)
-        if json["event"] != nil {
-            self = .message(.event(seq: try fields.int("seq"), event: try TableEvent(json: try fields.value("event"))), seat: seat)
+        let seat = try fields.decodeIfPresent(String.self, forKey: .seat)
+        if fields.contains(.event) {
+            let event = try fields.decode(Wire.TableEvent.self, forKey: .event)
+            self = .message(.event(.init(event: event, seq: try fields.decode(Int.self, forKey: .seq))), seat: seat)
         } else {
-            self = .message(try SeatMessage(json: try fields.value("message")), seat: seat)
+            self = .message(try fields.decode(Wire.HostMessage.self, forKey: .message), seat: seat)
         }
     }
 
     public func encode(to encoder: Encoder) throws {
         var out = encoder.container(keyedBy: Keys.self)
         switch self {
-        case .message(.event(let seq, let event), let seat):
-            try out.encode(seq, forKey: .seq)
+        case .message(.event(let body), let seat):
+            try out.encode(body.seq, forKey: .seq)
             try out.encodeIfPresent(seat, forKey: .seat)
-            try out.encode(event, forKey: .event)
+            try out.encode(body.event, forKey: .event)
         case .message(let message, let seat):
             try out.encodeIfPresent(seat, forKey: .seat)
             try out.encode(message, forKey: .message)
@@ -77,7 +74,11 @@ public enum Tape {
     public static func read(_ data: Data) throws -> [TapeLine] {
         var lines: [TapeLine] = []
         for (number, line) in data.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false).enumerated() where !line.isEmpty {
-            do { lines.append(try TapeLine(json: JSONValue(parsing: Data(line)))) } catch { throw Broken(line: number + 1, error: error) }
+            do {
+                lines.append(try JSONDecoder().decode(TapeLine.self, from: Data(line)))
+            } catch {
+                throw Broken(line: number + 1, error: error)
+            }
         }
         return lines
     }
