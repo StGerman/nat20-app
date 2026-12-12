@@ -15,7 +15,7 @@ repo="StGerman/nat20-table"
 dir="Packages/TableKit/Tests/Goldens"
 
 # Where the table keeps its goldens at a commit: contract/seat/goldens/ from CON-56 (nat20-table
-# #718), game/test/goldens/ before. A failure to reach the table on the first try falls through to
+# #725), game/test/goldens/ before. A failure to reach the table on the first try falls through to
 # the old path, whose own fetch then fails the script.
 goldens_at() {
   if gh api "repos/$repo/contents/contract/seat/goldens?ref=$1" --silent 2>/dev/null; then
