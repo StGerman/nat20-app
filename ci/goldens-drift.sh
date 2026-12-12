@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Have the table's golden screens or its generated seat wire moved since the app last pulled them
 # (system design §6.2)? Compares each file's sha256 in Packages/TableKit/Tests/Goldens/SOURCE with
-# nat20-table `main`'s (`game/test/goldens/` and `generated/Wire.generated.swift`). A
+# nat20-table `main`'s (`contract/seat/goldens/`, before CON-56 `game/test/goldens/`, and `generated/Wire.generated.swift`). A
 # difference means the table changed something the page shows and the app has not caught up:
 # `ci/pull-goldens.sh <sha>` in an `app: Goldens from table <sha>` PR. Needs `gh` with read access
 # to nat20-table. Run from the repository root.
@@ -14,10 +14,22 @@ head="$(gh api "repos/$repo/commits/main" --jq .sha)"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
+# Where the table keeps its goldens at a commit: contract/seat/goldens/ from CON-56 (nat20-table
+# #718), game/test/goldens/ before. A failure to reach the table on the first try falls through to
+# the old path, whose own fetch then fails the script.
+goldens_at() {
+  if gh api "repos/$repo/contents/contract/seat/goldens?ref=$1" --silent 2>/dev/null; then
+    echo "contract/seat/goldens"
+  else
+    echo "game/test/goldens"
+  fi
+}
+
 # Any API error fails the job: a drift check that compared nothing must not pass.
-names="$(gh api "repos/$repo/contents/game/test/goldens?ref=$head" --jq '.[] | select(.type == "file") | .name')"
+goldens="$(goldens_at "$head")"
+names="$(gh api "repos/$repo/contents/$goldens?ref=$head" --jq '.[] | select(.type == "file") | .name')"
 for name in $names; do
-  gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/game/test/goldens/$name?ref=$head" > "$scratch/$name"
+  gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$goldens/$name?ref=$head" > "$scratch/$name"
 done
 gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/generated/Wire.generated.swift?ref=$head" > "$scratch/Wire.generated.swift"
 (cd "$scratch" && shasum -a 256 * | sort -k2) > "$scratch.main"
