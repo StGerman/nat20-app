@@ -14,14 +14,17 @@ head="$(gh api "repos/$repo/commits/main" --jq .sha)"
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 
-# Where the table keeps its goldens at a commit: contract/seat/goldens/ from CON-56 (nat20-table
-# #725), game/test/goldens/ before. A failure to reach the table on the first try falls through to
-# the old path, whose own fetch then fails the script.
+# Where the table keeps its goldens at a commit: contract/seat/goldens/ from CON-56 (table #725),
+# game/test/goldens/ before. Only a 404 means the old path; any other error stops the script.
 goldens_at() {
-  if gh api "repos/$repo/contents/contract/seat/goldens?ref=$1" --silent 2>/dev/null; then
+  local err
+  if err="$(gh api "repos/$repo/contents/contract/seat/goldens?ref=$1" --silent 2>&1)"; then
     echo "contract/seat/goldens"
-  else
+  elif [[ $err == *"HTTP 404"* ]]; then
     echo "game/test/goldens"
+  else
+    echo "$err" >&2
+    return 1
   fi
 }
 
