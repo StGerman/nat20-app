@@ -1,7 +1,7 @@
 import Foundation
 import Seat
 
-/// The table's words the screen reads (nat20-table `game/test/goldens/words.json`, made into
+/// The table's words the screen reads (nat20-table `contract/seat/goldens/words.json`, made into
 /// `Words.generated.swift` by ci/pull-goldens.sh): never a hand-copied table word. A word that takes
 /// values is a template, `{0}` and `{1}` standing for them; one whose words follow a number has a
 /// template per plural form, one that takes a value from a closed set has the words of each, and one
