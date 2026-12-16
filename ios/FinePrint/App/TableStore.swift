@@ -43,7 +43,9 @@ final class TableStore {
         carrier = Carrier(link: link, account: account)
         view = TableViewState()
         let feed = feed
-        seat = SeatClient(url: link.seatURL, lastSeq: { await feed.lastSeq })
+        seat = SeatClient(
+            url: link.seatURL, lastSeq: { await feed.lastSeq },
+            voice: { UserDefaults.standard.string(forKey: Preferences.voice).map(Wire.NarratorVoice.init(rawValue:)) ?? .plain })
         listening = Task { [weak self, seat] in
             for await output in seat.output { await self?.take(output) }
         }
@@ -92,6 +94,11 @@ final class TableStore {
             show(await feed.apply([.answered]))
             await seat.send(intent)
         }
+    }
+
+    /// The player chose another voice in Settings: the Narrator takes it up at its next call.
+    func choose(_ voice: Wire.NarratorVoice) {
+        Task { await seat.choose(voice) }
     }
 
     /// The stage has shown the player's own roll; a roll that no longer stands there settles nothing.

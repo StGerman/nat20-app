@@ -22,3 +22,6 @@ extension Wire.HumanPrompt {
         return false
     }
 }
+
+/// Kept by its wire spelling in the app's settings.
+extension Wire.NarratorVoice: RawRepresentable {}

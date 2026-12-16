@@ -285,15 +285,16 @@ Asked for by Stas on 2026-12-04, and decided by him the same day on four points:
 - What each state does, and how it is accepted, is the product spec's (`docs/picture-book-spec.md` §5.3, nat20-app #14).
 - **This screen is still a stage** (Stas, 2026-12-04): a deployed table server is to give the player a table with nothing to carry or scan. Then this page shows the tables the player can sit at, and that page is designed with the deployment.
 
-**Settings** (a sheet; from the link screen, and at the table from the top right). Three groups, and no more (decided).
+**Settings** (a sheet; from the link screen, and at the table from the top right). Four groups: the storyteller's voice joined on 2026-12-17 (Stas: «в настройки переключение голоса рассказчика из пяти возможных»).
 
 | Group | Rows |
 |---|---|
 | ChatGPT | "Signed in" with "Playing on your ChatGPT plan." under it; "How much of your plan is left", which opens chatgpt.com/settings/usage; "Sign out" |
+| Storyteller | "Manner" (not "Voice": Vera took that for sound): "Plain", "Fireside", "Appetite", "Defence", "Dare", with a line under it on who is telling the story and that it may change at any time. Sent to the table before each `resume` and on a change; the Narrator takes it up at its next call |
 | Reading | "Appearance": "As on the phone", "Light", "Dark"; "Vibrate when it is your turn" (the one haptic of §8) |
 | About | "Version"; "Credits and licences": the SRD 5.2.1 attribution from nat20-table's `NOTICE.md`, Literata's OFL, the marks' ISC. Rule 7 asks for the attribution, and the app shows none today |
 
-Text size, Reduce Motion and the language follow the phone and get no row. Nothing about the game is set here: the Narrator's voice belongs to the adventure, the die is one.
+Text size, Reduce Motion and the language follow the phone and get no row. Of the game only the Narrator's voice is set here; the die is one.
 
 **Developer.** English only. No player meets it, so its words are not Vera's.
 

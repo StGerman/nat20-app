@@ -33,6 +33,7 @@ public actor SeatClient {
     private let out: AsyncStream<Output>.Continuation
     private let url: URL
     private let lastSeq: @Sendable () async -> Int
+    private let voice: (@Sendable () -> Wire.NarratorVoice)?
     private let backoff: [Duration]
     private let connect: @Sendable (URL) -> RelaySocket
     private var loop: Task<Void, Never>?
@@ -42,14 +43,17 @@ public actor SeatClient {
     /// Bumped by every `start` and `stop`: a loop that is no longer current touches nothing.
     private var generation = 0
 
-    /// `lastSeq` is the last event `seq` the screen applied (0 for a new screen).
+    /// `lastSeq` is the last event `seq` the screen applied (0 for a new screen); `voice` is
+    /// the Narrator's voice the player chose, told to the table before each `resume`.
     public init(
-        url: URL, lastSeq: @escaping @Sendable () async -> Int, backoff: [Duration] = [.seconds(1), .seconds(2), .seconds(4), .seconds(5)],
+        url: URL, lastSeq: @escaping @Sendable () async -> Int, voice: (@Sendable () -> Wire.NarratorVoice)? = nil,
+        backoff: [Duration] = [.seconds(1), .seconds(2), .seconds(4), .seconds(5)],
         connect: @escaping @Sendable (URL) -> RelaySocket = { WebSocketConnection($0) }
     ) {
         (output, out) = AsyncStream.makeStream(of: Output.self)
         self.url = url
         self.lastSeq = lastSeq
+        self.voice = voice
         self.backoff = backoff
         self.connect = connect
     }
@@ -76,6 +80,12 @@ public actor SeatClient {
         // The ask stays open after a `refused`, so the id is kept until the next ask or a drop.
         guard let socket, let asked else { return }
         try? await socket.send(Wire.PageMessage.intent(.init(id: asked, intent: intent)).frame)
+    }
+
+    /// Another voice for the Narrator. With no socket nothing is sent: the next `resume` brings it.
+    public func choose(_ voice: Wire.NarratorVoice) async {
+        guard let socket else { return }
+        try? await socket.send(Wire.PageMessage.voice(.init(voice: voice)).frame)
     }
 
     /// What a frame says, or why it says nothing this app can apply.
@@ -120,6 +130,8 @@ public actor SeatClient {
         do {
             guard case .message(.hello) = take(try await socket.receive()), current == generation else { return false }
             welcomed = true
+            // Before `resume`: the Narrator's first call waits for the one or the other.
+            if let voice { try await socket.send(Wire.PageMessage.voice(.init(voice: voice())).frame) }
             try await socket.send(Wire.PageMessage.resume(.init(seq: await lastSeq())).frame)
             guard current == generation else { return true }
             out.yield(.state(.online))

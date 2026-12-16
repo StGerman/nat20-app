@@ -1,3 +1,4 @@
+import Seat
 import SwiftUI
 import TableUI
 import UIKit
@@ -10,6 +11,7 @@ struct TableScreen: View {
     let leave: () -> Void
     let settings: () -> Void
     @AppStorage(Preferences.vibrate) private var vibrate = true
+    @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
     @Environment(\.scenePhase) private var phase
     private let words = Words.current
 
@@ -47,6 +49,7 @@ struct TableScreen: View {
             // Signed out in Settings mid-game: the relay stops its calls and the table hears it now.
             if now == .signedOut { store.carrier.signedOut() }
         }
+        .onChange(of: voice) { _, now in store.choose(now) }
         .onChange(of: store.view.mapSeen) { _, _ in store.mapOpened() }
     }
 
