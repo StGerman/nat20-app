@@ -27,7 +27,7 @@ struct DockView: View {
             } else if whole {
                 VStack(alignment: .leading, spacing: 8) {
                     // While the player types, the table's moves fold away; a card or a reaction stays (design §7.1).
-                    if !(typing && foldsWhileTyping(dock)) {
+                    if hasLines(screen), !(typing && foldsWhileTyping(dock)) {
                         DockLines(screen: screen, state: state, words: words, art: art, actions: actions)
                     }
                     if dock.open { fieldRow }
@@ -165,4 +165,15 @@ func heroHandle(_ screen: Screen) -> String? {
 /// reaction's answers stay, since they are the question being answered (design §7.1, Stas 2026-12-05).
 func foldsWhileTyping(_ dock: DockChrome) -> Bool {
     dock.card == nil && dock.sheet?.reaction == nil
+}
+
+/// Whether `DockLines` has anything to draw. With nothing, the dock is the field alone: an empty stack
+/// would still take the gap above the field and push it off the glass's middle.
+func hasLines(_ screen: Screen) -> Bool {
+    let dock = screen.chrome.dock
+    return dock.refusal != nil || dock.budget != nil || !dock.spent.isEmpty || dock.card != nil
+        || screen.view.card?.card["text"]?.string != nil
+        || (dock.sheet?.lead ?? dock.sheet?.question) != nil
+        || dock.sheet?.reaction != nil || dock.sheet?.forced == true
+        || !dock.chips.isEmpty || dock.more != nil
 }

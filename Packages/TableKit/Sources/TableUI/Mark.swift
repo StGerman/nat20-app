@@ -44,10 +44,15 @@ public enum Mark: String, CaseIterable, Sendable {
 struct MarkOverWord: View {
     let mark: Mark
     let word: String
+    /// Something new waits on that page: a dot on the mark's own corner.
+    var dot = false
 
     var body: some View {
         VStack(spacing: 2) {
             mark.image.resizable().frame(width: 22, height: 22)
+                .overlay(alignment: .topTrailing) {
+                    if dot { Circle().fill(Theme.accent).frame(width: 7, height: 7).offset(x: 5, y: -2) }
+                }
             Text(word).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
     }

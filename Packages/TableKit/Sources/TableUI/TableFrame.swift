@@ -216,14 +216,11 @@ struct BottomBar: View {
         Button {
             state.page = page
         } label: {
-            MarkOverWord(mark: mark, word: word)
+            MarkOverWord(mark: mark, word: word, dot: dot != nil)
                 .foregroundStyle(state.page == page ? Theme.ink : Theme.ink2)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 // The chosen page sits under a lens of glass, not a flat fill.
                 .modifier(Lens(on: state.page == page))
-                .overlay(alignment: .topTrailing) {
-                    if dot != nil { Circle().fill(Theme.accent).frame(width: 7, height: 7).padding(.trailing, 18).padding(.top, 6) }
-                }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(state.page == page ? .isSelected : [])
