@@ -44,7 +44,11 @@ targets:
           cd "$SRCROOT"
           if git rev-parse --verify -q HEAD >/dev/null; then
             commit="$(git rev-parse --short=7 HEAD)"
-            git diff --quiet HEAD || commit="$commit+"
+            # Changed tracked files, or new sources not yet added (not the generated project).
+            if ! git diff --quiet HEAD \
+              || [ -n "$(git ls-files --others --exclude-standard -- App UITests ../../Packages)" ]; then
+              commit="$commit+"
+            fi
             put CFBundleVersion "$(git rev-list --count HEAD)"
           else
             commit="none"
