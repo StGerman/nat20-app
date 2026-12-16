@@ -92,7 +92,7 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 
 - **D1.** A state of the app: on in a debug build; in any build, on after seven taps on "Version" (the Developer row appears as the sign it took). Off by its own switch, the first row of the Developer screen.
 - **D2.** While on: a "Developer" row in Settings, and a "Dev" capsule under "Settings" at the table that opens the Developer screen as a sheet at half height over the live table. While off: neither exists, and nothing at the table differs from a player's build.
-- **D3.** Rows as design §7.6: the table (host, port, socket, wire version, hash match, run, and "Paste a link" with its "Sit at the table", L6), the seat (last `seq`, held lines, open ask, faults with their log), the relay (calls carried, last call's time, when the sign-in refreshes). Never a token.
+- **D3.** Rows as design §7.6: the table (host, port, socket, wire version, hash match, run, and "Paste a link" with its "Sit at the table", L6), the seat (last `seq`, held lines, open ask, faults with their log), the relay (calls carried, last call's time, when the sign-in refreshes), the build (version and build number, commit, when built). Never a token.
 - **D4.** "Record this table" records the seat's messages and the app's own actions in order, in the form the golden script replays; "Share the recording" hands the file to the system share sheet. English only; not Vera's.
 
 ### 5.6 The table's frame

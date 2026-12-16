@@ -54,7 +54,7 @@ struct SettingsSheet: View {
 
     @ViewBuilder private var about: some View {
         // Seven taps on Version turn developer mode on (spec D1).
-        LabeledContent(words.settings.version, value: Self.version)
+        LabeledContent(words.settings.version, value: BuildInfo.current.short)
             .contentShape(Rectangle())
             .onTapGesture {
                 taps += 1
@@ -62,12 +62,6 @@ struct SettingsSheet: View {
             }
         NavigationLink(words.settings.credits) { CreditsScreen() }
         if developerMode { Button("Developer", action: developer) }
-    }
-
-    static var version: String {
-        let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "?"
-        return "\(short) (\(info?["CFBundleVersion"] as? String ?? "?"))"
     }
 }
 
@@ -88,6 +82,7 @@ struct DeveloperScreen: View {
     @State private var text = ""
     @State private var refused = false
     @Environment(\.dismiss) private var dismiss
+    private let build = BuildInfo.current
 
     var body: some View {
         NavigationStack {
@@ -103,6 +98,11 @@ struct DeveloperScreen: View {
                     }
                     .disabled(text.isEmpty)
                     if refused { Text("Not a table link.").foregroundStyle(.red) }
+                }
+                Section("Build") {
+                    LabeledContent("Version", value: build.short)
+                    LabeledContent("Commit", value: build.commit).textSelection(.enabled)
+                    LabeledContent("Built", value: build.builtText)
                 }
             }
             .navigationTitle("Developer")
