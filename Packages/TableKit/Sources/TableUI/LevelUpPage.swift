@@ -24,7 +24,7 @@ struct LevelUpPage: View {
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.top, 84)
+            .padding(.top, 12)
             .padding(.bottom, 24)
         }
         .background(Theme.ground.ignoresSafeArea())
