@@ -95,6 +95,9 @@ enum ArrivalsVisit {
         #expect(struck.observations.map(\.struck) == [false, true, false, false, false])
         #expect(struck.observations.allSatisfy { $0.strike == nil })
         #expect(struck.answers.map(\.label) == ["Sign."])
+        // What the margin shows is not said again under his pen: only his own words stay.
+        #expect(struck.says.first == "\"Struck.\"")
+        #expect(reading.says.allSatisfy { said in !reading.observations.contains { said.contains($0.text) } })
     }
 
     @Test func dictatedLinesAreTheDescription() throws {

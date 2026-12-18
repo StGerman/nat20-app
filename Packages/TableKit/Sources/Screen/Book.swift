@@ -36,6 +36,16 @@ extension PageView {
         return page
     }
 
+    /// His line without the observations the margin already shows: his "but" is not said a second
+    /// time under his pen, and at the reading and after a strike only his own words stay ("Struck.").
+    /// Nil when nothing is left.
+    private static func unrepeated(_ said: String, _ observations: [BookScreen.Line]) -> String? {
+        var left = said
+        for line in observations where !line.text.isEmpty { left = left.replacingOccurrences(of: line.text, with: "") }
+        left = left.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+        return left.isEmpty ? nil : left
+    }
+
     /// The book's page as the screen draws it, while a visit is open; nil at any other table.
     public func bookScreen() -> BookScreen? {
         guard let book else { return nil }
@@ -55,8 +65,7 @@ extension PageView {
         }
         var out = BookScreen(
             title: hello?.hello.title ?? "", rows: rows, description: (page["description"]?.array ?? []).compactMap(\.string),
-            // His "but" is an observation in the margin: it is not said a second time under his pen.
-            observations: observations, says: book.says.filter { said in !observations.contains { $0.text == said } },
+            observations: observations, says: book.says.compactMap { Self.unrepeated($0, observations) },
             closed: page["closed"]?.truthy ?? false)
         out.answers = offered.filter { $0.act == nil }.map { BookScreen.Answer(number: $0.number, label: $0.label) }
         out.ownWords = own.map { BookScreen.Answer(number: $0.number, label: $0.label) }
