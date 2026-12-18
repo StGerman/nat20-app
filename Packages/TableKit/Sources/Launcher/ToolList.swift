@@ -18,7 +18,7 @@ let toolList = """
          "hero": {"type": "string", "description": "a saved hero's id, for an adventure; the pack's hero when absent"},
          "language": {"type": "string", "enum": ["en", "ru"], "description": "the arrivals book's language; en when absent"},
          "stop_game": {"type": "boolean", "description": "stop the menu's table even if its game is in play"},
-         "stop_outside_server": {"type": "boolean", "description": "restart a table server started outside the menu, with its tables"}
+         "stop_outside_server": {"type": "boolean", "description": "restart the server for a new build despite tables opened elsewhere"}
        }}},
       {"name": "table_code",
        "description": "The menu's open table's link and its code, again.",

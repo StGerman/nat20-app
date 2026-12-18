@@ -13,7 +13,7 @@ struct ToolCalls: Sendable {
         case "open_table": return try await open(arguments)
         case "table_code": return try await code()
         case "stop_table":
-            try await launcher.stop(consent: Consent(stopGame: arguments["stop_game"]?.truthy ?? false))
+            try await launcher.stop(consent: Consent(stopGame: arguments["stop_game"] == .bool(true)))
             return Self.answer(["The table is stopped."])
         default: throw RPCError(code: -32_602, message: "No tool \(name).")
         }
@@ -40,14 +40,16 @@ struct ToolCalls: Sendable {
             what == "arrivals"
             ? .arrivals(Admin.Language(rawValue: arguments["language"]?.string ?? "en"))
             : .adventure(what, hero: arguments["hero"]?.string)
+        // Only a JSON true says yes: "false" or 1 does not stop a game.
         let consent = Consent(
-            stopGame: arguments["stop_game"]?.truthy ?? false, stopOutsideServer: arguments["stop_outside_server"]?.truthy ?? false)
-        let opened = try await launcher.open(choice, consent: consent)
+            stopGame: arguments["stop_game"] == .bool(true), stopOutsideServer: arguments["stop_outside_server"] == .bool(true))
+        let opened = try await launcher.open(choice, consent: consent, byClaude: true)
         return withCode(opened, lead: "Opened \(opened.table.title) (\(opened.table.id)). Point the iPhone's camera at the code.")
     }
 
     private func code() async throws -> JSONValue {
-        guard case .open(let opened) = await launcher.refresh() else { throw LauncherFailure.noTable }
+        await launcher.refresh()
+        guard let opened = await launcher.table else { throw LauncherFailure.noTable }
         return withCode(opened, lead: "\(opened.table.title) (\(opened.table.id)), \(opened.table.state.rawValue).")
     }
 

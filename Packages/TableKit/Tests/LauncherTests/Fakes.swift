@@ -15,6 +15,14 @@ final class FakeShell: Shell {
     let onBuild: @Sendable () -> Void
     /// Whether `nat20 serve` writes its server file (false: a server that never answers).
     let serves: Bool
+    /// Commands that exit 1, by their words joined with spaces (`git switch --quiet main`).
+    let failing = Locked<Set<String>>([])
+    /// A server that ignores Ctrl+C.
+    let stubborn = Locked(false)
+    /// The branch `git rev-parse` names.
+    let branch = Locked("main")
+    /// Runs during the next cargo build, as a phone sitting down mid-build does.
+    let duringBuild = Locked<(@Sendable () -> Void)?>(nil)
     private let nextPid = Locked<Int32>(500)
 
     init(home: ServerHome, build: (Int32, [String]) = (0, []), serves: Bool = true, onBuild: @escaping @Sendable () -> Void = {}) {
@@ -26,8 +34,13 @@ final class FakeShell: Shell {
 
     func run(_ argv: [String], in folder: URL, line: @escaping @Sendable (String) -> Void) async throws -> Int32 {
         calls.write { $0.append(argv) }
+        if failing.read({ $0.contains(argv.joined(separator: " ")) }) { return 1 }
         if argv.first == "cargo" {
             onBuild()
+            duringBuild.write { hook in
+                hook?()
+                hook = nil
+            }
             let (status, lines) = build.read { $0 }
             lines.forEach(line)
             return status
@@ -51,6 +64,7 @@ final class FakeShell: Shell {
 
     func interrupt(_ pid: Int32) {
         interrupted.write { $0.append(pid) }
+        if stubborn.read({ $0 }) { return }
         living.write { _ = $0.remove(pid) }
     }
 
@@ -64,7 +78,7 @@ final class FakeShell: Shell {
 
     private func gitLines(_ argv: [String]) -> [String] {
         switch Array(argv.dropFirst()) {
-        case ["rev-parse", "--abbrev-ref", "HEAD"]: ["main"]
+        case ["rev-parse", "--abbrev-ref", "HEAD"]: [branch.read { $0 }]
         case ["rev-parse", "--short", "HEAD"]: ["abc1234"]
         case ["rev-list", "--count", "HEAD..origin/main"]: ["0"]
         default: []
@@ -87,6 +101,8 @@ final class FakeAdmin: AdminAPI {
     let stopped = Locked<[String]>([])
     let opened = Locked<[Admin.TableSource]>([])
     let refusal = Locked<Admin.AdminError?>(nil)
+    /// Every look at a table fails as a dropped connection does.
+    let unreachable = Locked(false)
 
     func tables() async throws -> Admin.TableList {
         Admin.TableList(tables: tables.read { $0.values.map(\.table).sorted { $0.id < $1.id } })
@@ -106,6 +122,7 @@ final class FakeAdmin: AdminAPI {
     }
 
     func table(_ id: String) async throws -> Admin.TableOpened {
+        if unreachable.read({ $0 }) { throw AdminFailure.unreachable }
         guard let table = tables.read({ $0[id] }) else {
             throw AdminFailure.refused(Admin.AdminError(code: .notFound, message: "No table \(id)."))
         }

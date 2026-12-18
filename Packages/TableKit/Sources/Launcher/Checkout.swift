@@ -50,7 +50,7 @@ struct Git: Sendable {
     func switchToMain() async throws {
         let now = try await state()
         guard now.canSwitch else { return }
-        _ = try await shell.run(["git", "switch", "--quiet", "main"], in: folder) { _ in }
+        _ = try await all(["git", "switch", "--quiet", "main"])
         await fastForward(try await state())
     }
 
