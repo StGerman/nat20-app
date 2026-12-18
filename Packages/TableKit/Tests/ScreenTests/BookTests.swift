@@ -31,7 +31,8 @@ enum ArrivalsVisit {
             let data = Data(text.replacingOccurrences(of: "$SEAT_HASH", with: Wire.hash).utf8)
             let message = try JSONDecoder().decode(Wire.HostMessage.self, from: data)
             view = view.reduce(.message(message))
-            if case .ask(let ask) = message { out[ask.id] = Screen(view) }
+            // The ask and what the table says after it (its suggestions) make the screen that waits.
+            if let ask = view.ask { out[ask.id] = Screen(view) }
         }
         out["end"] = Screen(view)
         return out
@@ -54,13 +55,32 @@ enum ArrivalsVisit {
         #expect(book.title == "The arrivals book")
         #expect(book.open)
         #expect(book.answers.map(\.label) == ["Ann", "Tom", "Kit"])
+        // The answers to his question are the ask's suggestions: a row is sent back as its words with
+        // its number, and own words are the one option the table lists beside them.
         #expect(book.answers.map(\.number) == [1, 2, 3])
-        #expect(book.ownWords == .init(number: 4, label: "Say it in my own words."))
+        #expect(book.answers.allSatisfy { $0.row })
+        #expect(book.answers[0].intent == .text(.init(suggestion: .init(edited: false, n: 1), text: "Ann")))
+        #expect(book.ownWords == .init(number: 1, label: "Say it in my own words."))
         #expect(book.rows.map(\.field) == ["name", "pronoun", "species", "trade", "origin", "one_thing", "description"])
         #expect(book.rows.allSatisfy { $0.written == nil })
         #expect(book.rows.filter(\.asked).map(\.field) == ["name"])
         #expect(book.says == ["\"I ask, you answer.\"", "\"We'll start with the name. It's what you'll be called.\""])
         #expect(screens["a1"]?.view.dock.form == "book")
+    }
+
+    @Test func aQuestionsAnswersAreRowsAndTheRestAreOptions() throws {
+        // What the hero is: the answers are rows, and "Someone less common." is the table's option.
+        let species = try book("a3")
+        #expect(species.answers.filter(\.row).count == 5)
+        #expect(species.answers.filter { !$0.row } == [.init(number: 1, label: "Someone less common.")])
+        #expect(species.ownWords == nil)
+        // The trade: rows alone. The table lists nothing beside them, and what it offered at the page
+        // before (the answers to his "but") is gone.
+        let trade = try #require(screens.values.compactMap(\.book).first { $0.rows.contains { $0.asked && $0.field == "trade" } })
+        #expect(trade.answers.count == 4)
+        #expect(trade.answers.allSatisfy { $0.row })
+        #expect(trade.answers.map(\.number) == [1, 2, 3, 4])
+        #expect(trade.ownWords == nil)
     }
 
     @Test func hisButMarksNoFieldAndHisLinesStartAfresh() throws {

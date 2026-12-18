@@ -3,9 +3,10 @@ import Seat
 import SwiftUI
 
 /// The arrivals book (page A, Stas 2026-12-18; CON-88): the book is the page. The form with what is
-/// written in the ink hand, his "but"s in the margin, what the clerk says, and the table's answers in
-/// the dock with own words under them. At the reading each of his lines is a strike; signed, the book
-/// closes on the title page with the hero's name. It draws a `BookScreen` and nothing else.
+/// written in the ink hand, his "but"s in the margin, what the clerk says, and the answers in the
+/// scene's dock with own words under them (Stas, 2026-12-18: the same component as a scene's). At the
+/// reading each of his lines is a strike; signed, the book closes on the title page with the hero's
+/// name. It draws a `BookScreen` and nothing else.
 public struct BookPage: View {
     let book: BookScreen
     /// The table's view state: own words typed and not sent live in its draft, which a refused send
@@ -54,7 +55,7 @@ public struct BookPage: View {
                 if !book.description.isEmpty { margin(book.description.map { ($0, false, nil) }, ink: true) }
                 if !book.observations.isEmpty { margin(book.observations.map { ($0.text, $0.struck, $0.strike) }, ink: false) }
                 if !book.says.isEmpty { clerkSays }
-                if book.open && !book.answers.isEmpty { answers }
+                if book.open && !docked && !book.answers.isEmpty { answers }
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
@@ -63,10 +64,10 @@ public struct BookPage: View {
         .background(Theme.ground.ignoresSafeArea())
         .safeAreaBar(edge: .top, spacing: 0) { top }
         .safeAreaBar(edge: .bottom, spacing: 8) {
-            if book.open, let ownWords = book.ownWords {
-                dock(ownWords)
-            } else if !book.open {
+            if !book.open {
                 writing
+            } else if docked || book.ownWords != nil {
+                dock
             }
         }
     }
@@ -161,7 +162,7 @@ public struct BookPage: View {
         VStack(spacing: 6) {
             ForEach(book.answers, id: \.number) { answer in
                 Button {
-                    actions.send(.option(.init(number: answer.number)))
+                    actions.send(answer.intent)
                 } label: {
                     Text(answer.label).font(.body.weight(.medium)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 14)
@@ -185,14 +186,31 @@ public struct BookPage: View {
         .accessibilityIdentifier("book.writing")
     }
 
-    /// Own words in the bar when the table offers them.
-    private func dock(_ ownWords: BookScreen.Answer) -> some View {
-        field(ownWords)
-            .padding(12)
-            .tableGlass(in: RoundedRectangle(cornerRadius: 26))
-            .padding(.horizontal, 12)
-            .accessibilityIdentifier("book.dock")
+    /// A handful of answers stands in the dock, as a scene's moves do; a longer list (the book's own
+    /// written answers, when the clerk's turn fell back) scrolls with the page.
+    private var docked: Bool { !book.answers.isEmpty && book.answers.count <= Self.dockHolds }
+    private static let dockHolds = 5
+
+    /// The scene's dock (design §7.1, "Moves first"): the answers as whole lines, own words under them
+    /// when the table offers them. While the player types, the lines fold away.
+    private var dock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if docked, !typing {
+                ForEach(Array(book.answers.enumerated()), id: \.offset) { _, answer in
+                    MoveLine(text: answer.label, style: answer.row || !asksRows ? .plain : .quiet) { actions.send(answer.intent) }
+                }
+            }
+            if let ownWords = book.ownWords { field(ownWords) }
+        }
+        .padding(12)
+        .tableGlass(in: RoundedRectangle(cornerRadius: 26))
+        .padding(.horizontal, 12)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("book.dock")
     }
+
+    /// The question's answers came as rows: what the table offers beside them is the quieter line.
+    private var asksRows: Bool { book.answers.contains(where: \.row) }
 
     /// Own words: one field, a new line for the description's second line, and send.
     private func field(_ ownWords: BookScreen.Answer) -> some View {
