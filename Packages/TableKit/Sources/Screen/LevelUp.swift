@@ -13,6 +13,8 @@ public struct LevelUpScreen: Equatable, Sendable, Encodable {
 
     /// The hero's name, as the seat calls them.
     public var hero: String
+    /// The table's title over the list (the level, what is chosen, the picks left); nil when it sends none.
+    public var lead: String?
     public var options: [Option]
 }
 
@@ -28,6 +30,7 @@ extension PageView {
                 number: choice.number, name: spoken(choice.body["name"]?.string) ?? choice.label, line: choice.summary,
                 suggested: choice.body["about"]?["recommended"] == .bool(true))
         }
-        return LevelUpScreen(hero: named(me), options: shown)
+        let lead = spoken(options?.body["title"]?.string)
+        return LevelUpScreen(hero: named(me), lead: lead, options: shown)
     }
 }

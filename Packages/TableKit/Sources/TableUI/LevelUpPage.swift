@@ -18,7 +18,7 @@ struct LevelUpPage: View {
                     .foregroundStyle(Theme.ink).frame(maxWidth: .infinity).multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                 Rectangle().fill(Theme.rule).frame(height: 1.5).accessibilityHidden(true)
-                Text(words.choose).font(Typeface.narration).foregroundStyle(Theme.ink)
+                Text(page.lead ?? words.choose).font(Typeface.narration).foregroundStyle(Theme.ink)
                 VStack(spacing: 8) {
                     ForEach(page.options, id: \.number) { option in row(option) }
                 }

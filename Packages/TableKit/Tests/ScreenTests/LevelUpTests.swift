@@ -32,6 +32,8 @@ import Testing
     @Test func theSuggestedPickIsMarkedAndTheWholeSuggestionLineIsOff() throws {
         let page = try #require(try screen([suggestion, iceKnife, longstrider]).levelUp)
         #expect(page.hero == "Ann")
+        // The table's title (level, what is chosen, picks left) leads the page.
+        #expect(page.lead == "Level 2: Spell Selection")
         #expect(page.options.map(\.number) == [2, 3])
         #expect(page.options.map(\.name) == ["Ice Knife", "Longstrider"])
         #expect(page.options.map(\.line) == ["A shard of ice.", "Walk farther."])
