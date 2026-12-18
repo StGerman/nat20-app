@@ -54,7 +54,7 @@
         }
 
         private func listen() async {
-            await launcher.watch { state in
+            await launcher.watch { [weak self] state in
                 Task { @MainActor [weak self] in await self?.show(state) }
             }
         }

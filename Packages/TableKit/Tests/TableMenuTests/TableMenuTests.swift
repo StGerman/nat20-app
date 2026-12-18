@@ -6,6 +6,7 @@ import Testing
 
 #if os(macOS)
     /// The menu's pieces that need no window: the code, the mark, the small print's words.
+    @MainActor
     struct TableMenuTests {
         @Test func theCodeIsASquareOfTheLink() throws {
             let link = "fineprint://table?host=192.168.1.20&port=4100&token=abc&table=t1"
