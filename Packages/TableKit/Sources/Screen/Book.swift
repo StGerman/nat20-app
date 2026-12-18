@@ -20,6 +20,9 @@ extension PageView {
         var book = page.book ?? BookState()
         book.page = event.body["book"] ?? .null
         page.book = book
+        // The page moved on: what the table offered at the page before is gone, and a question whose
+        // answers all come as suggestions sends no list of its own (nat20-table decision 0147).
+        page.options = nil
         return page
     }
 
@@ -67,7 +70,12 @@ extension PageView {
             title: hello?.hello.title ?? "", rows: rows, description: (page["description"]?.array ?? []).compactMap(\.string),
             observations: observations, says: book.says.compactMap { Self.unrepeated($0, observations) },
             closed: page["closed"]?.truthy ?? false)
-        out.answers = offered.filter { $0.act == nil }.map { BookScreen.Answer(number: $0.number, label: $0.label) }
+        // The answers to his question come as the ask's suggestions (decision 0147); what the table
+        // offers besides ("Someone less common.", the answers to a "but", "Sign.") as options.
+        let suggested = ask?.prompt == .book && suggest?.state == .rows ? suggest?.rows ?? [] : []
+        out.answers =
+            suggested.enumerated().map { BookScreen.Answer(number: $0.offset + 1, label: $0.element, row: true) }
+            + offered.filter { $0.act == nil }.map { BookScreen.Answer(number: $0.number, label: $0.label) }
         out.ownWords = own.map { BookScreen.Answer(number: $0.number, label: $0.label) }
         out.open = ask?.prompt == .book
         return out
@@ -92,10 +100,17 @@ public struct BookScreen: Equatable, Sendable, Encodable {
         public var strike: Int?
     }
 
-    /// An answer the table offers, by its number.
+    /// An answer the table offers, by its number: an option's, or a suggestion row's place from 1.
     public struct Answer: Equatable, Sendable, Encodable {
         public var number: Int
         public var label: String
+        /// One of the ask's suggestions: sent back as its words with the row's number.
+        public var row = false
+
+        /// What pressing it sends.
+        public var intent: Wire.PlayerIntent {
+            row ? .text(.init(suggestion: .init(edited: false, n: number), text: label)) : .option(.init(number: number))
+        }
     }
 
     /// The book's name, as the table titles it.
@@ -108,7 +123,8 @@ public struct BookScreen: Equatable, Sendable, Encodable {
     public var says: [String]
     /// The book is signed and closed.
     public var closed: Bool
-    /// The answers to press, in the table's order, own words and strikes apart.
+    /// The answers to press: the suggestions' rows first, then the table's options in its order, own
+    /// words and strikes apart.
     public var answers: [Answer] = []
     /// Own words, when offered: the field's prompt is its label.
     public var ownWords: Answer?
