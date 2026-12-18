@@ -43,12 +43,15 @@ for name in $names; do
   gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$goldens/$name?ref=$commit" > "$dir/$name"
 done
 # The table's own visit to the arrivals book (CON-90), which the book page is tested on (CON-88);
-# a commit before it has none.
-if gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/contract/seat/arrivals.jsonl?ref=$commit" \
-  > "$dir/arrivals.jsonl" 2>/dev/null; then
+# a commit before it has none. Only a 404 means that; any other error stops the script.
+if err="$(gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/contract/seat/arrivals.jsonl?ref=$commit" \
+  2>&1 > "$dir/arrivals.jsonl")"; then
   names="$names arrivals.jsonl"
-else
+elif [[ $err == *"HTTP 404"* ]]; then
   rm -f "$dir/arrivals.jsonl"
+else
+  echo "$err" >&2
+  exit 1
 fi
 {
   echo "nat20-table $commit"
