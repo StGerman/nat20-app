@@ -160,7 +160,8 @@ public struct BookPage: View {
     /// they scroll with it rather than stand in the bar.
     private var answers: some View {
         VStack(spacing: 6) {
-            ForEach(book.answers, id: \.number) { answer in
+            // By place: a row's number and an option's number may be the same.
+            ForEach(Array(book.answers.enumerated()), id: \.offset) { _, answer in
                 Button {
                     actions.send(answer.intent)
                 } label: {
