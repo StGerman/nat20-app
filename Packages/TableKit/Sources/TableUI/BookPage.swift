@@ -63,7 +63,11 @@ public struct BookPage: View {
         .background(Theme.ground.ignoresSafeArea())
         .safeAreaBar(edge: .top, spacing: 0) { top }
         .safeAreaBar(edge: .bottom, spacing: 8) {
-            if book.open, let ownWords = book.ownWords { dock(ownWords) }
+            if book.open, let ownWords = book.ownWords {
+                dock(ownWords)
+            } else if !book.open {
+                writing
+            }
         }
     }
 
@@ -170,6 +174,17 @@ public struct BookPage: View {
         .accessibilityIdentifier("book.answers")
     }
 
+    /// No question open: he is writing, so the page is not silent while the table thinks.
+    private var writing: some View {
+        HStack(spacing: 10) {
+            ProgressView().controlSize(.small)
+            Text(words.writing).font(.subheadline).foregroundStyle(Theme.ink2)
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("book.writing")
+    }
+
     /// Own words in the bar when the table offers them.
     private func dock(_ ownWords: BookScreen.Answer) -> some View {
         field(ownWords)
@@ -227,6 +242,7 @@ struct BookWords {
     let strike: String
     let close: String
     let kept: String
+    let writing: String
     private let fields: [String: String]
 
     init(_ language: String) {
@@ -238,6 +254,7 @@ struct BookWords {
         strike = ru ? "Вычеркнуть" : "Strike"
         close = ru ? "Закрыть книгу" : "Close the book"
         kept = ru ? "Твой герой сохранён для следующих игр." : "Your hero is kept for the games to come."
+        writing = ru ? "Писарь пишет…" : "The clerk is writing…"
         let ids = ["name", "pronoun", "species", "trade", "origin", "one_thing", "description"]
         let names =
             ru

@@ -55,7 +55,9 @@ extension PageView {
         }
         var out = BookScreen(
             title: hello?.hello.title ?? "", rows: rows, description: (page["description"]?.array ?? []).compactMap(\.string),
-            observations: observations, says: book.says, closed: page["closed"]?.truthy ?? false)
+            // His "but" is an observation in the margin: it is not said a second time under his pen.
+            observations: observations, says: book.says.filter { said in !observations.contains { $0.text == said } },
+            closed: page["closed"]?.truthy ?? false)
         out.answers = offered.filter { $0.act == nil }.map { BookScreen.Answer(number: $0.number, label: $0.label) }
         out.ownWords = own.map { BookScreen.Answer(number: $0.number, label: $0.label) }
         out.open = ask?.prompt == .book

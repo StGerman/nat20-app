@@ -68,9 +68,11 @@ enum ArrivalsVisit {
         #expect(book.name == "Ann")
         #expect(book.rows.first { $0.field == "pronoun" }?.written == "She.")
         #expect(book.rows.allSatisfy { !$0.asked })
-        #expect(book.says.first?.hasPrefix("\"Good name.") == true)
         #expect(!book.says.contains("\"I ask, you answer.\""))
         #expect(book.observations.count == 1)
+        // His "but" stands in the margin, and only there.
+        #expect(book.observations.first?.text.hasPrefix("\"Good name.") == true)
+        #expect(!book.says.contains { $0 == book.observations.first?.text })
         #expect(book.observations.allSatisfy { !$0.struck && $0.strike == nil })
         #expect(book.answers.map(\.label).contains("Say nothing."))
     }
