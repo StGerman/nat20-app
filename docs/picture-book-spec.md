@@ -24,7 +24,7 @@ The Fine Print app is a frame around the table's web page. Stas decided on 2026-
 | A list of tables to sit at | Needs a deployed table server; designed with it (Stas, 2026-12-04) |
 | Dynamic Island, Live Activity, "Whose turn?" | No row until Stas asks (design §13) |
 | Tap the plan to move; the chrome die | Needs a wire intent with a point; die is wireframe only (decision 5) |
-| More settings: voice, die, language, text size | Three groups and no more (Stas, 2026-12-04); text size, motion and language follow the phone |
+| More settings: die, language, text size | Four groups: the Narrator's voice was added on Stas's ask of 2026-12-17, which changes "three groups and no more" (2026-12-04); text size, motion and language follow the phone |
 | Pause, anywhere | No control, no command, no paused state (Stas, 2026-12-04: «Убираем паузу совсем она не нужна»). Session management, if it is ever needed, is its own task later; no row now |
 | Tutorials and one-time hints | None in this design; the map legend is the map's legend, not a hint (P3) |
 | Vera's two stops: a Claude Pro plan, and how the game gets onto a Mac | Decision 0091 (Stas) and Friends and Family; quoted in design §16 |

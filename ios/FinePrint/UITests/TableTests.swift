@@ -29,6 +29,21 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(app.otherElements["dock.whole"].waitForExistence(timeout: 5))
     }
 
+    func testTheStorytellersVoiceIsChosenInSettings() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-voice", "plain", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.buttons["table.settings"].waitForExistence(timeout: 10))
+        app.buttons["table.settings"].tap()
+        XCTAssertTrue(app.buttons["settings.voice"].waitForExistence(timeout: 5))
+        keep(app, "settings voice")
+        app.buttons["settings.voice"].tap()
+        XCTAssertTrue(app.buttons["Dare"].waitForExistence(timeout: 5))
+        for name in ["Plain", "Fireside", "Appetite", "Defence"] { XCTAssertTrue(app.buttons[name].exists, name) }
+        keep(app, "voice choices")
+    }
+
     func testLeaveReturnsToTheLinkAndLastTableComesBack() throws {
         let table = try FakeTable(tape: "green", upTo: 6)
         defer { table.stop() }

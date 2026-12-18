@@ -1,14 +1,16 @@
 import SafariServices
+import Seat
 import SwiftUI
 import TableUI
 
-/// Settings (spec §5.4): ChatGPT, Reading and About, and no more (T1). From Table link and from the
+/// Settings (spec §5.4): ChatGPT, Storyteller, Reading and About (T1). From Table link and from the
 /// table's top right; at the table, the table keeps playing under it.
 struct SettingsSheet: View {
     let account: Account
     let developer: () -> Void
     @AppStorage(Preferences.appearance) private var appearance = Preferences.Appearance.phone
     @AppStorage(Preferences.vibrate) private var vibrate = true
+    @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
     @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
     @State private var taps = 0
     @State private var usage = false
@@ -19,6 +21,18 @@ struct SettingsSheet: View {
         NavigationStack {
             Form {
                 Section(words.chatGPT) { chatGPT }
+                Section {
+                    Picker(words.settings.voice, selection: $voice) {
+                        ForEach([Wire.NarratorVoice.plain, .fireside, .appetite, .defence, .dare], id: \.self) {
+                            Text(words.settings.voices[$0]?.name ?? "").tag($0)
+                        }
+                    }
+                    .accessibilityIdentifier("settings.voice")
+                } header: {
+                    Text(words.settings.storyteller)
+                } footer: {
+                    Text([words.settings.voices[voice]?.line, words.settings.voiceChange].compactMap(\.self).joined(separator: " "))
+                }
                 Section(words.settings.reading) {
                     Picker(words.settings.appearance, selection: $appearance) {
                         Text(words.settings.asPhone).tag(Preferences.Appearance.phone)

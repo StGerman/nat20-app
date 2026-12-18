@@ -1,4 +1,5 @@
 import Foundation
+import Seat
 
 /// Every line the app shows before and around the table, in Russian or English by the phone's
 /// language. Each one goes to Vera before Stas (brief §6); the table's own lines come from the table.
@@ -94,7 +95,7 @@ struct Words {
     )
 }
 
-/// Settings and Credits (spec §5.4), three groups and no more.
+/// Settings and Credits (spec §5.4): four groups.
 struct SettingsWords {
     let title: String
     let done: String
@@ -106,6 +107,11 @@ struct SettingsWords {
     let light: String
     let dark: String
     let vibrate: String
+    let storyteller: String
+    let voice: String
+    let voiceChange: String
+    /// Under the picker: what the chosen voice is like.
+    let voices: VoiceWords
     let about: String
     let version: String
     let credits: String
@@ -113,10 +119,56 @@ struct SettingsWords {
     static let russian = SettingsWords(
         title: "Настройки", done: "Готово", plan: "Игра идёт на твоём плане ChatGPT.", planLeft: "Сколько осталось на твоём плане",
         reading: "Чтение", appearance: "Оформление", asPhone: "Как на телефоне", light: "Светлое", dark: "Тёмное",
-        vibrate: "Вибрация, когда твой ход", about: "О приложении", version: "Версия", credits: "Авторы и лицензии")
+        vibrate: "Вибрация, когда твой ход",
+        storyteller: "Рассказчик", voice: "Манера",
+        voiceChange: "Менять можно в любой момент: история останется той же.",
+        voices: .russian, about: "О приложении", version: "Версия", credits: "Авторы и лицензии")
 
     static let english = SettingsWords(
         title: "Settings", done: "Done", plan: "Playing on your ChatGPT plan.", planLeft: "How much of your plan is left",
         reading: "Reading", appearance: "Appearance", asPhone: "As on the phone", light: "Light", dark: "Dark",
-        vibrate: "Vibrate when it is your turn", about: "About", version: "Version", credits: "Credits and licences")
+        vibrate: "Vibrate when it is your turn",
+        storyteller: "Storyteller", voice: "Manner",
+        voiceChange: "Change it whenever you like: the story stays the same.",
+        voices: .english, about: "About", version: "Version", credits: "Credits and licences")
+}
+
+/// The Narrator's five voices: a name, and one line on who is telling the story.
+struct VoiceWords {
+    struct Voice {
+        let name: String
+        let line: String
+    }
+
+    let plain: Voice
+    let fireside: Voice
+    let appetite: Voice
+    let defence: Voice
+    let dare: Voice
+
+    static let russian = VoiceWords(
+        plain: Voice(name: "Простой", line: "Свидетель с острым глазом: рассказывает, что видел, а выводы оставляет тебе."),
+        fireside: Voice(name: "У костра", line: "Старик у огня: такие истории он любит больше всего."),
+        appetite: Voice(name: "Аппетит", line: "Сообщник, который не пропустит ни запаха, ни урчания в животе."),
+        defence: Voice(name: "Слово защиты", line: "Красноречивый адвокат: у него найдётся доброе слово для каждого."),
+        dare: Voice(name: "На спор", line: "Азартный зритель: больше всего любит, когда слабый идёт против сильного."))
+
+    static let english = VoiceWords(
+        plain: Voice(name: "Plain", line: "A witness with a good eye, who says what happened and leaves the rest to you."),
+        fireside: Voice(name: "Fireside", line: "An old man by the fire who loves a story like this one."),
+        appetite: Voice(name: "Appetite", line: "An accomplice who never misses a smell or a rumbling stomach."),
+        defence: Voice(name: "Defence", line: "A silver-tongued advocate with a good word for everybody."),
+        dare: Voice(name: "Dare", line: "A delighted spectator who loves to see the small take on the great."))
+
+    /// nil for a voice this build does not know.
+    subscript(voice: Wire.NarratorVoice) -> Voice? {
+        switch voice {
+        case .plain: plain
+        case .fireside: fireside
+        case .appetite: appetite
+        case .defence: defence
+        case .dare: dare
+        default: nil
+        }
+    }
 }

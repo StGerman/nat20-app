@@ -122,6 +122,21 @@ private func until(_ check: () -> Bool) async {
         #expect(sockets.all.first?.heard == [#"{"seq":5,"type":"resume"}"#])
     }
 
+    @Test func theChosenVoiceGoesBeforeResumeAndAgainOnAChange() async {
+        let sockets = Sockets { _ in ScriptedSeat(hello) }
+        let seat = SeatClient(
+            url: URL(fileURLWithPath: "/"), lastSeq: { 0 }, voice: { .fireside }, backoff: fast, connect: { _ in sockets.open() })
+        await seat.choose(.plain)
+        await seat.start()
+        _ = await outputs(of: seat) { $0.count == 3 }
+        await seat.choose(.dare)
+        await seat.stop()
+        #expect(
+            sockets.all.first?.heard == [
+                #"{"type":"voice","voice":"fireside"}"#, #"{"seq":0,"type":"resume"}"#, #"{"type":"voice","voice":"dare"}"#,
+            ])
+    }
+
     @Test func anIntentAnswersTheOpenAskAndNothingElseIsSent() async {
         let sockets = Sockets { _ in ScriptedSeat(hello, ask) }
         let seat = client(sockets)
