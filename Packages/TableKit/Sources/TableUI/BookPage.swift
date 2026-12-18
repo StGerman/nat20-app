@@ -8,13 +8,15 @@ import SwiftUI
 /// closes on the title page with the hero's name. It draws a `BookScreen` and nothing else.
 public struct BookPage: View {
     let book: BookScreen
+    /// The table's view state: own words typed and not sent live in its draft, which a refused send
+    /// (offline, under a notice) puts back.
+    @Bindable var state: TableViewState
     let language: String
     let actions: TableActions
-    @State private var own = ""
     @FocusState private var typing: Bool
 
-    public init(book: BookScreen, language: String, actions: TableActions) {
-        (self.book, self.language, self.actions) = (book, language, actions)
+    public init(book: BookScreen, state: TableViewState, language: String, actions: TableActions) {
+        (self.book, self.state, self.language, self.actions) = (book, state, language, actions)
     }
 
     private var words: BookWords { BookWords(language) }
@@ -52,6 +54,7 @@ public struct BookPage: View {
                 if !book.description.isEmpty { margin(book.description.map { ($0, false, nil) }, ink: true) }
                 if !book.observations.isEmpty { margin(book.observations.map { ($0.text, $0.struck, $0.strike) }, ink: false) }
                 if !book.says.isEmpty { clerkSays }
+                if book.open && !book.answers.isEmpty { answers }
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
@@ -60,9 +63,8 @@ public struct BookPage: View {
         .background(Theme.ground.ignoresSafeArea())
         .safeAreaBar(edge: .top, spacing: 0) { top }
         .safeAreaBar(edge: .bottom, spacing: 8) {
-            if book.open { dock }
+            if book.open, let ownWords = book.ownWords { dock(ownWords) }
         }
-        .onChange(of: book.ownWords?.number) { _, _ in own = "" }
     }
 
     /// Leave the book, and Settings.
@@ -149,36 +151,38 @@ public struct BookPage: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The table's answers as whole lines, and own words under them when it offers them.
-    private var dock: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if !(typing && book.ownWords != nil) {
-                VStack(spacing: 6) {
-                    ForEach(book.answers, id: \.number) { answer in
-                        Button {
-                            actions.send(.option(.init(number: answer.number)))
-                        } label: {
-                            Text(answer.label).font(.body.weight(.medium)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 14)
-                                .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14))
-                                .overlay { RoundedRectangle(cornerRadius: 14).stroke(Theme.rule) }
-                        }
-                        .buttonStyle(.plain)
-                    }
+    /// The table's answers as whole lines, at the foot of the page: a question may offer a dozen, so
+    /// they scroll with it rather than stand in the bar.
+    private var answers: some View {
+        VStack(spacing: 6) {
+            ForEach(book.answers, id: \.number) { answer in
+                Button {
+                    actions.send(.option(.init(number: answer.number)))
+                } label: {
+                    Text(answer.label).font(.body.weight(.medium)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 14)
+                        .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14))
+                        .overlay { RoundedRectangle(cornerRadius: 14).stroke(Theme.rule) }
                 }
+                .buttonStyle(.plain)
             }
-            if let ownWords = book.ownWords { field(ownWords) }
         }
-        .padding(12)
-        .tableGlass(in: RoundedRectangle(cornerRadius: 26))
-        .padding(.horizontal, 12)
-        .accessibilityIdentifier("book.dock")
+        .accessibilityIdentifier("book.answers")
+    }
+
+    /// Own words in the bar when the table offers them.
+    private func dock(_ ownWords: BookScreen.Answer) -> some View {
+        field(ownWords)
+            .padding(12)
+            .tableGlass(in: RoundedRectangle(cornerRadius: 26))
+            .padding(.horizontal, 12)
+            .accessibilityIdentifier("book.dock")
     }
 
     /// Own words: one field, a new line for the description's second line, and send.
     private func field(_ ownWords: BookScreen.Answer) -> some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField(prompt(ownWords.label), text: $own, axis: .vertical)
+            TextField(prompt(ownWords.label), text: $state.typed, axis: .vertical)
                 .lineLimit(1...4).focused($typing)
                 .padding(.horizontal, 16).padding(.vertical, 11)
                 .background(Theme.fill, in: RoundedRectangle(cornerRadius: 22))
@@ -186,9 +190,11 @@ public struct BookPage: View {
                 .accessibilityIdentifier("book.ownWords")
             if !said.isEmpty {
                 Button {
-                    actions.send(.text(.init(text: said)))
-                    own = ""
+                    // As the dock does: the field empties, and a send the table can't take puts it back.
+                    let text = said
+                    state.typed = ""
                     typing = false
+                    actions.send(.text(.init(text: text)))
                 } label: {
                     Image(systemName: "arrow.up").font(.body.weight(.bold)).foregroundStyle(Theme.onAccent)
                         .frame(width: 44, height: 44).background(Theme.accent, in: Circle())
@@ -199,7 +205,7 @@ public struct BookPage: View {
         }
     }
 
-    private var said: String { own.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var said: String { state.typed.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// The offer's words as the field's prompt, without the full stop.
     private func prompt(_ label: String) -> String {
