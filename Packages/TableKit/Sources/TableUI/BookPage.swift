@@ -105,7 +105,14 @@ public struct BookPage: View {
             if hisLines {
                 Rectangle().fill(Theme.ink3).frame(width: 56, height: 1).padding(.top, 10).padding(.bottom, 6)
                     .accessibilityHidden(true)
-                ForEach(Array(book.description.enumerated()), id: \.offset) { _, line in small(line, struck: false) }
+                if !book.description.isEmpty {
+                    // One thing to the screen reader, under the field's name the page no longer prints.
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(book.description.enumerated()), id: \.offset) { _, line in small(line, struck: false) }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(words.field("description")): \(book.description.joined(separator: " "))")
+                }
                 ForEach(Array(book.observations.enumerated()), id: \.offset) { _, line in observation(line) }
             }
         }
