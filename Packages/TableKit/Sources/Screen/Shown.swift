@@ -26,6 +26,7 @@ extension PageView {
             page.dock = page.dockFor()
             return page
         case .engine: return page.engine(event)
+        case .book: return page.booked(event)
         case .narration: return page.narrated(event)
         case .info:
             if let shown = page.info(event) { return shown }
@@ -97,6 +98,8 @@ extension PageView {
         var page = self
         page.held = []
         page.preview = nil
+        // The arrivals book's clerk: his line also stands under the form (CON-88).
+        if event.body["speaker"]?.string == clerk { page = page.clerkSaid(event.body["text"]?.string ?? "") }
         return page.message(event, rolls: told.filter { rolls[$0] != nil }).released()
     }
 

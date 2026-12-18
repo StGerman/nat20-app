@@ -17,7 +17,10 @@ struct TableScreen: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            if let screen = store.screen {
+            if let screen = store.screen, let book = screen.book {
+                // The arrivals book is its own page (CON-88): no bar of four, no story.
+                BookPage(book: book, language: screen.chrome.language, actions: actions)
+            } else if let screen = store.screen {
                 TableFrame(screen: screen, state: store.view, art: store.art, actions: actions)
                     .onChange(of: store.view.questions) { _, _ in
                         if vibrate { UIImpactFeedbackGenerator(style: .light).impactOccurred() }

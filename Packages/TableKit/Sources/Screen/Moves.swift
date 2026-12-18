@@ -70,7 +70,7 @@ extension PageView {
         case .waiting(let on): return words.fill("ui.page.waiting", on)
         case .answer: return words.text("ui.page.answer")
         case .input: return words.fill("ui.page.ask", name)
-        case .reaction: return words.text("ui.page.orOwn")
+        case .reaction, .book: return words.text("ui.page.orOwn")
         case .moves(_, let prompt, _):
             return prompt == .combatTurn || prompt == .surrender ? words.fill("ui.page.ask", name) : words.text("ui.page.orOwn")
         case .ended: return ""

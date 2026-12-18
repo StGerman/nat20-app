@@ -60,6 +60,8 @@ public struct PageView: Equatable, Sendable, Encodable {
     /// Swift's own: the party's map as last sent, and the story's lines of new ink on it (MAP-40).
     public var partyMap: PartyMap?
     public var mapNotes: [MapNote] = []
+    /// Swift's own (CON-88): the arrivals book while a visit is open, and the clerk's lines on it.
+    public var book: BookState?
 
     public init() {}
 

@@ -88,6 +88,7 @@ extension PageView {
         // A fight's options belong to the human's own turn: any other prompt means it is over.
         if page.options?.body["budget"]?.truthy == true, prompt != .combatTurn, prompt != .pick { page.options = nil }
         if !prompt.isCard { page.card = nil }
+        if prompt == .book { page.book?.askedSince = true }
         page.ask = Asked(id: id, prompt: prompt)
         page.sent = nil
         page.suggest = nil
@@ -128,6 +129,7 @@ extension PageView {
         case .reaction: return .reaction(ask: ask.id, reaction: reaction)
         case .answer: return .answer(ask: ask.id, question: question)
         case .explore: return .input(ask: ask.id, options: options)
+        case .book: return .book(ask: ask.id, options: options)
         case .combatTurn, .pick, .surrender, .card, .levelUp, .road: return .moves(ask: ask.id, prompt: ask.prompt, options: options)
         // A prompt this app does not know: nothing to press, the human can still type.
         case .unknown: return .input(ask: ask.id, options: nil)

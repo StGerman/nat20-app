@@ -105,6 +105,8 @@ public enum Dock: Equatable, Sendable, Encodable {
     case answer(ask: String, question: String?)
     /// Out of a fight: the human says what their character does.
     case input(ask: String, options: TableEvent?)
+    /// The arrivals book waits on the hero's answer (CON-88): its offers, own words among them.
+    case book(ask: String, options: TableEvent?)
     /// The run is over.
     case ended(text: String)
 
@@ -115,6 +117,7 @@ public enum Dock: Equatable, Sendable, Encodable {
         case .reaction: "reaction"
         case .answer: "answer"
         case .input: "input"
+        case .book: "book"
         case .ended: "ended"
         }
     }
@@ -122,7 +125,7 @@ public enum Dock: Equatable, Sendable, Encodable {
     /// The open ask's id, for the forms that answer one.
     public var ask: String? {
         switch self {
-        case .moves(let ask, _, _), .reaction(let ask, _), .answer(let ask, _), .input(let ask, _): ask
+        case .moves(let ask, _, _), .reaction(let ask, _), .answer(let ask, _), .input(let ask, _), .book(let ask, _): ask
         case .waiting, .ended: nil
         }
     }
@@ -130,7 +133,7 @@ public enum Dock: Equatable, Sendable, Encodable {
     /// The numbered list the dock offers, for the forms that hold one.
     public var options: TableEvent? {
         switch self {
-        case .moves(_, _, let options), .input(_, let options): options
+        case .moves(_, _, let options), .input(_, let options), .book(_, let options): options
         default: nil
         }
     }
@@ -148,7 +151,7 @@ public enum Dock: Equatable, Sendable, Encodable {
             try out.encodeIfPresent(options, forKey: .options)
         case .reaction(_, let reaction): try out.encodeIfPresent(reaction, forKey: .reaction)
         case .answer(_, let question): try out.encodeIfPresent(question, forKey: .question)
-        case .input(_, let options): try out.encodeIfPresent(options, forKey: .options)
+        case .input(_, let options), .book(_, let options): try out.encodeIfPresent(options, forKey: .options)
         case .ended(let text): try out.encode(text, forKey: .text)
         }
     }

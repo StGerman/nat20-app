@@ -2,7 +2,7 @@ import SwiftUI
 import TableUI
 
 /// Credits and licences (spec §5.4): the SRD 5.2.1 attribution word for word from nat20-table's
-/// `NOTICE.md` (Rule 7), Literata's OFL and the marks' ISC licence. English only, as the licences are.
+/// `NOTICE.md` (Rule 7), Literata's and Caveat's OFL and the marks' ISC licence. English only, as the licences are.
 struct CreditsScreen: View {
     var body: some View {
         ScrollView {
@@ -11,6 +11,7 @@ struct CreditsScreen: View {
                 section("The adventure", Self.adventure)
                 section("Trademarks", Self.trademarks)
                 section("Literata", Licences.literata)
+                section("Caveat", Licences.caveat)
                 section("Lucide", Licences.marks)
             }
             .padding(20)
