@@ -6,7 +6,9 @@ public actor Launcher {
     public private(set) var state: LauncherState = .idle
     /// The checkout as last looked at.
     public private(set) var checkout: CheckoutState?
-    let settings: LauncherSettings
+    /// Whether the opening in hand, or the table open, was asked for by one of Claude's tools (rule 6).
+    public private(set) var askedByClaude = false
+    var settings: LauncherSettings
     let shell: any Shell
     let connect: @Sendable (Admin.ServerFile) -> any AdminAPI
     /// The server this launcher started, by its process id (rule 4): the only one it stops unasked.
@@ -35,7 +37,7 @@ public actor Launcher {
     /// the menu's open, that table is stopped first: at once when its game has not begun or has
     /// ended, only with `consent.stopGame` when it is in play.
     @discardableResult
-    public func open(_ choice: Choice, consent: Consent = Consent()) async throws -> Admin.TableOpened {
+    public func open(_ choice: Choice, consent: Consent = Consent(), byClaude: Bool = false) async throws -> Admin.TableOpened {
         if case .opening = state { throw LauncherFailure.busy }
         var previous: Admin.TableOpened?
         if case .open(let current) = state {
@@ -44,6 +46,7 @@ public actor Launcher {
                 throw LauncherFailure.inPlay(title: now.table.title)
             }
         }
+        askedByClaude = byClaude
         let work = Task { try await self.steps(choice, replacing: previous, consent: consent) }
         opening = work
         do {
@@ -111,6 +114,33 @@ public actor Launcher {
     public func quit() {
         if let pid = ownedServer, shell.alive(pid) { shell.interrupt(pid) }
         ownedServer = nil
+    }
+
+    /// The checkout's folder and the server's log, for Settings.
+    public var checkoutFolder: URL { settings.checkout }
+    public var logFile: URL { settings.log }
+
+    /// The server running now, as its file says: its port and process id, for Settings.
+    public var server: Admin.ServerFile? {
+        guard let file = settings.home.read(), shell.alive(Int32(clamping: file.pid)) else { return nil }
+        return file
+    }
+
+    /// Settings, the checkout's folder: the server this launcher started is stopped, since it serves
+    /// the old one. Not while an opening is going.
+    public func moveCheckout(to folder: URL) throws {
+        if case .opening = state { throw LauncherFailure.busy }
+        quit()
+        settings.checkout = folder
+        checkout = nil
+    }
+
+    /// The first run's two facts (design §3.7): a checkout at the folder, and `cargo` on this Mac.
+    public func preflight() async -> (checkout: Bool, cargo: Bool) {
+        let checkout = FileManager.default.fileExists(atPath: settings.checkout.appendingPathComponent("Cargo.toml").path)
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let cargo = (try? await shell.run(["cargo", "--version"], in: home) { _ in }) == 0
+        return (checkout, cargo)
     }
 
     /// The `/admin` of the server running now; nil when none answers to the server file.

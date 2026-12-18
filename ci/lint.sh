@@ -13,7 +13,7 @@ SWIFTLINT="${SWIFTLINT:-swiftlint}"
 REPORTER=(); [[ -n "${SWIFTLINT_REPORTER:-}" ]] && REPORTER=(--reporter "$SWIFTLINT_REPORTER")
 # Every Swift file of the client, but the types nat20-table generates (ci/pull-goldens.sh, ci/pull-admin.sh).
 swift_files() {
-  find Packages ios -name '*.swift' -not -name 'Wire.generated.swift' -not -name 'Admin.generated.swift' -not -path '*/.build/*' -not -path '*/build/*' \
+  find Packages ios mac -name '*.swift' -not -name 'Wire.generated.swift' -not -name 'Admin.generated.swift' -not -path '*/.build/*' -not -path '*/build/*' \
     -not -path '*/build-*/*' 2>/dev/null | sort || true
 }
 FILES="$(swift_files)"

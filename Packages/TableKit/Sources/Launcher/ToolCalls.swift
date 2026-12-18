@@ -42,7 +42,7 @@ struct ToolCalls: Sendable {
             : .adventure(what, hero: arguments["hero"]?.string)
         let consent = Consent(
             stopGame: arguments["stop_game"]?.truthy ?? false, stopOutsideServer: arguments["stop_outside_server"]?.truthy ?? false)
-        let opened = try await launcher.open(choice, consent: consent)
+        let opened = try await launcher.open(choice, consent: consent, byClaude: true)
         return withCode(opened, lead: "Opened \(opened.table.title) (\(opened.table.id)). Point the iPhone's camera at the code.")
     }
 

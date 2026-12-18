@@ -156,4 +156,25 @@ struct LauncherTests {
         #expect(kept == listed)
         #expect(!freshAfter)
     }
+    @Test func movingTheCheckoutStopsItsOwnServer() async throws {
+        let bench = try Bench()
+        #expect(await bench.launcher.preflight() == (checkout: false, cargo: true))
+        try await bench.launcher.open(mill)
+        #expect(await bench.launcher.server?.pid == 501)
+        let elsewhere = bench.root.appendingPathComponent("other")
+        try await bench.launcher.moveCheckout(to: elsewhere)
+        #expect(bench.shell.interrupted.read { $0 } == [501])
+        #expect(await bench.launcher.checkoutFolder == elsewhere)
+        #expect(await bench.launcher.server == nil)
+    }
+
+    @Test func aToolsOpeningSaysClaudeAsked() async throws {
+        let bench = try Bench()
+        try await bench.launcher.open(mill)
+        #expect(await !bench.launcher.askedByClaude)
+        let server = ToolServer(launcher: bench.launcher, version: "0.1.0")
+        let call = #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"open_table","arguments":{"what":"arrivals"}}}"#
+        _ = await server.respond(to: Data(call.utf8))
+        #expect(await bench.launcher.askedByClaude)
+    }
 }
