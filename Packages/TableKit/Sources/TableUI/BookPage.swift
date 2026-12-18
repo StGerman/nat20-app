@@ -2,11 +2,11 @@ import Screen
 import Seat
 import SwiftUI
 
-/// The arrivals book (page A, Stas 2026-12-18; CON-88): the book is the page. The form with what is
-/// written in the ink hand, his "but"s in the margin, what the clerk says, and the answers in the
-/// scene's dock with own words under them (Stas, 2026-12-18: the same component as a scene's). At the
-/// reading each of his lines is a strike; signed, the book closes on the title page with the hero's
-/// name. It draws a `BookScreen` and nothing else.
+/// The arrivals book (CON-88): the book is the page, and the page is bare (Stas, 2026-12-19: no printed
+/// words). What the hero said stands whole in the ink hand, the clerk's own lines under a short rule in
+/// the second ink, then what he says, and the answers in the scene's dock with own words under them
+/// (Stas, 2026-12-18: the same component as a scene's). At the reading each of his "but"s is a strike;
+/// signed, the book closes on the title page with the hero's name. It draws a `BookScreen` and nothing else.
 public struct BookPage: View {
     let book: BookScreen
     /// The table's view state: own words typed and not sent live in its draft, which a refused send
@@ -45,15 +45,13 @@ public struct BookPage: View {
 
     private var page: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 18) {
                 VStack(spacing: 10) {
                     Text(book.title).font(Typeface.literata(22, relativeTo: .title2).weight(.semibold)).foregroundStyle(Theme.ink)
                         .frame(maxWidth: .infinity).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                     Rectangle().fill(Theme.rule).frame(height: 1.5).accessibilityHidden(true)
                 }
-                form
-                if !book.description.isEmpty { margin(book.description.map { ($0, false, nil) }, ink: true) }
-                if !book.observations.isEmpty { margin(book.observations.map { ($0.text, $0.struck, $0.strike) }, ink: false) }
+                if !book.entries.isEmpty || hisLines { written }
                 if !book.says.isEmpty { clerkSays }
                 if book.open && !docked && !book.answers.isEmpty { answers }
             }
@@ -93,54 +91,54 @@ public struct BookPage: View {
         .padding(.horizontal, 12)
     }
 
-    /// The seven ruled lines: the field's name, and what is written in the ink hand; a dot on the one he asks.
-    private var form: some View {
-        VStack(spacing: 0) {
-            ForEach(book.rows, id: \.field) { row in
-                HStack(alignment: .lastTextBaseline, spacing: 12) {
-                    Text(words.field(row.field)).font(.caption.weight(.semibold))
-                        .foregroundStyle(row.asked ? Theme.ink : Theme.ink2).frame(width: 92, alignment: .leading)
-                    Text(row.written.map(firstLine) ?? "").font(Typeface.hand(23)).foregroundStyle(Theme.ink)
-                        .lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(minHeight: 34, alignment: .bottom)
-                .padding(.bottom, 3)
-                .overlay(alignment: .bottom) { Rectangle().fill(Theme.rule).frame(height: 1) }
-                .overlay(alignment: .leading) {
-                    if row.asked { Circle().fill(Theme.accent).frame(width: 6, height: 6).offset(x: -14) }
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(row.asked ? .isSelected : [])
+    /// The page's hand: what the hero said, each answer whole and the name line larger, then the clerk's
+    /// own lines under a short rule. A line is there once it is written.
+    private var written: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Array(book.entries.enumerated()), id: \.offset) { _, entry in
+                let heads = entry.field == "name"
+                Text(entry.text).font(Typeface.hand(heads ? 27 : 22).weight(heads ? .semibold : .medium))
+                    .foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel("\(words.field(entry.field)): \(entry.text)")
+            }
+            if hisLines {
+                Rectangle().fill(Theme.ink3).frame(width: 56, height: 1).padding(.top, 10).padding(.bottom, 6)
+                    .accessibilityHidden(true)
+                ForEach(Array(book.description.enumerated()), id: \.offset) { _, line in small(line, struck: false) }
+                ForEach(Array(book.observations.enumerated()), id: \.offset) { _, line in observation(line) }
             }
         }
     }
 
-    /// Lines in the hand: the description in ink, his "but"s in the second ink, struck ones crossed;
-    /// at the reading each one still standing strikes when touched.
-    private func margin(_ lines: [(text: String, struck: Bool, strike: Int?)], ink: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                let text = Text(line.text).font(Typeface.hand(20))
-                    .strikethrough(line.struck, color: Theme.ink2)
-                    .foregroundStyle(ink ? Theme.ink : Theme.ink2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let number = line.strike, book.open {
-                    Button {
-                        actions.send(.option(.init(number: number)))
-                    } label: {
-                        HStack(spacing: 8) {
-                            text
-                            Text(words.strike).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
-                        }
-                        .frame(minHeight: 44)
-                        .overlay(alignment: .bottom) { Rectangle().fill(Theme.rule).frame(height: 1) }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(words.strike): \(line.text)")
-                } else {
-                    text.frame(minHeight: 26)
+    /// The clerk wrote something of his own: the description, or a "but".
+    private var hisLines: Bool { !book.description.isEmpty || !book.observations.isEmpty }
+
+    /// One of the clerk's lines: the small hand in the second ink, a struck one crossed.
+    private func small(_ text: String, struck: Bool) -> some View {
+        Text(text).font(Typeface.hand(19).weight(.medium)).strikethrough(struck, color: Theme.ink2)
+            .foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// One of his "but"s; at the reading each one still standing strikes when touched.
+    @ViewBuilder
+    private func observation(_ line: BookScreen.Line) -> some View {
+        if let number = line.strike, book.open {
+            Button {
+                actions.send(.option(.init(number: number)))
+            } label: {
+                HStack(spacing: 8) {
+                    small(line.text, struck: line.struck)
+                    Text(words.strike).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
                 }
+                .frame(minHeight: 44)
+                .overlay(alignment: .bottom) { Rectangle().fill(Theme.rule).frame(height: 1) }
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(words.strike): \(line.text)")
+        } else {
+            small(line.text, struck: line.struck)
         }
     }
 
@@ -245,10 +243,6 @@ public struct BookPage: View {
     private func prompt(_ label: String) -> String {
         label.hasSuffix(".") ? String(label.dropLast()) : label
     }
-
-    private func firstLine(_ text: String) -> String {
-        String(text.split(separator: "\n", omittingEmptySubsequences: false).first ?? "")
-    }
 }
 
 /// The book's own frame words the table does not send (design §4.1), in the table's language. Each
@@ -282,6 +276,7 @@ struct BookWords {
         fields = Dictionary(uniqueKeysWithValues: zip(ids, names))
     }
 
-    /// A field's name; a field this build does not know shows its id.
+    /// A field's name, for the screen reader only (the bare page prints none); a field this build does
+    /// not know gives its id.
     func field(_ id: String) -> String { fields[id] ?? id }
 }

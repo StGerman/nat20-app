@@ -126,6 +126,27 @@ enum ArrivalsVisit {
         #expect(book.rows.first { $0.field == "description" }?.written == "Halfling. Slight, dry.\nInk on the fingers.")
     }
 
+    @Test func theBarePageWritesWhatTheHeroSaidWhole() throws {
+        // Nothing is written at the first question: the page holds no line of the hand.
+        #expect(try book("a1").entries.isEmpty)
+        // The name and how the hero is spoken of are one line.
+        #expect(try book("a2").entries == [.init(field: "name", text: "Ann, she.")])
+        // Before his description the book's word for what the hero is stands as a line; once the
+        // description opens with it, the word is said once, there.
+        let trade = try #require(screens.values.compactMap(\.book).first { $0.rows.contains { $0.asked && $0.field == "trade" } })
+        #expect(trade.entries.map(\.text) == ["Ann, she.", "Halfling"])
+        let described = try book("a13")
+        #expect(described.entries.map(\.field) == ["name", "trade", "origin", "one_thing"])
+        #expect(described.entries[1].text == "I know words that bend the world a little.")
+        #expect(!described.entries.contains { $0.field == "description" })
+    }
+
+    @Test func theNameLineKeepsACapitalThatIsNoWordsStart() {
+        #expect(BookScreen.spokenOf("Корней", "Он.") == "Корней, он.")
+        #expect(BookScreen.spokenOf("Kit", "I go by they") == "Kit, I go by they.")
+        #expect(BookScreen.spokenOf("Tom", "He, mostly!") == "Tom, he, mostly!")
+    }
+
     @Test func signingClosesTheBookOnHisLastLine() throws {
         let book = try #require(screens["end"]?.book)
         #expect(book.closed)
