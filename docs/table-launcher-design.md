@@ -1,13 +1,13 @@
 # The table in the Mac's menu bar: screens and how it is built
 
-- **Status:** Proposed, 2026-12-18, for Stas's review. No code and no task rows until he accepts it.
+- **Status:** Proposed, 2026-12-18. Stas said go in the thread on 2026-12-19 («Сразу добавляй MCP в требования и поехали», then «и выбор героя с красивой аватаркой»): the tools for Claude (§5.1) and the choice of a hero by face (§3.2) were added that hour, and the build started. Merging this PR is his acceptance; until he says otherwise the four choices of §8 stand as recommended.
 - **Asked by:** Stas, 2026-12-18: «Покажи QR на последнюю сборку стола с созданием персонажа», then «Может быть нам пора уже сделать widget на mac для этого простой?».
-- **Drawn on:** the canvas, page "Menu bar": https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw#page-menubar (first row: the mark, no table open, who you play, opening, the code, a phone at the table, the book closed; second row: the build failed, the first run, Settings, two boards in the dark theme).
+- **Drawn on:** the canvas, page "Menu bar": https://claude.ai/artifact/QdTgMytUhzNxjBbZvYmtXw#page-menubar (first row: the mark, no table open with the faces of who you play, a hero of the book chosen, opening, the code, a phone at the table, the book closed; second row: the build failed, the first run, Settings, two boards in the dark theme).
 - **Builds on:** nat20-table's `nat20` command line and its `/admin` routes (`docs/design/rust-table-design.md` §5.4, `crates/nat20-seat-contract/src/admin.rs`); the arrivals book and a made hero at the seat (CON-90, CON-92); this repo's `picture-book-design.md` (tokens, type, marks, glass on controls only) and `quality-gates.md`. Checked on table `main` a006c20 and app `master` 02d3d0c.
 
 ## 1. Summary
 
-Today a table on Stas's Mac is opened by asking Claude: a thread connects to the Mac, pulls, builds, starts `nat20 serve`, runs `nat20 new` and opens the QR code as a picture. This design replaces that with a mark in the Mac's menu bar, **Fine Print Table**. One press on a line pulls `main`, builds the table, starts it and shows the code the iPhone scans.
+Today a table on Stas's Mac is opened by asking Claude: a thread connects to the Mac, pulls, builds, starts `nat20 serve`, runs `nat20 new` and opens the QR code as a picture. This design replaces that with a mark in the Mac's menu bar, **Fine Print Table**. One press on a line pulls `main`, builds the table, starts it and shows the code the iPhone scans. Claude gets the same buttons as tools (MCP, §5.1), so a thread asked for the code makes one call instead of working a shell.
 
 It is not a widget: a macOS widget cannot start a program, and a menu-bar app can.
 
@@ -18,14 +18,15 @@ It is the developer's tool for the Mac that holds the nat20-table checkout and R
 | What he types to Claude today | With the menu |
 |---|---|
 | «Покажи QR на последнюю сборку стола с созданием персонажа» | Press "The arrivals book". |
-| «Запусти Мельницу с моим героем» | Pick the hero on the line "The Silent Mill", press the line. |
+| «Запусти Мельницу с моим героем» | Press the hero's face, then "The Silent Mill". |
 | «Покажи QR ещё раз» | Open the menu: the code is there, or behind "Show the code". |
 | «Останови стол» | "Stop the table". |
 | «Это последний main? На каком он коммите?» | The small print at the foot: branch, commit, and how far `main` has moved. |
 | «Поставь свежую сборку на телефон» | Not this tool (§6). |
 | An all-AI run, a replay of a tape | Not this tool (§6): `nat20-dev play` does those, with their checks. |
+| Any of the first five, still typed to Claude | The thread calls the menu's tool (§5.1), and the table shows in the menu as if a line had been pressed. |
 
-Five of seven. The two it leaves need Xcode or have a tool already.
+Five of the first seven. The two it leaves need Xcode or have a tool already.
 
 ## 3. The screens
 
@@ -46,9 +47,15 @@ A long first build is the reason for the middle shape: the menu closes when Stas
 
 ### 3.2 No table open
 
-"Open a table", then one line for each thing that can be opened. The first is always **The arrivals book**, with the book's language (English or Russian) in a small pull-down at its end. Under it, one line per adventure the build has (*The Silent Mill*, *Fair in Wend*, *The Way Back* today), each with a pull-down for who you play: "The pack's hero", or a hero the arrivals book wrote down. The pull-downs are the system's own menus; the choice is kept for next time.
+"Open a table", then who you play, then what can be opened.
 
-Pressing a line does everything (§3.3). The pull-down only changes what the line will open.
+**Who you play** is a row of faces, 54 pt circles as the app's `Portrait` cuts them, each with a name and one word under it. The first is the pack's own hero, with the drawn face the table serves for that seat. After it come the heroes the arrivals book wrote down, newest first, each with their trade; the row scrolls sideways when they do not fit. The chosen face wears a ring in the accent, and one told line under the row says who that is: "Korney, a human fighter of level 2. Written down on 18 December." The choice is kept for next time.
+
+A hero of the book has no drawn face yet: drawing one is CON-91, still in the backlog. Until it lands the initial stands in, as everywhere in the app (`picture-book-spec.md` E2: never an empty frame). When CON-91 saves a face in the hero's folder, this row shows it with no change here.
+
+**The adventures** are one line each (*The Silent Mill*, *Fair in Wend*, *The Way Back* today). Pressing a line does everything (§3.3), with the chosen hero at the human's seat. An adventure whose own hero is not the first face's says who in small print on its line.
+
+**The arrivals book** is its own line under them, "Write down a new hero", with the book's language (English or Russian) in a small pull-down at its end. It asks for no hero, so the row of faces does not touch it.
 
 The foot of every screen is two lines of small print: the branch and commit of the checkout, then one sentence. "Up to date." "3 newer commits on main. The next table is built from them." "Not main: the table is built from this branch as it stands." with "Switch to main".
 
@@ -66,7 +73,7 @@ Once a phone sits, the code folds away: "A phone is at the table", and "The Mac 
 
 ### 3.6 The game is over
 
-When the arrivals book closes: "The book is closed", "Korney is written down", and the one next step in the accent: **Play The Silent Mill as Korney** (the adventure opened last from the menu, else the first in the list). Under it, "Another table" returns to the list. When an adventure ends there is no next step: "The game is over" and "Another table".
+When the arrivals book closes: "The book is closed", the new hero's face with the name and "Human fighter, level 2" beside it, "Korney is written down", and the one next step in the accent: **Play The Silent Mill as Korney** (the adventure opened last from the menu, else the first in the list). Under it, "Another table" returns to the list. When an adventure ends there is no next step: "The game is over" and "Another table".
 
 ### 3.7 When it goes wrong
 
@@ -83,7 +90,7 @@ The table itself never says a player typed it wrong, and neither does this: ever
 
 ### 3.8 Settings
 
-Three groups, as in the app. **The table:** the checkout's folder (default `~/Code/nat20-table`), "The server's log", "Runs" (opens `runs/` in Finder). **This Mac:** "Open at login". **About:** the version and commit of the menu itself, the server's address and process id, and "Quit, and stop the table".
+Four groups, set as the app sets its three. **The table:** the checkout's folder (default `~/Code/nat20-table`), "The server's log", "Runs" (opens `runs/` in Finder). **This Mac:** "Open at login". **Claude:** "Tools for Claude" (on by default) and "Copy the setup command" (§5.1). **About:** the version and commit of the menu itself, the server's address and process id, and "Quit, and stop the table".
 
 ## 4. The rules behind the screens
 
@@ -92,11 +99,14 @@ Three groups, as in the app. **The table:** the checkout's folder (default `~/Co
 3. **One table at a time from the menu.** That keeps rule 1 simple: when the build changed, the server is restarted before the table opens, and nobody is playing on it. Tables opened from Terminal still show as lines and can be stopped.
 4. **The server is the menu's to keep.** It starts with the first table, stays up between tables, restarts when the binary changed, and stops on Quit. The menu never says "server" outside Settings. A server already running from Terminal is taken over as it is: the menu shows its tables, and stops it with the same signal Ctrl+C sends when a new build needs a restart.
 5. **The Mac stays awake while a table is open**, waiting or playing. A closed lid still sleeps.
-6. **The menu looks when it is opened**, and every two seconds while it is open or a table is open: the tables, whether a phone sits, whether the game ended. It fetches `main` when opened, at most once a minute, so the small print is true.
+6. **Claude's tools press the same buttons.** A tool call runs the same steps under the same rules, and the menu shows what it did: the opening and the code carry "Asked by Claude" in small print. A tool never stops a table a phone sits at unless the call says so in a field of its own.
+7. **The menu looks when it is opened**, and every two seconds while it is open or a table is open: the tables, whether a phone sits, whether the game ended. It fetches `main` when opened, at most once a minute, so the small print is true.
 
 ## 5. How it is built
 
 ```
+Claude Code on this Mac ── MCP over http://127.0.0.1:7421/mcp ──┐
+                                                                ▼
 Fine Print Table (menu-bar app, not sandboxed)
    │  runs: git, cargo, target/release/nat20 serve     (child processes)
    │  asks: http://127.0.0.1:<port>/admin               (token from ~/.nat20/server.json)
@@ -107,11 +117,33 @@ nat20 serve  ──  the same table server as today; the phone reaches it as it 
 - **Where it lives.** Swift, in this repo: logic in a new `Launcher` module of `Packages/TableKit` (no views, tested with `swift test`), the window's views beside the app's in `TableUI` (they reuse `Theme`, `Mark` and the fonts), and a small target `mac/FinePrintTable` (`MenuBarExtra` with the window style, `LSUIElement`, no Dock icon). When a Mac client of the game exists, the menu can move into it; nothing here decides that.
 - **Steps.** A `Launcher` actor holds one state (`idle`, `opening(step)`, `open(table)`, `failed(what, log)`) and runs the steps of rule 1 through a `Shell` protocol, so tests script it. `cargo` and `git` are found once through the login shell (`zsh -lc 'command -v cargo'`), because an app does not get Terminal's `PATH`. The server is started as `nat20 serve --repo <checkout>`, its output written to `~/Library/Logs/Fine Print Table/server.log`, and stopped with SIGINT, which is its clean stop.
 - **Talking to the table.** Only `/admin`, on `127.0.0.1`, with the token and port from `~/.nat20/server.json`: `POST /admin/tables` (`NewTable` with `Arrivals { language }` or `Adventure { adventure, hero }`), `GET /admin/tables`, `GET /admin/tables/{id}` for the link again, `DELETE /admin/tables/{id}`. The code is drawn by Core Image from the link in `TableOpened`, whatever that link is, so the iroh links of CON-101 need nothing here.
-- **One change in nat20-table, contract first (Rule 1, additive under Rule 2).** Two routes, so the menu never reads the table's files: `GET /admin/adventures` (id and title of each adventure the checkout can play) and `GET /admin/heroes` (id and name of each hero in the player's characters folder, newest first). Reading them from disk here would mean knowing two pack formats (`adventure.json`, `campaign.json`), the character header, and where the content root is after CON-60. And `xtask gen` writes the `/admin` types to Swift beside `Wire.generated.swift`, which `ci/pull-goldens.sh` already fetches; no wire type is written by hand. Titles and hero names are what a player sees, so Rule 3 has nothing to hide here.
+- **One change in nat20-table, contract first (Rule 1, additive under Rule 2).** Three routes, so the menu never reads the table's files: `GET /admin/adventures` (id and title of each adventure the checkout can play, and the hero its human's seat holds), `GET /admin/heroes` (each hero in the player's characters folder, newest first: id, name, species, trade, level, the day it was written down, and whether it has a face) and `GET /admin/heroes/{id}/face` (that character's drawn face as the seat's art route would serve it: the pack hero's from `portraits/`, a made hero's own once CON-91 draws one, 404 until then). Reading them from disk here would mean knowing two pack formats (`adventure.json`, `campaign.json`), the character header, and where the content root is after CON-60. And `xtask gen` writes the `/admin` types to Swift beside `Wire.generated.swift`, which `ci/pull-goldens.sh` already fetches; no wire type is written by hand. Titles are what a player sees, and a hero's name, species, trade and level are the owner's view of the human's own hero, asked for on the owner's Mac with the admin token, so Rule 3 has nothing to hide here.
 - **Before the first start** the list holds the arrivals book alone. After the server has answered once, the adventures and heroes are remembered in `UserDefaults` and shown while the server is down; a line the new build no longer has is refused by the server in its own words.
 - **Signing and install.** Built on the Mac and signed to run locally: no sandbox (it runs `git` and `cargo`), no certificate that expires, never shipped. A thread builds and installs it through Remote Control when it changes, as threads install the phone's app.
 
-Two things to check on the Mac in the first app PR, each with a way out:
+### 5.1 Tools for Claude (MCP)
+
+Asked by Stas on 2026-12-19. The menu-bar app is also an MCP server, so Claude Code on this Mac, and through it a thread that reaches the Mac by Remote Control, opens a table the way the menu does.
+
+| Tool | Does | Answers with |
+|---|---|---|
+| `table_status` | Nothing but look | The state (no table, opening and its step, open, failed), the checkout's branch and commit and how far `main` has moved, the open table (title, id, waiting or playing or ended, whether a phone sits), the log's last lines after a failure |
+| `table_choices` | Nothing but look | The adventures and the heroes, as the menu lists them |
+| `open_table` | Rule 1's steps: pull, build, start, open. Takes `what` (`arrivals` or an adventure's id), and `hero` or `language` where they apply | The table, its link, and the code as a picture, once the table is open; the failed step and its last lines if it is not |
+| `table_code` | Nothing but look | The open table's link and the code as a picture |
+| `stop_table` | Stops the open table | What was stopped |
+
+- **The same `Launcher`.** The tools call the actor the window calls, so there is one state and one set of rules (§4), and nothing a tool can do that a line cannot. With a table open, `open_table` is refused in words that name it, unless its game has ended. `open_table` and `stop_table` take `stop_game: true` to stop a table a phone sits at; without it they refuse and say who is playing.
+- **A long build.** `open_table` answers when the table is open or the opening failed. A caller that stops waiting loses nothing: the opening goes on, the mark shows it, and `table_status` has the answer.
+- **What a tool returns.** The link carries the seat's token, as the picture a thread shows today does; the code is the same link as a PNG. The admin token and the ChatGPT sign-in never leave the Mac through a tool.
+- **Transport.** Streamable HTTP on `127.0.0.1:7421`, served by the app itself, so the tools exist while the mark is in the menu bar (open at login keeps it there). It listens on the loopback address only and refuses a request that names another host or carries a web page's `Origin`, which keeps a page in a browser out. It asks for no token: a program already running on this Mac as Stas can run `nat20` itself.
+- **Setup, once.** Settings, "Copy the setup command": `claude mcp add --transport http --scope user fine-print-table http://127.0.0.1:7421/mcp`. User scope, so every Claude Code session on the Mac has it, in any folder. The thread that installs the app runs it.
+- **Library.** The official `modelcontextprotocol/swift-sdk` (MIT and Apache-2.0, pinned under Rule 9), its stateless HTTP server transport behind a loopback listener from Network.framework. The tools are tested through the SDK's in-memory transport against the scripted `Shell`.
+- **Not built:** chats on claude.ai and in the Claude desktop app. claude.ai's connectors reach a server over the internet, and the desktop app's local servers speak over stdio; this one does neither.
+
+Three things to check on the Mac, the first in the Launcher PR and the others in the menu's, each with a way out:
+
+- **Remote Control and user-scope servers.** A thread's session on the Mac should list `fine-print-table` among its tools. If it does not, the same command goes in at project scope in the nat20-table checkout.
 
 - **The firewall.** If macOS's firewall is on, a freshly built `nat20` may ask "accept incoming connections?" after every build. If it does, the build step signs the binary with one local identity so the answer holds.
 - **Open at login.** `SMAppService` may refuse an app signed only to run locally. If it does, the setting writes a LaunchAgent instead.
@@ -132,11 +164,12 @@ Two things to check on the Mac in the first app PR, each with a way out:
 | A macOS widget | On the desktop at a glance | Cannot start a program; it would still need this app behind it |
 | A SwiftBar or xbar script | An afternoon's work | A third-party app to install; plain menu rows, no code window in our style, no state machine to test |
 | A tray icon inside `nat20` (Rust) | No second program | New crates in the table for one Mac; cannot rebuild the binary it is running from |
+| Claude's tools as `nat20 mcp` in the table (Rust, stdio) | The official Rust SDK; works with the menu closed | A second place that pulls, builds and holds the server, with its own state: a table opened by Claude would not be the menu's |
 | Its own worktree, always at `main` | "Latest main" is always true; never meets a thread's uncommitted work | A second build folder of several GB and a cold first build; `.env` and `runs/` live in the checkout; a branch could not be played before it merges |
 
 ## 8. Choices for Stas
 
-Each has a recommendation; a merge takes all four as recommended.
+Each has a recommendation; a merge takes all four as recommended. Two more were made while adding what he asked for on 2026-12-19, and are his to turn over: a hero of the book shows the initial until CON-91 draws faces (§3.2), and the tools live in the menu-bar app, not in `nat20` (§5.1, §7).
 
 1. **What is built:** the checkout as it stands, fast-forwarded when it is on a clean `main` (recommended), or the menu's own copy always at `main`?
 2. **How many tables:** one at a time from the menu (recommended), or several side by side?
@@ -145,17 +178,18 @@ Each has a recommendation; a merge takes all four as recommended.
 
 ## 9. PRs, tests and the exit
 
-Rows are written only after this is accepted.
+Rows: nat20-table `tasks/`, written when the build started.
 
 | PR | Carries | Tested by |
 |---|---|---|
-| 1 `table:` | `GET /admin/adventures`, `GET /admin/heroes`, the `/admin` types in Swift from `xtask gen` | a test with no model: the server's admin tests and the contract's fixtures |
-| 2 `app:` Launcher | the state, the steps behind `Shell`, the `/admin` client, the remembered list | a test with no model: a scripted `Shell` and a fake `/admin` on `127.0.0.1` |
-| 3 `app:` the menu | the target, the screens checked against the canvas page in light and dark, the code, staying awake, open at login, a CI job that builds it | a person: the exit below |
+| 1 `table:` | `GET /admin/adventures`, `GET /admin/heroes`, `GET /admin/heroes/{id}/face`, the `/admin` types in Swift from `xtask gen` | a test with no model: the server's admin tests and the contract's fixtures |
+| 2 `app:` Launcher | the state, the steps behind `Shell`, the `/admin` client, the remembered list, the five tools | a test with no model: a scripted `Shell`, a fake `/admin` on `127.0.0.1`, the tools through the in-memory transport |
+| 3 `app:` the menu | the target, the screens checked against the canvas page in light and dark, the faces, the code, staying awake, open at login, the MCP listener and its setup command, a CI job that builds it | a person: the exit below |
 
-**Exit:** on his Mac, with no Terminal and no thread, Stas presses "The arrivals book", scans the code with his iPhone, makes a hero, presses "Play The Silent Mill as …" and sits at that table.
+**Exit:** on his Mac, with no Terminal and no thread, Stas presses "The arrivals book", scans the code with his iPhone, makes a hero, presses "Play The Silent Mill as …" and sits at that table. Then, asked in a thread for a table's code, Claude opens one with `open_table` and the thread shows the picture, with no shell command.
 
 ## 10. Owed outside this file
 
-- **A decision record in nat20-table** for §7 and §8, with the rows, once Stas has answered.
+- **A decision record in nat20-table** for §7 and §8, with the rows.
+- **A drawn face for a hero of the book** is CON-91 (backlog, P2, about $0.03 a sheet by decision 0143). It is what would put a face on every circle of §3.2; this design does not pull it forward.
 - **Not asked:** Vera (no line a player sees; her litmus is answered in §1), Zoya (no pack, scene or card), Lev (no world mechanic).
