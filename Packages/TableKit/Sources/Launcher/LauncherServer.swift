@@ -20,9 +20,11 @@ extension Launcher {
     }
 
     /// A server that answers on the current build: the one running, else one started here. A
-    /// server on an older build is restarted: this launcher's own at once, one it found only with
+    /// server on an older build is restarted, never over a game without consent: one it found only
+    /// with `consent.stopOutsideServer`; its own at once when it holds the menu's table alone, the
+    /// menu's game in play only with `consent.stopGame`, tables opened elsewhere only with
     /// `consent.stopOutsideServer`.
-    func server(built: Date, keeping menuTable: String?, consent: Consent) async throws -> any AdminAPI {
+    func server(built: Date, consent: Consent) async throws -> any AdminAPI {
         if let file = settings.home.read(), shell.alive(Int32(clamping: file.pid)) {
             let admin = connect(file)
             if let list = try? await admin.tables() {
@@ -30,13 +32,21 @@ extension Launcher {
                 let own = pid == ownedServer
                 let current = own ? (servedBuild ?? .distantPast) >= built : startedAfter(built)
                 if current { return admin }
-                if !own, !consent.stopOutsideServer { throw LauncherFailure.outsideServer(tables: list.tables) }
-                let others = list.tables.filter { $0.id != menuTable }
-                if own, !others.isEmpty, !consent.stopOutsideServer { throw LauncherFailure.otherTables(tables: others) }
+                try allowRestart(list.tables, own: own, menuTable: file.pid == tableServer ? table?.table.id : nil, consent: consent)
                 try await stopServer(pid)
+                if file.pid == tableServer { forget() }
             }
         }
         return try await startServer(built: built)
+    }
+
+    private func allowRestart(_ tables: [Admin.TableInfo], own: Bool, menuTable: String?, consent: Consent) throws {
+        if !own, !consent.stopOutsideServer { throw LauncherFailure.outsideServer(tables: tables) }
+        if let mine = tables.first(where: { $0.id == menuTable }), mine.state == .playing, !consent.stopGame {
+            throw LauncherFailure.inPlay(title: mine.title)
+        }
+        let others = tables.filter { $0.id != menuTable }
+        if own, !others.isEmpty, !consent.stopOutsideServer { throw LauncherFailure.otherTables(tables: others) }
     }
 
     private func startServer(built: Date) async throws -> any AdminAPI {
@@ -44,6 +54,17 @@ extension Launcher {
         let pid = try shell.start(argv, in: settings.checkout, log: settings.log)
         ownedServer = pid
         servedBuild = built
+        do {
+            return try await answering(pid)
+        } catch {
+            if shell.alive(pid) { try await stopServer(pid) }
+            if pid == ownedServer { ownedServer = nil }
+            throw error
+        }
+    }
+
+    /// Waits for the server `pid` to write its file and answer `/admin`.
+    private func answering(_ pid: Int32) async throws -> any AdminAPI {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: settings.startWait)
         while clock.now < deadline {
@@ -58,13 +79,15 @@ extension Launcher {
         throw LauncherFailure.serverDidNotStart(log: logTail())
     }
 
+    /// Ctrl+C's signal, then waits for the process to end; one that will not end keeps its place.
     private func stopServer(_ pid: Int32) async throws {
         shell.interrupt(pid)
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: settings.startWait)
         while shell.alive(pid), clock.now < deadline {
-            try await Task.sleep(for: settings.poll)
+            try? await Task.sleep(for: settings.poll)
         }
+        if shell.alive(pid) { throw LauncherFailure.serverWillNotStop(pid: pid) }
         if pid == ownedServer { ownedServer = nil }
     }
 
@@ -85,8 +108,7 @@ extension Launcher {
     /// The tables Quit would end beside the menu's own: those on the server this launcher started.
     public func othersOnQuit() async -> [Admin.TableInfo] {
         guard let pid = ownedServer, shell.alive(pid), let admin = admin(), let list = try? await admin.tables() else { return [] }
-        let mine: String? = if case .open(let opened) = state { opened.table.id } else { nil }
-        return list.tables.filter { $0.id != mine }
+        return list.tables.filter { $0.id != table?.table.id }
     }
 
     /// The server log's last lines.

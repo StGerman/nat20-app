@@ -192,9 +192,16 @@
             Task { await launcher.cancel() }
         }
 
-        /// "Another table" and the failed screen's way back: the list again.
+        /// "Another table" after a game ended, and the failed screen's way back: the list again, or the
+        /// menu's table if a failed replacement left it running.
         public func backToList() {
-            Task { try? await launcher.stop() }
+            Task {
+                if case .failed = state {
+                    await launcher.dismiss()
+                } else {
+                    try? await launcher.stop()
+                }
+            }
         }
 
         public func switchToMain() {

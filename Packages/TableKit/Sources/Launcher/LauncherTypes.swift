@@ -64,6 +64,8 @@ public enum LauncherFailure: Error, Equatable, Sendable {
     case build(log: [String])
     /// The server did not start, or `/admin` did not answer in time: the log's last lines.
     case serverDidNotStart(log: [String])
+    /// A server being restarted did not stop when asked; it keeps running, and its process id.
+    case serverWillNotStop(pid: Int32)
     /// The table server refused, in its own words.
     case refused(Admin.AdminError)
     /// No table from the menu is open.
@@ -96,6 +98,7 @@ public enum LauncherFailure: Error, Equatable, Sendable {
         case .git(let step): "git \(step) failed."
         case .build: "The build failed. No table was opened."
         case .serverDidNotStart: "The table did not start."
+        case .serverWillNotStop(let pid): "The old table server (process \(pid)) did not stop. No table was opened."
         case .refused(let refusal): refusal.message
         case .noTable: "No table is open from the menu."
         case .cancelled: "The opening was cancelled."

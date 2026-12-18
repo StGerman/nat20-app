@@ -18,13 +18,13 @@
                 ActionLine(title: "Copy the log", systemImage: "doc.on.doc") { model.copy(failure.log.joined(separator: "\n")) }
                 ActionLine(title: "Show the whole log", systemImage: "doc.text", action: model.showLog)
             }
-            ActionLine(title: "Back to the list", systemImage: "list.bullet", action: model.backToList)
+            ActionLine(title: "Back", systemImage: "chevron.left", action: model.backToList)
         }
 
         private var heading: String {
             switch failure {
             case .build: "The build failed"
-            case .serverDidNotStart, .unreachable: "The table did not start"
+            case .serverDidNotStart, .unreachable, .serverWillNotStop: "The table did not start"
             case .cancelled: "Cancelled"
             case .outsideServer, .otherTables: "A server is already running"
             default: "The table was not opened"
