@@ -9,7 +9,7 @@ import Foundation
 public struct TableEvent: Equatable, Sendable, Codable {
     /// The kinds the reducer reads, by the table's `kind`.
     public enum Kind: String, Sendable, CaseIterable {
-        case narration, speech, intent, engine, options, reaction, question, info, situation, status, end, said
+        case narration, speech, intent, engine, options, reaction, question, info, situation, status, end, said, book
     }
 
     /// The event's `kind` as sent.

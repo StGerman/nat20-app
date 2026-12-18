@@ -48,6 +48,15 @@ public struct TableFrame: View {
                 }
             }
             .overlay { Stage(screen: screen, settle: actions.settle) }
+            // An open level-up choice is its own page over the table (CON-88), with the top bar on it, so
+            // the player can still leave or open Settings.
+            .overlay {
+                if let levelUp = screen.levelUp {
+                    LevelUpPage(page: levelUp, language: screen.chrome.language, send: actions.send)
+                        .safeAreaBar(edge: .top, spacing: 0) { TopBar(chrome: screen.chrome, words: words, actions: actions) }
+                        .transition(.opacity)
+                }
+            }
             // A bottom safe area far taller than the home indicator's is the keyboard.
             .onGeometryChange(for: Bool.self) {
                 $0.safeAreaInsets.bottom > 120

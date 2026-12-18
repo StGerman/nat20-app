@@ -42,13 +42,20 @@ public enum Typeface {
     /// Added to Literata's own leading, so 18 points sit on about 28.
     public static let narrationSpacing: CGFloat = 4
 
+    /// The ink hand (Caveat), what is written in the arrivals book (CON-88; the map's ink, design guide).
+    public static func hand(_ size: CGFloat) -> Font {
+        Fonts.register()
+        return .custom("Caveat", size: size, relativeTo: .title3)
+    }
+
     public static func literata(_ size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
         Fonts.register()
         return .custom("Literata", size: size, relativeTo: style)
     }
 }
 
-/// Literata's two variable files, bundled with their licence (`Resources/Fonts/OFL.txt`).
+/// Literata's two variable files and Caveat's, bundled with their licences (`Resources/Fonts/OFL.txt`,
+/// `Resources/Fonts/Caveat-OFL.txt`).
 enum Fonts {
     /// Registers the files once for this process; a second call does nothing.
     static func register() {
@@ -56,7 +63,7 @@ enum Fonts {
     }
 
     private static let registered: Bool = {
-        let urls = ["Literata", "Literata-Italic"].compactMap {
+        let urls = ["Literata", "Literata-Italic", "Caveat"].compactMap {
             Bundle.module.url(forResource: $0, withExtension: "ttf", subdirectory: "Fonts")
         }
         CTFontManagerRegisterFontURLs(urls as CFArray, .process, true, nil)
@@ -64,9 +71,10 @@ enum Fonts {
     }()
 }
 
-/// The licence texts the app shows in Credits (spec §5.4): Literata's OFL and the marks' ISC.
+/// The licence texts the app shows in Credits (spec §5.4): Literata's and Caveat's OFL and the marks' ISC.
 public enum Licences {
     public static var literata: String { text("OFL", "txt", in: "Fonts") }
+    public static var caveat: String { text("Caveat-OFL", "txt", in: "Fonts") }
     public static var marks: String { text("Marks-LICENSE", "txt", in: nil) }
 
     private static func text(_ name: String, _ ext: String, in folder: String?) -> String {

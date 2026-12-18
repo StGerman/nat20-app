@@ -7,12 +7,18 @@ public struct Screen: Equatable, Sendable, Encodable {
     public var chrome: Chrome
     public var lens: Lens?
     public var sheet: SheetView
+    /// Swift's own (CON-88): the arrivals book's page, while a visit is open.
+    public var book: BookScreen?
+    /// Swift's own (CON-88): the open level-up choice as its page.
+    public var levelUp: LevelUpScreen?
 
     public init(_ view: PageView) {
         self.view = view
         chrome = view.chrome()
         lens = view.lens()
         sheet = view.sheetView()
+        book = view.bookScreen()
+        levelUp = view.levelUpScreen()
     }
 }
 

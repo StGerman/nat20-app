@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The golden screens and their tapes from nat20-table (system design §6.2), never copied by hand:
 # `ci/pull-goldens.sh <table-commit>` fetches `contract/seat/goldens/` (before CON-56
-# `game/test/goldens/`) at that commit into
+# `game/test/goldens/`) and the arrivals book's visit `contract/seat/arrivals.jsonl` at that commit into
 # Packages/TableKit/Tests/Goldens/, writes SOURCE (the commit and each file's sha256), fetches the seat
 # wire's Swift types `generated/Wire.generated.swift` (made by the table's `cargo run -p xtask -- gen`
 # from crates/nat20-seat-contract) into Seat/, and makes Screen/Words.generated.swift from words.json.
@@ -42,6 +42,17 @@ mkdir -p "$dir"
 for name in $names; do
   gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$goldens/$name?ref=$commit" > "$dir/$name"
 done
+# The table's own visit to the arrivals book (CON-90), which the book page is tested on (CON-88);
+# a commit before it has none. Only a 404 means that; any other error stops the script.
+if err="$(gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/contract/seat/arrivals.jsonl?ref=$commit" \
+  2>&1 > "$dir/arrivals.jsonl")"; then
+  names="$names arrivals.jsonl"
+elif [[ $err == *"HTTP 404"* ]]; then
+  rm -f "$dir/arrivals.jsonl"
+else
+  echo "$err" >&2
+  exit 1
+fi
 {
   echo "nat20-table $commit"
   (cd "$dir" && for name in $names; do shasum -a 256 "$name"; done)

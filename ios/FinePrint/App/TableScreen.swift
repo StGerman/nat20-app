@@ -17,11 +17,13 @@ struct TableScreen: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            if let screen = store.screen {
+            if let screen = store.screen, let book = screen.book {
+                // The arrivals book is its own page (CON-88): no bar of four, no story.
+                BookPage(book: book, state: store.view, language: screen.chrome.language, actions: actions)
+                    // His questions count as the table's do, so the turn's vibration comes for them too.
+                    .onChange(of: screen.view.ask?.id, initial: true) { _, id in store.view.asked(id) }
+            } else if let screen = store.screen {
                 TableFrame(screen: screen, state: store.view, art: store.art, actions: actions)
-                    .onChange(of: store.view.questions) { _, _ in
-                        if vibrate { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-                    }
             } else {
                 Theme.ground.ignoresSafeArea()
                 ProgressView()
@@ -38,6 +40,9 @@ struct TableScreen: View {
             store.phase(.active)
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onChange(of: store.view.questions) { _, _ in
+            if vibrate { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        }
         .onChange(of: phase) { _, now in store.phase(now) }
         .onChange(of: store.carrier.state) { _, now in
             store.relayChanged()
