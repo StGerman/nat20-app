@@ -150,6 +150,8 @@
                 Words(title: "Stop the game?", told: "\(title) is in play. Stopping it ends the game.", yes: "Stop", no: "Keep playing")
             case .outsideServer:
                 Words(title: "Start the new build?", told: outsideWords, yes: "Stop them all", no: "Keep it")
+            case .quit(let words):
+                Words(title: "Quit?", told: words, yes: "Stop them and quit", no: "Quit, keep them")
             }
         }
 

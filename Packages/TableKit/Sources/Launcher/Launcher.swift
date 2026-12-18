@@ -170,7 +170,7 @@ public actor Launcher {
         let built = try await build(choice)
         try checkCancelled()
         set(.opening(.starting, choice, line: nil))
-        let admin = try await server(built: built, consent: consent)
+        let admin = try await server(built: built, keeping: previous?.table.id, consent: consent)
         try checkCancelled()
         set(.opening(.opening, choice, line: nil))
         if let previous { try await close(previous, on: admin, consent: consent) }

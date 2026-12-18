@@ -37,7 +37,8 @@ public enum LauncherState: Equatable, Sendable {
 public struct Consent: Equatable, Sendable {
     /// Stop a game in play: a `playing` table, seated now or not.
     public var stopGame: Bool
-    /// Stop a server the menu did not start, with every table it holds.
+    /// Stop a server the menu did not start, or its own holding tables the menu did not open, with every
+    /// table it holds.
     public var stopOutsideServer: Bool
 
     public init(stopGame: Bool = false, stopOutsideServer: Bool = false) {
@@ -54,6 +55,9 @@ public enum LauncherFailure: Error, Equatable, Sendable {
     case inPlay(title: String)
     /// A server the menu did not start must be stopped for the new build; it holds these tables.
     case outsideServer(tables: [Admin.TableInfo])
+    /// The menu's own server must be restarted for the new build, and holds these tables the menu did
+    /// not open (`nat20 new` in Terminal reaches it too).
+    case otherTables(tables: [Admin.TableInfo])
     /// A `git` step failed.
     case git(String)
     /// The build failed: cargo's last lines.
@@ -88,6 +92,7 @@ public enum LauncherFailure: Error, Equatable, Sendable {
         case .busy: "A table is opening already."
         case .inPlay(let title): "\(title) is in play. Stopping it ends the game."
         case .outsideServer(let tables): Self.outside(tables)
+        case .otherTables(let tables): Self.others(tables, then: "start the new build")
         case .git(let step): "git \(step) failed."
         case .build: "The build failed. No table was opened."
         case .serverDidNotStart: "The table did not start."
@@ -105,6 +110,15 @@ public enum LauncherFailure: Error, Equatable, Sendable {
         case .build(let log), .serverDidNotStart(let log): log
         default: []
         }
+    }
+
+    /// The words for tables the menu did not open on its own server, before `then`.
+    public static func others(_ tables: [Admin.TableInfo], then: String) -> String {
+        let more = tables.count == 1 ? "1 more table" : "\(tables.count) more tables"
+        let playing = tables.filter { $0.state == .playing }.map(\.title)
+        let inPlay = playing.isEmpty ? "" : ", \(playing.count) in play: \(playing.joined(separator: ", "))"
+        let them = tables.count == 1 ? "it" : "them"
+        return "The server holds \(more), opened outside the menu\(inPlay). Stop \(them) too and \(then)?"
     }
 
     private static func outside(_ tables: [Admin.TableInfo]) -> String {

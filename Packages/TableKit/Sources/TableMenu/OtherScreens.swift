@@ -13,7 +13,7 @@
             Heading(text: heading)
             Told(text: failure.words)
             if !failure.log.isEmpty { LogCard(lines: failure.log) }
-            if case .outsideServer = failure { SmallPrint(text: "Kept: the new build waits until that server stops.") }
+            if waits { SmallPrint(text: "Kept: the new build waits until that server stops.") }
             if !failure.log.isEmpty {
                 ActionLine(title: "Copy the log", systemImage: "doc.on.doc") { model.copy(failure.log.joined(separator: "\n")) }
                 ActionLine(title: "Show the whole log", systemImage: "doc.text", action: model.showLog)
@@ -26,8 +26,15 @@
             case .build: "The build failed"
             case .serverDidNotStart, .unreachable: "The table did not start"
             case .cancelled: "Cancelled"
-            case .outsideServer: "A server is already running"
+            case .outsideServer, .otherTables: "A server is already running"
             default: "The table was not opened"
+            }
+        }
+
+        private var waits: Bool {
+            switch failure {
+            case .outsideServer, .otherTables: true
+            default: false
             }
         }
     }

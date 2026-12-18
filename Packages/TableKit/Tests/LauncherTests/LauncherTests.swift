@@ -177,4 +177,21 @@ struct LauncherTests {
         _ = await server.respond(to: Data(call.utf8))
         #expect(await bench.launcher.askedByClaude)
     }
+    @Test func itsOwnServerIsRestartedOverOtherTablesOnlyWithConsent() async throws {
+        let bench = try Bench(rebuilds: true)
+        try await bench.launcher.open(mill)
+        _ = try await bench.admin.open(.arrivals(.init(language: .en)))
+        bench.admin.play("t2")
+        #expect(await bench.launcher.othersOnQuit().map(\.id) == ["t2"])
+        await #expect(throws: LauncherFailure.self) { try await bench.launcher.open(mill) }
+        guard case .failed(.otherTables(let others)) = await bench.launcher.state else {
+            Issue.record("expected the other tables")
+            return
+        }
+        #expect(others.map(\.id) == ["t2"])
+        #expect(LauncherFailure.otherTables(tables: others).words.contains("1 more table, opened outside the menu, 1 in play"))
+        #expect(bench.serves == 1)
+        try await bench.launcher.open(mill, consent: Consent(stopOutsideServer: true))
+        #expect(bench.serves == 2)
+    }
 }

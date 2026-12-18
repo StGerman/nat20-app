@@ -147,11 +147,19 @@
         public func answer(_ yes: Bool) {
             guard let asked = question else { return }
             question = nil
+            if case .quit = asked {
+                Task {
+                    if yes { await launcher.quit() }
+                    NSApplication.shared.terminate(nil)
+                }
+                return
+            }
             guard yes else { return }
             switch asked {
             case .replace(_, let choice): run(choice, consent: Consent(stopGame: true))
             case .stopGame: Task { try? await launcher.stop(consent: Consent(stopGame: true)) }
             case .outsideServer(let choice): run(choice, consent: Consent(stopOutsideServer: true))
+            case .quit: break
             }
         }
 
@@ -160,7 +168,7 @@
             Task {
                 do {
                     try await launcher.open(choice, consent: consent)
-                } catch LauncherFailure.outsideServer {
+                } catch LauncherFailure.outsideServer, LauncherFailure.otherTables {
                     question = .outsideServer(choice)
                 } catch LauncherFailure.inPlay(let title) {
                     question = .replace(title: title, choice: choice)
@@ -233,9 +241,15 @@
             tools = nil
         }
 
-        /// Quit, and stop the table (design §3.8): the server this menu started, never one it found.
+        /// Quit, and stop the table (design §3.8): the server this menu started, never one it found; asked
+        /// first when it holds tables the menu did not open (rule 4).
         public func quit() {
             Task {
+                let others = await launcher.othersOnQuit()
+                if !others.isEmpty {
+                    question = .quit(words: LauncherFailure.others(others, then: "quit"))
+                    return
+                }
                 await launcher.quit()
                 NSApplication.shared.terminate(nil)
             }
@@ -248,7 +262,9 @@
         case replace(title: String, choice: Choice)
         /// "Stop the game?"
         case stopGame(title: String)
-        /// A server the menu did not start must go for the new build (rule 4).
+        /// A server the menu did not start, or its own holding other tables, must go for the new build (rule 4).
         case outsideServer(Choice)
+        /// Quit would end tables the menu did not open on its own server (rule 4).
+        case quit(words: String)
     }
 #endif
