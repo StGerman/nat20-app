@@ -28,7 +28,7 @@ public actor Launcher {
     /// One press at a time: an opening, a stop, a Settings change.
     var busy = false
     private var opening: Task<Admin.TableOpened, any Error>?
-    private var watchers: [@Sendable (LauncherState) -> Void] = []
+    private var watchers: [@Sendable (LauncherSnapshot) -> Void] = []
 
     public init(
         settings: LauncherSettings, shell: any Shell = ProcessShell(),
@@ -39,10 +39,16 @@ public actor Launcher {
         self.connect = connect
     }
 
-    /// Calls `watcher` with every new state.
-    public func watch(_ watcher: @escaping @Sendable (LauncherState) -> Void) {
+    /// Calls `watcher` with every new state, read together with what goes with it.
+    public func watch(_ watcher: @escaping @Sendable (LauncherSnapshot) -> Void) {
         watchers.append(watcher)
-        watcher(state)
+        watcher(snapshot)
+    }
+
+    private var snapshot: LauncherSnapshot {
+        LauncherSnapshot(
+            state: state, generation: generation, askedByClaude: askedByClaude,
+            gameGoesOn: table.map { $0.table.state != .ended } ?? false)
     }
 
     /// Pulls, builds, starts the server when it must and opens `choice` (rule 1). The menu's table,
@@ -181,7 +187,8 @@ public actor Launcher {
 
     func set(_ new: LauncherState) {
         state = new
-        for watcher in watchers { watcher(new) }
+        let seen = snapshot
+        for watcher in watchers { watcher(seen) }
     }
 
     private func steps(_ choice: Choice, consent: Consent) async throws -> Admin.TableOpened {

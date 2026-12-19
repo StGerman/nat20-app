@@ -24,7 +24,7 @@ struct LauncherTests {
     @Test func theStepsShowInOrder() async throws {
         let bench = try Bench(build: (0, ["Compiling nat20-table", "Finished release"]))
         let seen = Locked<[LauncherState]>([])
-        await bench.launcher.watch { state in seen.write { $0.append(state) } }
+        await bench.launcher.watch { now in seen.write { $0.append(now.state) } }
         try await bench.launcher.open(mill)
         let steps = seen.read { $0 }.compactMap { state -> Step? in
             if case .opening(let step, _, _) = state { return step }

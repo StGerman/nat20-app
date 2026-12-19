@@ -8,6 +8,10 @@
     /// connection, hands it to the gate and closes.
     public final class ToolListener: Sendable {
         public static let port: UInt16 = 7421
+        /// At most this many requests are read at once; more are turned away.
+        static let admitted = 8
+        /// A request not read whole by then is dropped.
+        static let readDeadline: DispatchTimeInterval = .seconds(10)
         private let listener: NWListener
         private let gate: ToolGate
         private let queue = DispatchQueue(label: "fine-print-table.tools")
@@ -54,12 +58,21 @@
             for connection in open { connection.cancel() }
         }
 
+        /// Takes `connection` in while the listener runs and holds fewer than `admitted`, and drops it if
+        /// its request is not read by the deadline.
         private func keep(_ connection: NWConnection) -> Bool {
-            accepted.withLock { open in
-                guard open != nil else { return false }
+            let kept = accepted.withLock { open in
+                guard let held = open, held.count < Self.admitted else { return false }
                 open?[ObjectIdentifier(connection)] = connection
                 return true
             }
+            if kept {
+                queue.asyncAfter(deadline: .now() + Self.readDeadline) { [weak self, weak connection] in
+                    guard let self, let connection, self.done(connection) else { return }
+                    connection.cancel()
+                }
+            }
+            return kept
         }
 
         /// Whether the listener still runs; the connection leaves the open ones either way.

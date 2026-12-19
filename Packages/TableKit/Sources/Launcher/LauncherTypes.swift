@@ -33,6 +33,18 @@ public enum LauncherState: Equatable, Sendable {
     case failed(LauncherFailure)
 }
 
+/// The launcher at one moment, for the menu: read at once, so a question never pairs one table's
+/// state with another's generation.
+public struct LauncherSnapshot: Equatable, Sendable {
+    public let state: LauncherState
+    /// `Launcher.generation`: which of the menu's tables `state` is about.
+    public let generation: Int
+    /// Whether Claude's tools opened the menu's table.
+    public let askedByClaude: Bool
+    /// Whether the menu's table is kept and its game has not ended, shown or behind an opening.
+    public let gameGoesOn: Bool
+}
+
 /// What the person allowed beyond the usual (design §4 rules 3 and 4, §5.1).
 public struct Consent: Equatable, Sendable {
     /// Stop a game in play: a `playing` table, seated now or not.

@@ -65,19 +65,18 @@
         }
 
         private func listen() async {
-            await launcher.watch { [weak self] state in
-                Task { @MainActor in await self?.show(state) }
+            await launcher.watch { [weak self] seen in
+                Task { @MainActor in await self?.show(seen) }
             }
         }
 
-        private func show(_ new: LauncherState) async {
+        private func show(_ seen: LauncherSnapshot) async {
+            let new = seen.state
             if Self.tableID(new) != Self.tableID(state) { (showsCode, stopRefusal) = (false, nil) }
-            state = new
-            askedByClaude = await launcher.askedByClaude
-            generation = await launcher.generation
+            (state, generation, askedByClaude) = (new, seen.generation, seen.askedByClaude)
             // The Mac stays awake while the menu's game waits or plays (rule 5), also behind an opening or
             // a failure that kept it; not once it ended.
-            if let kept = await launcher.table, kept.table.state != .ended { awake.hold() } else { awake.release() }
+            if seen.gameGoesOn { awake.hold() } else { awake.release() }
             guard case .open(let opened) = new else { return }
             keepLooking()
             if let saved = opened.table.hero, !choices.heroes.contains(where: { $0.id == saved }) { await lookAtChoices() }
