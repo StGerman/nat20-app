@@ -240,7 +240,7 @@
                 } catch LauncherFailure.otherTables(let held) {
                     question = .move(folder: folder, words: LauncherFailure.held(held, then: "move the checkout"))
                 } catch {
-                    checkoutRefusal = "The checkout did not move: \(LauncherFailure.of(error, cancelled: false).words)"
+                    checkoutRefusal = "The checkout did not move: \((error as? LauncherFailure)?.words ?? "\(error)")"
                 }
                 preflight = await launcher.preflight()
                 checkout = await launcher.lookAtCheckout(fetch: false)
