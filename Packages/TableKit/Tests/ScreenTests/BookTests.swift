@@ -74,6 +74,11 @@ enum ArrivalsVisit {
         #expect(species.answers.filter(\.row).count == 5)
         #expect(species.answers.filter { !$0.row } == [.init(number: 1, label: "Someone less common.")])
         #expect(species.ownWords == nil)
+        // After "Someone less common." the rows are the book's whole list, and that option has left
+        // the screen: the page sent again ended it.
+        let whole = try book("a5")
+        #expect(whole.answers.count == 13)
+        #expect(whole.answers.allSatisfy { $0.row })
         // The trade: rows alone. The table lists nothing beside them, and what it offered at the page
         // before (the answers to his "but") is gone.
         let trade = try #require(screens.values.compactMap(\.book).first { $0.rows.contains { $0.asked && $0.field == "trade" } })
@@ -107,11 +112,11 @@ enum ArrivalsVisit {
     }
 
     @Test func theReadingStrikesByTheLineTouched() throws {
-        let reading = try book("a14")
+        let reading = try book("a15")
         #expect(reading.observations.map(\.strike) == Array(1...reading.observations.count).map(Optional.init))
         #expect(reading.answers.count == 1)
         #expect(reading.ownWords == nil)
-        let struck = try book("a15")
+        let struck = try book("a16")
         #expect(struck.observations.map(\.struck) == [false, true, false, false, false])
         #expect(struck.observations.allSatisfy { $0.strike == nil })
         #expect(struck.answers.map(\.label) == ["Sign."])
@@ -121,7 +126,7 @@ enum ArrivalsVisit {
     }
 
     @Test func dictatedLinesAreTheDescription() throws {
-        let book = try book("a13")
+        let book = try book("a14")
         #expect(book.description == ["Halfling. Slight, dry.", "Ink on the fingers."])
         #expect(book.rows.first { $0.field == "description" }?.written == "Halfling. Slight, dry.\nInk on the fingers.")
     }
@@ -141,7 +146,7 @@ enum ArrivalsVisit {
         let trade = try #require(screens.values.compactMap(\.book).first { $0.rows.contains { $0.asked && $0.field == "trade" } })
         #expect(trade.entries.map(\.text) == ["Ann, she.", "Halfling"])
         #expect(trade.entries[1].read { $0 } == "species: Halfling")
-        let described = try book("a13")
+        let described = try book("a14")
         #expect(described.entries.map(\.field) == ["name", "trade", "origin", "one_thing"])
         #expect(described.entries[1].text == "I know words that bend the world a little.")
         #expect(!described.entries.contains { $0.field == "description" })
