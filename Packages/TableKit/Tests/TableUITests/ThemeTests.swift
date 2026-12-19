@@ -82,6 +82,9 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
     #expect(MoveLabel("Зелье лечения → Брен") == MoveLabel(title: "Зелье лечения", target: "Брен"))
     #expect(MoveLabel("Longsword attack → goblin 2 (walk)").targetLine == "goblin 2 · walk")
     #expect(MoveLabel("Longsword attack → goblin 2").targetLine == "goblin 2")
+    // A thing on the ground: the line shows its name where a creature's face and name would stand.
+    #expect(MoveLabel("Поднять → сабля") == MoveLabel(title: "Поднять", target: "сабля"))
+    #expect(MoveLabel("Pick Up → Scimitar (walk)").targetLine == "Scimitar · walk")
     #expect(MoveLabel("Second Wind") == MoveLabel(title: "Second Wind"))
     #expect(MoveLabel("Удар длинным мечом, другая цель…") == MoveLabel(title: "Удар длинным мечом, другая цель…"))
 }
