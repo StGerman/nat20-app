@@ -75,6 +75,9 @@
             return kept
         }
 
+        /// Whether `stop()` has not run.
+        private var listening: Bool { accepted.withLock { $0 != nil } }
+
         /// Whether the listener still runs; the connection leaves the open ones either way.
         private func done(_ connection: NWConnection) -> Bool {
             accepted.withLock { open in open?.removeValue(forKey: ObjectIdentifier(connection)) != nil }
@@ -94,7 +97,11 @@
                 }
                 if let request {
                     guard self.done(connection) else { return connection.cancel() }
-                    Task { Self.send(await self.gate.answer(request), on: connection) }
+                    Task {
+                        // Switched off since it was read: it never reaches the gate.
+                        guard self.listening else { return connection.cancel() }
+                        Self.send(await self.gate.answer(request), on: connection)
+                    }
                 } else if ended || error != nil {
                     _ = self.done(connection)
                     connection.cancel()
