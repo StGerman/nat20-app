@@ -4,8 +4,9 @@ import Testing
 
 @testable import Launcher
 
-/// Copilot's round 2 on app #75 and #76: a server whose tables cannot be read is never taken for an
-/// empty one, Settings waits for a press in hand, and a kept table stopped after a failure ends it.
+/// Copilot's rounds 2 and 3 on app #75 and #76: a server whose tables cannot be read is never taken
+/// for an empty one, Settings waits for a press in hand, a kept table stopped after a failure ends
+/// it, and consent to stop a game holds only for the table it was asked about.
 struct LauncherSafetyRoundTwoTests {
     private let mill = Choice.adventure("the_silent_mill", hero: nil)
 
@@ -51,5 +52,28 @@ struct LauncherSafetyRoundTwoTests {
         try await bench.launcher.stop()
         #expect(await bench.launcher.state == .idle)
         #expect(await bench.launcher.table == nil)
+    }
+
+    @Test func consentToStopHoldsOnlyForTheTableAsked() async throws {
+        let bench = try Bench()
+        try await bench.launcher.open(mill)
+        let asked = await bench.launcher.generation
+        let second = try await bench.launcher.open(.arrivals(.en)).table.id
+        bench.admin.play(second)
+        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill")) {
+            try await bench.launcher.stop(consent: Consent(stopGame: true, generation: asked))
+        }
+        #expect(bench.admin.stopped.read { $0 }.count == 1)
+        try await bench.launcher.stop(consent: Consent(stopGame: true, generation: await bench.launcher.generation))
+        #expect(bench.admin.stopped.read { $0 }.count == 2)
+    }
+
+    @Test func anOwnServerWhoseFileCannotBeReadIsNotStopped() async throws {
+        let bench = try Bench(rebuilds: true)
+        try await bench.launcher.open(mill)
+        try Data("not json".utf8).write(to: bench.home.file)
+        await #expect(throws: LauncherFailure.unreachable) { try await bench.launcher.open(mill) }
+        #expect(bench.shell.interrupted.read { $0 }.isEmpty)
+        #expect(bench.serves == 1)
     }
 }

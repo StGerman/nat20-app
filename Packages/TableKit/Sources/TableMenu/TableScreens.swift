@@ -65,6 +65,7 @@
                 Told(text: "\(table.title). The Mac stays awake while the table is open.")
                 ActionLine(title: "Show the code", systemImage: "qrcode") { model.showsCode = true }
                 ActionLine(title: "Stop the table", systemImage: "stop.circle", action: model.stop)
+                if let refusal = model.stopRefusal { SmallPrint(text: refusal) }
             } else {
                 CodeScreen(model: model, opened: opened)
             }
@@ -94,6 +95,7 @@
             .background(Color(white: 0.98), in: RoundedRectangle(cornerRadius: 10))
             ActionLine(title: "Copy the link", systemImage: "link") { model.copy(opened.link) }
             ActionLine(title: "Stop the table", systemImage: "stop.circle", action: model.stop)
+            if let refusal = model.stopRefusal { SmallPrint(text: refusal) }
             if let host = Self.host(opened.link) { SmallPrint(text: "The link names \(host). The phone must be on this Wi-Fi.") }
             if model.askedByClaude { SmallPrint(text: "Asked by Claude") }
         }
@@ -133,6 +135,7 @@
                 Heading(text: "The game is over")
             }
             ActionLine(title: "Another table", systemImage: "list.bullet", action: model.backToList)
+            if let refusal = model.stopRefusal { SmallPrint(text: refusal) }
         }
 
         private var adventureTitle: String {

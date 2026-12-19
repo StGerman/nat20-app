@@ -40,10 +40,14 @@ public struct Consent: Equatable, Sendable {
     /// Stop a server the menu did not start, or its own holding tables the menu did not open, with every
     /// table it holds.
     public var stopOutsideServer: Bool
+    /// The menu's table `stopGame` was given for, as `Launcher.generation` counted it when asked; nil
+    /// for whichever table is the menu's now (Claude's tools ask at the moment they act).
+    public var generation: Int?
 
-    public init(stopGame: Bool = false, stopOutsideServer: Bool = false) {
+    public init(stopGame: Bool = false, stopOutsideServer: Bool = false, generation: Int? = nil) {
         self.stopGame = stopGame
         self.stopOutsideServer = stopOutsideServer
+        self.generation = generation
     }
 }
 

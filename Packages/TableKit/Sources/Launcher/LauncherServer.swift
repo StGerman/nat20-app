@@ -36,14 +36,18 @@ extension Launcher {
             try await stopServer(pid)
             if file.pid == tableServer { forget() }
         }
-        // One this launcher started that never wrote its file holds no table anyone reached.
-        if let pid = ownedServer, shell.alive(pid) { try await stopServer(pid) }
+        // One this launcher started that never answered holds no table anyone reached; one that did
+        // but whose file cannot be read now may hold games.
+        if let pid = ownedServer, shell.alive(pid) {
+            guard pid == unready else { throw LauncherFailure.unreachable }
+            try await stopServer(pid)
+        }
         return try await startServer(built: built)
     }
 
     private func allowRestart(_ tables: [Admin.TableInfo], own: Bool, menuTable: String?, consent: Consent) throws {
         if !own, !consent.stopOutsideServer { throw LauncherFailure.outsideServer(tables: tables) }
-        if let mine = tables.first(where: { $0.id == menuTable }), mine.state == .playing, !consent.stopGame {
+        if let mine = tables.first(where: { $0.id == menuTable }), mine.state == .playing, !allowsStop(consent) {
             throw LauncherFailure.inPlay(title: mine.title)
         }
         let others = tables.filter { $0.id != menuTable }
@@ -53,13 +57,14 @@ extension Launcher {
     private func startServer(built: Date) async throws -> any AdminAPI {
         let argv = [settings.binary.path, "serve", "--repo", settings.checkout.path]
         let pid = try shell.start(argv, in: settings.checkout, log: settings.log)
-        ownedServer = pid
-        servedBuild = built
+        (ownedServer, unready, servedBuild) = (pid, pid, built)
         do {
-            return try await answering(pid)
+            let admin = try await answering(pid)
+            unready = nil
+            return admin
         } catch {
             if shell.alive(pid) { try await stopServer(pid) }
-            if pid == ownedServer { ownedServer = nil }
+            if pid == ownedServer { (ownedServer, unready) = (nil, nil) }
             throw error
         }
     }
@@ -90,6 +95,7 @@ extension Launcher {
         }
         if shell.alive(pid) { throw LauncherFailure.serverWillNotStop(pid: pid) }
         if pid == ownedServer { ownedServer = nil }
+        if pid == unready { unready = nil }
     }
 
     /// Whether the server file was written after `built`: a server found running started then.

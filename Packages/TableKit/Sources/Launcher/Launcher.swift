@@ -21,6 +21,10 @@ public actor Launcher {
     /// When the binary the owned server runs was built.
     var servedBuild: Date?
     /// Held from the first line of an opening or a stop to its last, so two never overlap.
+    /// Counts the menu's tables: one more each time an opening gives it a new one.
+    public private(set) var generation = 0
+    /// The server this launcher started that has not answered yet, until it does or ends.
+    var unready: Int32?
     /// One press at a time: an opening, a stop, a Settings change.
     var busy = false
     private var opening: Task<Admin.TableOpened, any Error>?
@@ -49,7 +53,7 @@ public actor Launcher {
         guard !busy else { throw LauncherFailure.busy }
         busy = true
         defer { busy = false }
-        if let table, let now = try? await look(table.table.id), now.table.state == .playing, !consent.stopGame {
+        if let table, let now = try? await look(table.table.id), now.table.state == .playing, !allowsStop(consent) {
             throw LauncherFailure.inPlay(title: now.table.title)
         }
         askedByClaude = byClaude
@@ -59,6 +63,7 @@ public actor Launcher {
         do {
             let opened = try await work.value
             table = opened
+            generation += 1
             tableServer = settings.home.read()?.pid
             set(.open(opened))
             return opened
@@ -89,7 +94,7 @@ public actor Launcher {
         defer { busy = false }
         guard let admin = tableAdmin() else { return forget() }
         guard let now = try await look(table.table.id, on: admin) else { return forget() }
-        if now.table.state == .playing, !consent.stopGame { throw LauncherFailure.inPlay(title: now.table.title) }
+        if now.table.state == .playing, !allowsStop(consent) { throw LauncherFailure.inPlay(title: now.table.title) }
         try await remove(table.table.id, on: admin)
         forget()
     }
@@ -156,6 +161,11 @@ public actor Launcher {
         }
     }
 
+    /// Whether `consent` lets a game in play stop: given, and for the table the menu holds now.
+    func allowsStop(_ consent: Consent) -> Bool {
+        consent.stopGame && (consent.generation ?? generation) == generation
+    }
+
     /// The menu's table is gone: the window goes back to the list from the table or from a failure
     /// that kept it, never from an opening.
     func forget() {
@@ -198,7 +208,7 @@ public actor Launcher {
     private func closeTable(consent: Consent) async throws {
         guard let table else { return }
         guard let admin = tableAdmin(), let now = try await look(table.table.id, on: admin) else { return forget() }
-        if now.table.state == .playing, !consent.stopGame { throw LauncherFailure.inPlay(title: now.table.title) }
+        if now.table.state == .playing, !allowsStop(consent) { throw LauncherFailure.inPlay(title: now.table.title) }
         try await remove(table.table.id, on: admin)
         forget()
     }

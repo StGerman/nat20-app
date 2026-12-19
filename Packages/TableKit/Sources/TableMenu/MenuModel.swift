@@ -50,6 +50,10 @@
         private let awake = Awake()
         /// What the press that was refused had already been allowed: the next answer adds to it.
         private var granted = Consent()
+        /// The launcher's count of the menu's tables when last shown: a question's consent names it.
+        private var generation = 0
+        /// Why "Stop the table" did not stop it, in words; nil after a stop that worked.
+        public private(set) var stopRefusal: String?
 
         public init(launcher: Launcher) {
             self.launcher = launcher
@@ -67,11 +71,13 @@
         }
 
         private func show(_ new: LauncherState) async {
-            if Self.tableID(new) != Self.tableID(state) { showsCode = false }
+            if Self.tableID(new) != Self.tableID(state) { (showsCode, stopRefusal) = (false, nil) }
             state = new
             askedByClaude = await launcher.askedByClaude
-            // The Mac stays awake while the menu's table runs, also behind an opening or a failure that kept it.
-            if await launcher.table != nil { awake.hold() } else { awake.release() }
+            generation = await launcher.generation
+            // The Mac stays awake while the menu's game waits or plays (rule 5), also behind an opening or
+            // a failure that kept it; not once it ended.
+            if let kept = await launcher.table, kept.table.state != .ended { awake.hold() } else { awake.release() }
             guard case .open(let opened) = new else { return }
             keepLooking()
             if let saved = opened.table.hero, !choices.heroes.contains(where: { $0.id == saved }) { await lookAtChoices() }
@@ -132,7 +138,7 @@
         /// A line of the list (design §3.2): with a table open whose game has not ended, asks first.
         public func press(_ choice: Choice) {
             if case .open(let now) = state, now.table.state != .ended {
-                (granted, question) = (Consent(), .replace(title: now.table.title, choice: choice))
+                (granted, question) = (Consent(generation: generation), .replace(title: now.table.title, choice: choice))
                 return
             }
             run(choice)
@@ -162,9 +168,11 @@
             }
             guard yes else { return }
             switch asked {
-            case .replace(_, let choice): run(choice, consent: Consent(stopGame: true, stopOutsideServer: granted.stopOutsideServer))
-            case .stopGame: Task { try? await launcher.stop(consent: Consent(stopGame: true)) }
-            case .outsideServer(let choice): run(choice, consent: Consent(stopGame: granted.stopGame, stopOutsideServer: true))
+            case .replace(_, let choice):
+                run(choice, consent: Consent(stopGame: true, stopOutsideServer: granted.stopOutsideServer, generation: granted.generation))
+            case .stopGame: Task { await stopAsking(Consent(stopGame: true, generation: granted.generation)) }
+            case .outsideServer(let choice):
+                run(choice, consent: Consent(stopGame: granted.stopGame, stopOutsideServer: true, generation: granted.generation))
             case .move(let folder, _): moveCheckout(to: folder, consent: Consent(stopOutsideServer: true))
             case .quit: break
             }
@@ -178,7 +186,10 @@
                 } catch LauncherFailure.outsideServer, LauncherFailure.otherTables {
                     (granted, question) = (consent, .outsideServer(choice))
                 } catch LauncherFailure.inPlay(let title) {
-                    (granted, question) = (consent, .replace(title: title, choice: choice))
+                    let now = await launcher.generation
+                    (granted, question) = (
+                        Consent(stopOutsideServer: consent.stopOutsideServer, generation: now), .replace(title: title, choice: choice)
+                    )
                 } catch {
                     // The launcher's state says what failed.
                 }
@@ -189,20 +200,23 @@
         public func stop() {
             guard case .open(let now) = state else { return }
             if now.table.state == .playing {
-                question = .stopGame(title: now.table.title)
+                (granted, question) = (Consent(generation: generation), .stopGame(title: now.table.title))
                 return
             }
             Task { await stopAsking() }
         }
 
-        /// A phone may have sat since the last look: the launcher's refusal asks the question then.
-        private func stopAsking() async {
+        /// A phone may have sat since the last look, or Claude put another table in its place: the
+        /// launcher's refusal asks the question then. Any other refusal shows on the table's screen,
+        /// which keeps the table for another try.
+        private func stopAsking(_ consent: Consent = Consent()) async {
             do {
-                try await launcher.stop()
+                try await launcher.stop(consent: consent)
+                stopRefusal = nil
             } catch LauncherFailure.inPlay(let title) {
-                question = .stopGame(title: title)
+                (granted, question) = (Consent(generation: await launcher.generation), .stopGame(title: title))
             } catch {
-                // The launcher's state says what failed.
+                stopRefusal = "The table did not stop: \((error as? LauncherFailure)?.words ?? "\(error)")"
             }
         }
 
