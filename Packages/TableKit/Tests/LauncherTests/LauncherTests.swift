@@ -24,7 +24,7 @@ struct LauncherTests {
     @Test func theStepsShowInOrder() async throws {
         let bench = try Bench(build: (0, ["Compiling nat20-table", "Finished release"]))
         let seen = Locked<[LauncherState]>([])
-        await bench.launcher.watch { state in seen.write { $0.append(state) } }
+        await bench.launcher.watch { now in seen.write { $0.append(now.state) } }
         try await bench.launcher.open(mill)
         let steps = seen.read { $0 }.compactMap { state -> Step? in
             if case .opening(let step, _, _) = state { return step }
@@ -56,10 +56,10 @@ struct LauncherTests {
         let bench = try Bench()
         try await bench.launcher.open(mill)
         bench.admin.play("t1")
-        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill")) {
+        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill", generation: 1)) {
             try await bench.launcher.open(.arrivals(.en))
         }
-        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill")) {
+        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill", generation: 1)) {
             try await bench.launcher.stop()
         }
         #expect(bench.admin.stopped.read { $0 }.isEmpty)
@@ -162,7 +162,7 @@ struct LauncherTests {
         try await bench.launcher.open(mill)
         _ = try await bench.admin.open(.arrivals(.init(language: .en)))
         bench.admin.play("t2")
-        #expect(await bench.launcher.othersOnQuit().map(\.id) == ["t2"])
+        #expect(try await bench.launcher.othersOnQuit().map(\.id) == ["t2"])
         await #expect(throws: LauncherFailure.self) { try await bench.launcher.open(mill) }
         guard case .failed(.otherTables(let others)) = await bench.launcher.state else {
             Issue.record("expected the other tables")
@@ -175,13 +175,18 @@ struct LauncherTests {
         #expect(bench.serves == 2)
     }
 
-    @Test func movingTheCheckoutStopsItsOwnServer() async throws {
+    @Test func movingTheCheckoutStopsItsOwnServerOnlyWithConsent() async throws {
         let bench = try Bench()
         #expect(await bench.launcher.preflight() == (checkout: false, cargo: true))
         try await bench.launcher.open(mill)
         #expect(await bench.launcher.server?.pid == 501)
         let elsewhere = bench.root.appendingPathComponent("other")
-        try await bench.launcher.moveCheckout(to: elsewhere)
+        await #expect(throws: LauncherFailure.self) { try await bench.launcher.moveCheckout(to: elsewhere) }
+        #expect(bench.shell.interrupted.read { $0 }.isEmpty)
+        #expect(await bench.launcher.checkoutFolder != elsewhere)
+        let held = try await bench.launcher.tablesOnOwnServer()
+        #expect(LauncherFailure.held(held, then: "move the checkout") == "The table server holds 1 table. Stop it and move the checkout?")
+        try await bench.launcher.moveCheckout(to: elsewhere, consent: Consent(stopOutsideServer: true))
         #expect(bench.shell.interrupted.read { $0 } == [501])
         #expect(await bench.launcher.checkoutFolder == elsewhere)
         #expect(await bench.launcher.server == nil)

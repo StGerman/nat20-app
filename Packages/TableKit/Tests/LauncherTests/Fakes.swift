@@ -105,7 +105,8 @@ final class FakeAdmin: AdminAPI {
     let unreachable = Locked(false)
 
     func tables() async throws -> Admin.TableList {
-        Admin.TableList(tables: tables.read { $0.values.map(\.table).sorted { $0.id < $1.id } })
+        if unreachable.read({ $0 }) { throw AdminFailure.unreachable }
+        return Admin.TableList(tables: tables.read { $0.values.map(\.table).sorted { $0.id < $1.id } })
     }
 
     func open(_ source: Admin.TableSource) async throws -> Admin.TableOpened {

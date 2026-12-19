@@ -33,6 +33,18 @@ public enum LauncherState: Equatable, Sendable {
     case failed(LauncherFailure)
 }
 
+/// The launcher at one moment, for the menu: read at once, so a question never pairs one table's
+/// state with another's generation.
+public struct LauncherSnapshot: Equatable, Sendable {
+    public let state: LauncherState
+    /// `Launcher.generation`: which of the menu's tables `state` is about.
+    public let generation: Int
+    /// Whether Claude's tools opened the menu's table.
+    public let askedByClaude: Bool
+    /// Whether the menu's table is kept and its game has not ended, shown or behind an opening.
+    public let gameGoesOn: Bool
+}
+
 /// What the person allowed beyond the usual (design §4 rules 3 and 4, §5.1).
 public struct Consent: Equatable, Sendable {
     /// Stop a game in play: a `playing` table, seated now or not.
@@ -40,10 +52,14 @@ public struct Consent: Equatable, Sendable {
     /// Stop a server the menu did not start, or its own holding tables the menu did not open, with every
     /// table it holds.
     public var stopOutsideServer: Bool
+    /// The menu's table `stopGame` was given for, as `Launcher.generation` counted it when asked; nil
+    /// for whichever table is the menu's now (Claude's tools ask at the moment they act).
+    public var generation: Int?
 
-    public init(stopGame: Bool = false, stopOutsideServer: Bool = false) {
+    public init(stopGame: Bool = false, stopOutsideServer: Bool = false, generation: Int? = nil) {
         self.stopGame = stopGame
         self.stopOutsideServer = stopOutsideServer
+        self.generation = generation
     }
 }
 
@@ -51,8 +67,8 @@ public struct Consent: Equatable, Sendable {
 public enum LauncherFailure: Error, Equatable, Sendable {
     /// An opening is going already.
     case busy
-    /// A game is in play at this table; stopping it needs `stopGame`.
-    case inPlay(title: String)
+    /// A game is in play at this table; stopping it needs `stopGame` for `generation`, the table refused.
+    case inPlay(title: String, generation: Int)
     /// A server the menu did not start must be stopped for the new build; it holds these tables.
     case outsideServer(tables: [Admin.TableInfo])
     /// The menu's own server must be restarted for the new build, and holds these tables the menu did
@@ -92,7 +108,7 @@ public enum LauncherFailure: Error, Equatable, Sendable {
     public var words: String {
         switch self {
         case .busy: "A table is opening already."
-        case .inPlay(let title): "\(title) is in play. Stopping it ends the game."
+        case .inPlay(let title, _): "\(title) is in play. Stopping it ends the game."
         case .outsideServer(let tables): Self.outside(tables)
         case .otherTables(let tables): Self.others(tables, then: "start the new build")
         case .git(let step): "git \(step) failed."
@@ -122,6 +138,14 @@ public enum LauncherFailure: Error, Equatable, Sendable {
         let inPlay = playing.isEmpty ? "" : ", \(playing.count) in play: \(playing.joined(separator: ", "))"
         let them = tables.count == 1 ? "it" : "them"
         return "The server holds \(more), opened outside the menu\(inPlay). Stop \(them) too and \(then)?"
+    }
+
+    /// The words for every table the menu's own server holds, before `then` (moving the checkout).
+    public static func held(_ tables: [Admin.TableInfo], then: String) -> String {
+        let held = tables.count == 1 ? "1 table" : "\(tables.count) tables"
+        let playing = tables.filter { $0.state == .playing }.map(\.title)
+        let inPlay = playing.isEmpty ? "" : ", \(playing.count) in play: \(playing.joined(separator: ", "))"
+        return "The table server holds \(held)\(inPlay). Stop it and \(then)?"
     }
 
     private static func outside(_ tables: [Admin.TableInfo]) -> String {

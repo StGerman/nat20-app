@@ -13,6 +13,9 @@ extension Launcher {
 
     /// "Switch to main": only on a clean checkout (rule 2).
     public func switchToMain() async throws {
+        guard !busy else { throw LauncherFailure.busy }
+        busy = true
+        defer { busy = false }
         try await Git(shell: shell, folder: settings.checkout).switchToMain()
         await lookAtCheckout(fetch: false)
     }
@@ -34,10 +37,20 @@ extension Launcher {
     }
 
     /// Settings, the checkout's folder: the server this launcher started is stopped, since it serves
-    /// the old one. Not while an opening is going.
-    public func moveCheckout(to folder: URL) throws {
-        if case .opening = state { throw LauncherFailure.busy }
-        quit()
+    /// the old one, and the folder changes only once it has ended. Not while another press is going,
+    /// and without `consent.stopOutsideServer` (rule 4) not over tables that server holds (it throws
+    /// `otherTables` with them, the menu's own included) nor over one whose tables cannot be read
+    /// (`unreachable`).
+    public func moveCheckout(to folder: URL, consent: Consent = Consent()) async throws {
+        guard !busy else { throw LauncherFailure.busy }
+        busy = true
+        defer { busy = false }
+        do {
+            let held = try await tablesOnOwnServer()
+            if !held.isEmpty, !consent.stopOutsideServer { throw LauncherFailure.otherTables(tables: held) }
+        } catch LauncherFailure.unreachable where consent.stopOutsideServer {}
+        if let pid = ownedServer, shell.alive(pid) { try await stopServer(pid) }
+        ownedServer = nil
         forget()
         settings.checkout = folder
         checkout = nil

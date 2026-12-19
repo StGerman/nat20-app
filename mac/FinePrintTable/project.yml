@@ -1,0 +1,76 @@
+# Fine Print Table, the Mac's menu-bar launcher (CON-108; docs/table-launcher-design.md): one press opens
+# a table and shows the code the iPhone scans. Its logic and window live in ../../Packages/TableKit
+# (Launcher, TableMenu). Not sandboxed (it runs git, cargo and the table server), signed to run locally,
+# never shipped: a thread builds and installs it on the Mac. `xcodegen generate` writes the project.
+name: FinePrintTable
+options:
+  bundleIdPrefix: dev.nat20
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    ENABLE_HARDENED_RUNTIME: NO
+packages:
+  TableKit:
+    path: ../../Packages/TableKit
+targets:
+  FinePrintTable:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+    # The commit and build time, for Settings, About (as the phone's Stamp build).
+    postBuildScripts:
+      - name: Stamp build
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        script: |
+          set -eu
+          plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+          put() { /usr/libexec/PlistBuddy -c "Set :$1 $2" "$plist" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$plist"; }
+          cd "$SRCROOT"
+          if git rev-parse --verify -q HEAD >/dev/null; then
+            commit="$(git rev-parse --short=7 HEAD)"
+            if ! git diff --quiet HEAD; then commit="$commit+"; fi
+            put CFBundleVersion "$(git rev-list --count HEAD)"
+          else
+            commit="none"
+          fi
+          put FinePrintCommit "$commit"
+          put FinePrintBuilt "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    dependencies:
+      - package: TableKit
+        product: Launcher
+      - package: TableKit
+        product: TableMenu
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Fine Print Table
+        # A menu-bar item: no Dock icon, no main window.
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.developer-tools
+        # The launcher calls the table server's /admin over plain HTTP on 127.0.0.1.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.nat20.fineprint.table
+        PRODUCT_NAME: Fine Print Table
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        ENABLE_APP_SANDBOX: NO
+schemes:
+  FinePrintTable:
+    build:
+      targets:
+        FinePrintTable: all
