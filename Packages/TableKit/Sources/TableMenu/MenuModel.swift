@@ -48,6 +48,8 @@
         private var fetched: Date?
         private var polling: Task<Void, Never>?
         private let awake = Awake()
+        /// What the press that was refused had already been allowed: the next answer adds to it.
+        private var granted = Consent()
 
         public init(launcher: Launcher) {
             self.launcher = launcher
@@ -68,11 +70,9 @@
             if Self.tableID(new) != Self.tableID(state) { showsCode = false }
             state = new
             askedByClaude = await launcher.askedByClaude
-            guard case .open(let opened) = new else {
-                awake.release()
-                return
-            }
-            awake.hold()
+            // The Mac stays awake while the menu's table runs, also behind an opening or a failure that kept it.
+            if await launcher.table != nil { awake.hold() } else { awake.release() }
+            guard case .open(let opened) = new else { return }
             keepLooking()
             if let saved = opened.table.hero, !choices.heroes.contains(where: { $0.id == saved }) { await lookAtChoices() }
         }
@@ -132,7 +132,7 @@
         /// A line of the list (design §3.2): with a table open whose game has not ended, asks first.
         public func press(_ choice: Choice) {
             if case .open(let now) = state, now.table.state != .ended {
-                question = .replace(title: now.table.title, choice: choice)
+                (granted, question) = (Consent(), .replace(title: now.table.title, choice: choice))
                 return
             }
             run(choice)
@@ -162,9 +162,9 @@
             }
             guard yes else { return }
             switch asked {
-            case .replace(_, let choice): run(choice, consent: Consent(stopGame: true))
+            case .replace(_, let choice): run(choice, consent: Consent(stopGame: true, stopOutsideServer: granted.stopOutsideServer))
             case .stopGame: Task { try? await launcher.stop(consent: Consent(stopGame: true)) }
-            case .outsideServer(let choice): run(choice, consent: Consent(stopOutsideServer: true))
+            case .outsideServer(let choice): run(choice, consent: Consent(stopGame: granted.stopGame, stopOutsideServer: true))
             case .move(let folder, _): moveCheckout(to: folder, consent: Consent(stopOutsideServer: true))
             case .quit: break
             }
@@ -176,9 +176,9 @@
                 do {
                     try await launcher.open(choice, consent: consent)
                 } catch LauncherFailure.outsideServer, LauncherFailure.otherTables {
-                    question = .outsideServer(choice)
+                    (granted, question) = (consent, .outsideServer(choice))
                 } catch LauncherFailure.inPlay(let title) {
-                    question = .replace(title: title, choice: choice)
+                    (granted, question) = (consent, .replace(title: title, choice: choice))
                 } catch {
                     // The launcher's state says what failed.
                 }
@@ -239,6 +239,8 @@
                     (self.folder, checkoutRefusal) = (folder.path, nil)
                 } catch LauncherFailure.otherTables(let held) {
                     question = .move(folder: folder, words: LauncherFailure.held(held, then: "move the checkout"))
+                } catch LauncherFailure.unreachable {
+                    question = .move(folder: folder, words: Self.unread(then: "move the checkout"))
                 } catch {
                     checkoutRefusal = "The checkout did not move: \((error as? LauncherFailure)?.words ?? "\(error)")"
                 }
@@ -251,14 +253,26 @@
         /// first when it holds tables the menu did not open (rule 4).
         public func quit() {
             Task {
-                let others = await launcher.othersOnQuit()
-                if !others.isEmpty {
-                    question = .quit(words: LauncherFailure.others(others, then: "quit"))
+                do {
+                    let others = try await launcher.othersOnQuit()
+                    if !others.isEmpty {
+                        question = .quit(words: LauncherFailure.others(others, then: "quit"))
+                        return
+                    }
+                } catch {
+                    question = .quit(words: Self.unread(then: "quit"))
                     return
                 }
                 await launcher.quit()
                 NSApplication.shared.terminate(nil)
             }
+        }
+    }
+
+    extension MenuModel {
+        /// The words when the menu's own server runs but its tables cannot be read.
+        static func unread(then: String) -> String {
+            "The table server does not answer, so the menu cannot see which tables it holds. Stop it anyway and \(then)?"
         }
     }
 

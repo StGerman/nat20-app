@@ -21,7 +21,8 @@ public actor Launcher {
     /// When the binary the owned server runs was built.
     var servedBuild: Date?
     /// Held from the first line of an opening or a stop to its last, so two never overlap.
-    private var busy = false
+    /// One press at a time: an opening, a stop, a Settings change.
+    var busy = false
     private var opening: Task<Admin.TableOpened, any Error>?
     private var watchers: [@Sendable (LauncherState) -> Void] = []
 
@@ -155,11 +156,15 @@ public actor Launcher {
         }
     }
 
-    /// The menu's table is gone: the window goes back to the list unless it shows something else.
+    /// The menu's table is gone: the window goes back to the list from the table or from a failure
+    /// that kept it, never from an opening.
     func forget() {
         table = nil
         tableServer = nil
-        if case .open = state { set(.idle) }
+        switch state {
+        case .open, .failed: set(.idle)
+        case .idle, .opening: break
+        }
     }
 
     func set(_ new: LauncherState) {

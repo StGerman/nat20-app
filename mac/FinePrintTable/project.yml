@@ -60,6 +60,9 @@ targets:
         # A menu-bar item: no Dock icon, no main window.
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.developer-tools
+        # The launcher calls the table server's /admin over plain HTTP on 127.0.0.1.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.nat20.fineprint.table

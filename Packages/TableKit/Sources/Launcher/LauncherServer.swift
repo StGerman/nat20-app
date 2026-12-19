@@ -27,16 +27,17 @@ extension Launcher {
     func server(built: Date, consent: Consent) async throws -> any AdminAPI {
         if let file = settings.home.read(), shell.alive(Int32(clamping: file.pid)) {
             let admin = connect(file)
-            if let list = try? await admin.tables() {
-                let pid = Int32(clamping: file.pid)
-                let own = pid == ownedServer
-                let current = own ? (servedBuild ?? .distantPast) >= built : startedAfter(built)
-                if current { return admin }
-                try allowRestart(list.tables, own: own, menuTable: file.pid == tableServer ? table?.table.id : nil, consent: consent)
-                try await stopServer(pid)
-                if file.pid == tableServer { forget() }
-            }
+            guard let list = try? await admin.tables() else { throw LauncherFailure.unreachable }
+            let pid = Int32(clamping: file.pid)
+            let own = pid == ownedServer
+            let current = own ? (servedBuild ?? .distantPast) >= built : startedAfter(built)
+            if current { return admin }
+            try allowRestart(list.tables, own: own, menuTable: file.pid == tableServer ? table?.table.id : nil, consent: consent)
+            try await stopServer(pid)
+            if file.pid == tableServer { forget() }
         }
+        // One this launcher started that never wrote its file holds no table anyone reached.
+        if let pid = ownedServer, shell.alive(pid) { try await stopServer(pid) }
         return try await startServer(built: built)
     }
 
@@ -80,7 +81,7 @@ extension Launcher {
     }
 
     /// Ctrl+C's signal, then waits for the process to end; one that will not end keeps its place.
-    private func stopServer(_ pid: Int32) async throws {
+    func stopServer(_ pid: Int32) async throws {
         shell.interrupt(pid)
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: settings.startWait)
@@ -106,13 +107,18 @@ extension Launcher {
     }
 
     /// The tables Quit would end beside the menu's own: those on the server this launcher started.
-    public func othersOnQuit() async -> [Admin.TableInfo] {
-        await tablesOnOwnServer().filter { $0.id != table?.table.id }
+    /// Throws `unreachable` when that server runs but its tables cannot be read.
+    public func othersOnQuit() async throws -> [Admin.TableInfo] {
+        try await tablesOnOwnServer().filter { $0.id != table?.table.id }
     }
 
-    /// Every table the server this launcher started holds, the menu's own included; empty when it runs none.
-    public func tablesOnOwnServer() async -> [Admin.TableInfo] {
-        guard let pid = ownedServer, shell.alive(pid), let admin = admin(), let list = try? await admin.tables() else { return [] }
+    /// Every table the server this launcher started holds, the menu's own included; empty when it runs
+    /// none. Throws `unreachable` when it runs but its tables cannot be read: never taken as none.
+    public func tablesOnOwnServer() async throws -> [Admin.TableInfo] {
+        guard let pid = ownedServer, shell.alive(pid) else { return [] }
+        guard let file = settings.home.read(), Int32(clamping: file.pid) == pid, let list = try? await connect(file).tables() else {
+            throw LauncherFailure.unreachable
+        }
         return list.tables
     }
 

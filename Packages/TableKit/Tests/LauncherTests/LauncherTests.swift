@@ -162,7 +162,7 @@ struct LauncherTests {
         try await bench.launcher.open(mill)
         _ = try await bench.admin.open(.arrivals(.init(language: .en)))
         bench.admin.play("t2")
-        #expect(await bench.launcher.othersOnQuit().map(\.id) == ["t2"])
+        #expect(try await bench.launcher.othersOnQuit().map(\.id) == ["t2"])
         await #expect(throws: LauncherFailure.self) { try await bench.launcher.open(mill) }
         guard case .failed(.otherTables(let others)) = await bench.launcher.state else {
             Issue.record("expected the other tables")
@@ -184,7 +184,7 @@ struct LauncherTests {
         await #expect(throws: LauncherFailure.self) { try await bench.launcher.moveCheckout(to: elsewhere) }
         #expect(bench.shell.interrupted.read { $0 }.isEmpty)
         #expect(await bench.launcher.checkoutFolder != elsewhere)
-        let held = await bench.launcher.tablesOnOwnServer()
+        let held = try await bench.launcher.tablesOnOwnServer()
         #expect(LauncherFailure.held(held, then: "move the checkout") == "The table server holds 1 table. Stop it and move the checkout?")
         try await bench.launcher.moveCheckout(to: elsewhere, consent: Consent(stopOutsideServer: true))
         #expect(bench.shell.interrupted.read { $0 } == [501])

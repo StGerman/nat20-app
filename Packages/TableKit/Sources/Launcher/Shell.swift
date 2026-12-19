@@ -76,16 +76,31 @@ public final class ProcessShell: Shell {
         process.executableURL = URL(fileURLWithPath: try path(of: name))
         process.arguments = Array(argv.dropFirst())
         process.currentDirectoryURL = folder
+        process.environment = environment()
         return process
+    }
+
+    /// The app's environment with the login shell's `PATH`, so `cargo` finds `rustc` where Terminal would.
+    private func environment() -> [String: String] {
+        var environment = ProcessInfo.processInfo.environment
+        if let path = try? login("PATH", "printf %s \"$PATH\""), !path.isEmpty { environment["PATH"] = path }
+        return environment
     }
 
     /// `cargo` → `/Users/…/.cargo/bin/cargo`, asked of the login shell once; a path is kept as is.
     private func path(of name: String) throws -> String {
         if name.hasPrefix("/") { return name }
-        if let known = paths.read({ $0[name] }) { return known }
+        let found = try login(name, "command -v \(name)")
+        guard found.hasPrefix("/") else { throw ShellFailure.notFound(name) }
+        return found
+    }
+
+    /// What the login shell prints for `command`, asked once and kept under `key`.
+    private func login(_ key: String, _ command: String) throws -> String {
+        if let known = paths.read({ $0[key] }) { return known }
         let ask = Process()
         ask.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        ask.arguments = ["-lc", "command -v \(name)"]
+        ask.arguments = ["-lc", command]
         let pipe = Pipe()
         ask.standardOutput = pipe
         ask.standardError = FileHandle.nullDevice
@@ -93,8 +108,8 @@ public final class ProcessShell: Shell {
         ask.waitUntilExit()
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         let found = (String(bytes: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard ask.terminationStatus == 0, found.hasPrefix("/") else { throw ShellFailure.notFound(name) }
-        paths.write { $0[name] = found }
+        guard ask.terminationStatus == 0 else { throw ShellFailure.notFound(key) }
+        paths.write { $0[key] = found }
         return found
     }
 }
