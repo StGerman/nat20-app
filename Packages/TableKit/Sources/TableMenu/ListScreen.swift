@@ -18,10 +18,7 @@
             }
             Divider()
             CheckoutPrint(model: model)
-            HStack {
-                ActionLine(title: "Settings", systemImage: "gearshape") { model.showsSettings = true }
-                if !model.fresh { SmallPrint(text: "No table server runs: the lists are the ones kept.") }
-            }
+            if !model.fresh { SmallPrint(text: "No table server runs: the lists are the ones kept.") }
         }
 
         /// The pack's own hero first, then the book's heroes, newest first.

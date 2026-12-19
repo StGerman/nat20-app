@@ -124,6 +124,14 @@ public enum LauncherFailure: Error, Equatable, Sendable {
         return "The server holds \(more), opened outside the menu\(inPlay). Stop \(them) too and \(then)?"
     }
 
+    /// The words for every table the menu's own server holds, before `then` (moving the checkout).
+    public static func held(_ tables: [Admin.TableInfo], then: String) -> String {
+        let held = tables.count == 1 ? "1 table" : "\(tables.count) tables"
+        let playing = tables.filter { $0.state == .playing }.map(\.title)
+        let inPlay = playing.isEmpty ? "" : ", \(playing.count) in play: \(playing.joined(separator: ", "))"
+        return "The table server holds \(held)\(inPlay). Stop it and \(then)?"
+    }
+
     private static func outside(_ tables: [Admin.TableInfo]) -> String {
         let playing = tables.filter { $0.state == .playing }.map(\.title)
         let held = tables.count == 1 ? "1 table" : "\(tables.count) tables"

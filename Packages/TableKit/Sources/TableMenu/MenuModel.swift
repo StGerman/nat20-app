@@ -38,9 +38,13 @@
             }
         }
         /// Why the tools are not listening, in words; nil when they are, or are off.
-        public private(set) var toolsRefusal: String?
-        private var tools: ToolListener?
-        private var toolsToken = ""
+        public internal(set) var toolsRefusal: String?
+        /// Why the checkout did not move, in words, for Settings.
+        public private(set) var checkoutRefusal: String?
+        /// The checkout's folder, for Settings.
+        public private(set) var folder = ""
+        var tools: ToolListener?
+        var toolsToken = ""
         private var fetched: Date?
         private var polling: Task<Void, Never>?
         private let awake = Awake()
@@ -50,6 +54,7 @@
             hero = UserDefaults.standard.string(forKey: "hero")
             toolsOn = UserDefaults.standard.object(forKey: "toolsOn") as? Bool ?? true
             Task { await self.listen() }
+            loadToken()
             if toolsOn { startTools() }
         }
 
@@ -82,6 +87,7 @@
             keepLooking()
             Task {
                 preflight = await launcher.preflight()
+                folder = await launcher.checkoutFolder.path
                 let fetch = fetched.map { Date().timeIntervalSince($0) > 60 } ?? true
                 if fetch { fetched = Date() }
                 checkout = await launcher.lookAtCheckout(fetch: fetch)
@@ -159,6 +165,7 @@
             case .replace(_, let choice): run(choice, consent: Consent(stopGame: true))
             case .stopGame: Task { try? await launcher.stop(consent: Consent(stopGame: true)) }
             case .outsideServer(let choice): run(choice, consent: Consent(stopOutsideServer: true))
+            case .move(let folder, _): moveCheckout(to: folder, consent: Consent(stopOutsideServer: true))
             case .quit: break
             }
         }
@@ -185,7 +192,18 @@
                 question = .stopGame(title: now.table.title)
                 return
             }
-            Task { try? await launcher.stop() }
+            Task { await stopAsking() }
+        }
+
+        /// A phone may have sat since the last look: the launcher's refusal asks the question then.
+        private func stopAsking() async {
+            do {
+                try await launcher.stop()
+            } catch LauncherFailure.inPlay(let title) {
+                question = .stopGame(title: title)
+            } catch {
+                // The launcher's state says what failed.
+            }
         }
 
         public func cancel() {
@@ -199,7 +217,7 @@
                 if case .failed = state {
                     await launcher.dismiss()
                 } else {
-                    try? await launcher.stop()
+                    await stopAsking()
                 }
             }
         }
@@ -211,41 +229,22 @@
             }
         }
 
-        public func moveCheckout(to folder: URL) {
-            UserDefaults.standard.set(folder.path, forKey: "checkout")
+        /// Settings, "Choose the checkout": kept for the next launch only once the launcher took it; asked
+        /// first when its server holds tables (rule 4).
+        public func moveCheckout(to folder: URL, consent: Consent = Consent()) {
             Task {
-                try? await launcher.moveCheckout(to: folder)
+                do {
+                    try await launcher.moveCheckout(to: folder, consent: consent)
+                    UserDefaults.standard.set(folder.path, forKey: "checkout")
+                    (self.folder, checkoutRefusal) = (folder.path, nil)
+                } catch LauncherFailure.otherTables(let held) {
+                    question = .move(folder: folder, words: LauncherFailure.held(held, then: "move the checkout"))
+                } catch {
+                    checkoutRefusal = "The checkout did not move: \(LauncherFailure.of(error, cancelled: false).words)"
+                }
                 preflight = await launcher.preflight()
                 checkout = await launcher.lookAtCheckout(fetch: false)
             }
-        }
-
-        /// "Copy the setup command": `claude mcp add` with this Mac's token (design §5.1).
-        public var setupCommand: String {
-            ToolToken.setupCommand(token: toolsToken, port: Int(ToolListener.port))
-        }
-
-        private func startTools() {
-            guard tools == nil else { return }
-            do {
-                toolsToken = try ToolToken.load(ToolToken.standard)
-            } catch {
-                toolsRefusal = "The tools' token could not be kept: \(error.localizedDescription)"
-                return
-            }
-            let version = MenuApp.version
-            let server = ToolServer(launcher: launcher, version: version) { QRCode.png($0) }
-            guard let listener = ToolListener(gate: ToolGate(server: server, token: toolsToken, port: Int(ToolListener.port))) else {
-                toolsRefusal = "Port \(ToolListener.port) is taken: the tools are not listening."
-                return
-            }
-            listener.start()
-            (tools, toolsRefusal) = (listener, nil)
-        }
-
-        private func stopTools() {
-            tools?.stop()
-            tools = nil
         }
 
         /// Quit, and stop the table (design §3.8): the server this menu started, never one it found; asked
@@ -273,5 +272,7 @@
         case outsideServer(Choice)
         /// Quit would end tables the menu did not open on its own server (rule 4).
         case quit(words: String)
+        /// Moving the checkout stops the menu's server and every table it holds (rule 4).
+        case move(folder: URL, words: String)
     }
 #endif

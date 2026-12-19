@@ -175,13 +175,18 @@ struct LauncherTests {
         #expect(bench.serves == 2)
     }
 
-    @Test func movingTheCheckoutStopsItsOwnServer() async throws {
+    @Test func movingTheCheckoutStopsItsOwnServerOnlyWithConsent() async throws {
         let bench = try Bench()
         #expect(await bench.launcher.preflight() == (checkout: false, cargo: true))
         try await bench.launcher.open(mill)
         #expect(await bench.launcher.server?.pid == 501)
         let elsewhere = bench.root.appendingPathComponent("other")
-        try await bench.launcher.moveCheckout(to: elsewhere)
+        await #expect(throws: LauncherFailure.self) { try await bench.launcher.moveCheckout(to: elsewhere) }
+        #expect(bench.shell.interrupted.read { $0 }.isEmpty)
+        #expect(await bench.launcher.checkoutFolder != elsewhere)
+        let held = await bench.launcher.tablesOnOwnServer()
+        #expect(LauncherFailure.held(held, then: "move the checkout") == "The table server holds 1 table. Stop it and move the checkout?")
+        try await bench.launcher.moveCheckout(to: elsewhere, consent: Consent(stopOutsideServer: true))
         #expect(bench.shell.interrupted.read { $0 } == [501])
         #expect(await bench.launcher.checkoutFolder == elsewhere)
         #expect(await bench.launcher.server == nil)

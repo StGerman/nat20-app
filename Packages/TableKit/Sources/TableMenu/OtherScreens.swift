@@ -83,14 +83,14 @@
         @Bindable var model: MenuModel
         @State private var login = LoginItem.on
         @State private var loginRefusal: String?
-        @State private var folder = ""
         @State private var server: Admin.ServerFile?
 
         var body: some View {
             Heading(text: "Settings")
             group("The table") {
-                SmallPrint(text: folder)
+                SmallPrint(text: model.folder)
                 FolderLine(model: model, title: "Choose the checkout")
+                if let refusal = model.checkoutRefusal { SmallPrint(text: refusal) }
                 ActionLine(title: "The server's log", systemImage: "doc.text", action: model.showLog)
                 ActionLine(title: "Runs", systemImage: "folder") { model.openRuns() }
             }
@@ -100,7 +100,10 @@
             }
             group("Claude") {
                 Toggle("Tools for Claude", isOn: $model.toolsOn)
-                ActionLine(title: "Copy the setup command", systemImage: "terminal") { model.copy(model.setupCommand) }
+                if let refusal = model.toolsRefusal { SmallPrint(text: refusal) }
+                if let command = model.setupCommand {
+                    ActionLine(title: "Copy the setup command", systemImage: "terminal") { model.copy(command) }
+                }
             }
             group("About") {
                 SmallPrint(text: "Fine Print Table \(MenuApp.version) (\(MenuApp.commit))")
@@ -108,10 +111,7 @@
                 ActionLine(title: "Quit, and stop the table", systemImage: "power", action: model.quit)
             }
             ActionLine(title: "Done", systemImage: "chevron.left") { model.showsSettings = false }
-                .task {
-                    folder = await model.launcher.checkoutFolder.path
-                    server = await model.launcher.server
-                }
+                .task { server = await model.launcher.server }
         }
 
         private func group(_ title: String, @ViewBuilder content: () -> some View) -> some View {

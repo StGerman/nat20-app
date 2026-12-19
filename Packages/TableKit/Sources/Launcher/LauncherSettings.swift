@@ -34,9 +34,13 @@ extension Launcher {
     }
 
     /// Settings, the checkout's folder: the server this launcher started is stopped, since it serves
-    /// the old one. Not while an opening is going.
-    public func moveCheckout(to folder: URL) throws {
+    /// the old one. Not while an opening is going, and not over tables that server holds without
+    /// `consent.stopOutsideServer` (rule 4): it throws `otherTables` with them, the menu's own included.
+    public func moveCheckout(to folder: URL, consent: Consent = Consent()) async throws {
         if case .opening = state { throw LauncherFailure.busy }
+        let held = await tablesOnOwnServer()
+        if case .opening = state { throw LauncherFailure.busy }
+        if !held.isEmpty, !consent.stopOutsideServer { throw LauncherFailure.otherTables(tables: held) }
         quit()
         forget()
         settings.checkout = folder

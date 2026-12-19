@@ -24,6 +24,16 @@
             }
             .padding(16)
             .frame(width: 344, alignment: .topLeading)
+            .overlay(alignment: .topTrailing) {
+                if model.question == nil, !model.showsSettings {
+                    Button {
+                        model.showsSettings = true
+                    } label: {
+                        Image(systemName: "gearshape").frame(width: 26, height: 26).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).foregroundStyle(Theme.ink3).accessibilityLabel("Settings").padding(12)
+                }
+            }
             .background(Theme.ground)
             .foregroundStyle(Theme.ink)
             .onAppear(perform: model.opened)
@@ -152,6 +162,8 @@
                 Words(title: "Start the new build?", told: outsideWords, yes: "Stop them all", no: "Keep it")
             case .quit(let words):
                 Words(title: "Quit?", told: words, yes: "Stop them and quit", no: "Quit, keep them")
+            case .move(_, let words):
+                Words(title: "Move the checkout?", told: words, yes: "Stop and move", no: "Keep it")
             }
         }
 

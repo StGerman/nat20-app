@@ -107,8 +107,13 @@ extension Launcher {
 
     /// The tables Quit would end beside the menu's own: those on the server this launcher started.
     public func othersOnQuit() async -> [Admin.TableInfo] {
+        await tablesOnOwnServer().filter { $0.id != table?.table.id }
+    }
+
+    /// Every table the server this launcher started holds, the menu's own included; empty when it runs none.
+    public func tablesOnOwnServer() async -> [Admin.TableInfo] {
         guard let pid = ownedServer, shell.alive(pid), let admin = admin(), let list = try? await admin.tables() else { return [] }
-        return list.tables.filter { $0.id != table?.table.id }
+        return list.tables
     }
 
     /// The server log's last lines.
