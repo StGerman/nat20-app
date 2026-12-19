@@ -36,11 +36,12 @@
                 connection.start(queue: self.queue)
                 self.read(connection, held: Data())
             }
-            listener.stateUpdateHandler = { [weak listener] update in
+            listener.stateUpdateHandler = { [weak self] update in
                 switch update {
                 case .waiting(let error), .failed(let error):
-                    listener?.stateUpdateHandler = nil
-                    listener?.cancel()
+                    self?.listener.stateUpdateHandler = nil
+                    // As if switched off: the connections in hand end and none reaches the gate.
+                    self?.stop()
                     failed("\(error)")
                 default: return
                 }
