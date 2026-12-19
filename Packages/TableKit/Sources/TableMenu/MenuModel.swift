@@ -24,7 +24,11 @@
         public var hero: String? {
             didSet { UserDefaults.standard.set(hero, forKey: "hero") }
         }
-        public var language: Admin.Language = .en
+        /// The table's language (nat20-table CON-82): the book's, and a live game's Narrator, AI
+        /// players and seat.
+        public var language: Admin.Language = UserDefaults.standard.string(forKey: "language") == "ru" ? .ru : .en {
+            didSet { UserDefaults.standard.set(language == .ru ? "ru" : "en", forKey: "language") }
+        }
         public var showsSettings = false
         /// "Show the code" once a phone sits (design §3.5).
         public var showsCode = false
@@ -145,14 +149,14 @@
 
         /// The adventure's line, with the hero chosen in the row.
         public func play(_ adventure: Admin.AdventureInfo) {
-            press(.adventure(adventure.id, hero: hero == adventure.hero ? nil : hero))
+            press(.adventure(adventure.id, hero: hero == adventure.hero ? nil : hero, language: language))
         }
 
         /// "Play … as" after the book closed (design §3.6).
         public func play(as hero: String) {
             let id = lastAdventure ?? choices.adventures.first?.id ?? "the_silent_mill"
             self.hero = hero
-            run(.adventure(id, hero: hero))
+            run(.adventure(id, hero: hero, language: language))
         }
 
         public func answer(_ yes: Bool) {
@@ -178,7 +182,7 @@
         }
 
         public func run(_ choice: Choice, consent: Consent = Consent()) {
-            if case .adventure(let id, _) = choice { lastAdventure = id }
+            if case .adventure(let id, _, _) = choice { lastAdventure = id }
             Task {
                 do {
                     try await launcher.open(choice, consent: consent)

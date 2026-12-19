@@ -4,14 +4,17 @@ import Foundation
 public enum Choice: Equatable, Sendable {
     /// A visit to the arrivals book, in its language.
     case arrivals(Admin.Language)
-    /// An adventure by its folder, with a made hero at the human's seat or the pack's own (nil).
-    case adventure(String, hero: String?)
+    /// An adventure by its folder, with a made hero at the human's seat or the pack's own (nil), in
+    /// the table's language (nat20-table CON-82).
+    case adventure(String, hero: String?, language: Admin.Language = .en)
 
     /// The `/admin` request for it: a phone's seat, the model's clerk.
     var source: Admin.TableSource {
         switch self {
         case .arrivals(let language): .arrivals(.init(language: language))
-        case .adventure(let id, let hero): .adventure(.init(adventure: id, hero: hero))
+        // English is the table's own: left out, so a checkout from before CON-82 still opens it.
+        case .adventure(let id, let hero, let language):
+            .adventure(.init(adventure: id, hero: hero, language: language == .en ? nil : language))
         }
     }
 }

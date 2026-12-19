@@ -36,10 +36,11 @@ struct ToolCalls: Sendable {
         guard let what = arguments["what"]?.string, !what.isEmpty else {
             throw RPCError(code: -32_602, message: "open_table needs what: arrivals or an adventure's id.")
         }
+        let language = Admin.Language(rawValue: arguments["language"]?.string ?? "en")
         let choice: Choice =
             what == "arrivals"
-            ? .arrivals(Admin.Language(rawValue: arguments["language"]?.string ?? "en"))
-            : .adventure(what, hero: arguments["hero"]?.string)
+            ? .arrivals(language)
+            : .adventure(what, hero: arguments["hero"]?.string, language: language)
         // Only a JSON true says yes: "false" or 1 does not stop a game.
         let consent = Consent(
             stopGame: arguments["stop_game"] == .bool(true), stopOutsideServer: arguments["stop_outside_server"] == .bool(true))

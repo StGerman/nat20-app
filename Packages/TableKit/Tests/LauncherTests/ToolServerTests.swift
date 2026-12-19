@@ -73,6 +73,13 @@ struct ToolServerTests {
         #expect(text(again).hasPrefix("The Silent Mill (t1), waiting."))
     }
 
+    @Test func openTableTakesTheTablesLanguage() async throws {
+        let bench = try Bench()
+        let server = ToolServer(launcher: bench.launcher, version: "0.1.0")
+        _ = try await call(server, "open_table", #"{"what":"the_silent_mill","language":"ru"}"#)
+        #expect(bench.admin.opened.read { $0 } == [.adventure(.init(adventure: "the_silent_mill", language: .ru))])
+    }
+
     @Test func aRefusedToolIsAnErrorResultInPlainWords() async throws {
         let bench = try Bench()
         let server = ToolServer(launcher: bench.launcher, version: "0.1.0")
