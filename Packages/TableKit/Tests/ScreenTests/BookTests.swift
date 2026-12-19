@@ -167,6 +167,17 @@ enum ArrivalsVisit {
         #expect(screens["end"]?.view.dock.form == "ended")
     }
 
+    @Test func theDoodleComesOnceTheTableNamesIt() throws {
+        // No figure while the book does not yet hold what the hero is, the trade and "she".
+        #expect(try book("a1").doodle == nil)
+        #expect(try book("a2").doodle == nil)
+        // From the trade's answer on the page names it, light and dark, and the signed book keeps it.
+        let signed = try #require(screens["end"]?.book?.doodle)
+        #expect(signed.path(dark: false) == "heroes/light/halfling-she-wizard.webp")
+        #expect(signed.path(dark: true) == "heroes/dark/halfling-she-wizard.webp")
+        #expect(try book("a14").doodle == signed)
+    }
+
     @Test func aTableThatIsNoBookHasNoBookPage() {
         #expect(Screen(PageView()).book == nil)
     }

@@ -78,6 +78,7 @@ extension PageView {
             + offered.filter { $0.act == nil }.map { BookScreen.Answer(number: $0.number, label: $0.label) }
         out.ownWords = own.map { BookScreen.Answer(number: $0.number, label: $0.label) }
         out.open = ask?.prompt == .book
+        out.doodle = PlaceDrawing(page["doodle"])
         return out
     }
 }
@@ -130,6 +131,9 @@ public struct BookScreen: Equatable, Sendable, Encodable {
     public var ownWords: Answer?
     /// The book waits on the hero.
     public var open = false
+    /// The hero's doodle (nat20-table CON-110, own-hero design §4.6): the pencil figure the table names
+    /// once what the hero is, the trade and how the hero is spoken of are written; light and dark.
+    public var doodle: PlaceDrawing?
 
     /// The name written in the book.
     public var name: String? { rows.first { $0.field == "name" }?.written }

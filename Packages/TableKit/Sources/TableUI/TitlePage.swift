@@ -1,25 +1,36 @@
+import ArtCache
 import SwiftUI
 
 /// The book's title page (Table link T2, Stas 2026-12-05): the chapter page's centred block where the
 /// chapter's stands — the company's quill with its drop of ink, "Fine Print", the hairline, the told
 /// line — and what the page offers at its foot. The hairline rests plain; while the phone is busy
 /// (starting, reaching the table) the accent draws along it from the middle. Reduce Motion: it rests.
+/// A made hero's own title page (the arrivals book, signed) has the hero's doodle where the quill is.
 public struct TitlePage<Foot: View>: View {
     let name: String
     let line: String
     let busy: Bool
+    let doodle: String?
+    let art: ArtCache?
     let foot: Foot
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drawn = false
 
     public init(name: String, line: String, busy: Bool = false, @ViewBuilder foot: () -> Foot) {
         (self.name, self.line, self.busy, self.foot) = (name, line, busy, foot())
+        (doodle, art) = (nil, nil)
+    }
+
+    /// The title page of a made hero: `doodle` is the art path of the hero's figure for the colour scheme.
+    public init(name: String, line: String, doodle: String?, art: ArtCache?, @ViewBuilder foot: () -> Foot) {
+        (self.name, self.line, busy, self.foot) = (name, line, false, foot())
+        (self.doodle, self.art) = (doodle, art)
     }
 
     public var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 20) {
-                Image("quill", bundle: .module).resizable().scaledToFit().frame(height: 112).accessibilityHidden(true)
+                TitleMark(doodle: doodle, art: art)
                 Text(name).font(Typeface.title).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                 hairline
@@ -51,5 +62,39 @@ public struct TitlePage<Foot: View>: View {
                 }
             }
             .accessibilityHidden(true)
+    }
+}
+
+/// What stands over the name: the company's quill, or the made hero's doodle once it is in hand. While
+/// a doodle is on its way its place is kept empty, so the quill never flashes before it; the quill
+/// comes only when the doodle cannot be had.
+private struct TitleMark: View {
+    let doodle: String?
+    let art: ArtCache?
+    @State private var image: CGImage?
+    @State private var missing = false
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(decorative: image, scale: 1).resizable().scaledToFit().frame(height: 132)
+                    .accessibilityIdentifier("title.doodle")
+            } else if doodle == nil || missing {
+                Image("quill", bundle: .module).resizable().scaledToFit().frame(height: 112)
+            } else {
+                Color.clear.frame(height: 132)
+            }
+        }
+        .accessibilityHidden(true)
+        .task(id: doodle) {
+            (image, missing) = (nil, false)
+            guard let doodle else { return }
+            guard let art else { return missing = true }
+            if let fetched = try? await art.image(doodle, pixels: ArtAhead.drawingPixels) {
+                image = fetched
+            } else if !Task.isCancelled {
+                missing = true
+            }
+        }
     }
 }
