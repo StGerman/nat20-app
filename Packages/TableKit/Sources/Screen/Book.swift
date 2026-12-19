@@ -82,8 +82,8 @@ extension PageView {
     }
 }
 
-/// The arrivals book as the screen draws it (page A, Stas 2026-12-18): the form, the margin, what the
-/// clerk says, and the answers the table offers. Every word on it is the table's.
+/// The arrivals book as the screen draws it (the bare page, Stas 2026-12-19): what the hero said, the
+/// clerk's own lines, what he says now, and the answers the table offers. Every word on it is the table's.
 public struct BookScreen: Equatable, Sendable, Encodable {
     /// One field of the form: its id (the app names it), what is written, and whether he asks it now
     /// (the table's `asking`).
@@ -133,4 +133,58 @@ public struct BookScreen: Equatable, Sendable, Encodable {
 
     /// The name written in the book.
     public var name: String? { rows.first { $0.field == "name" }?.written }
+
+    /// One line of the ink hand on the bare page: the field it answers (the screen reader's word for
+    /// it) and the words, whole.
+    public struct Entry: Equatable, Sendable, Encodable {
+        public var field: String
+        public var text: String
+        /// The fields a joined line answers, each with its own words: the name's line is the name and
+        /// how the hero is spoken of.
+        public var parts: [Entry] = []
+
+        /// The line as the screen reader says it, every field under its name ("Name: Ann. Spoken of
+        /// as: She."): the page prints no field names, so a joined line must not lose the second one.
+        public func read(_ name: (String) -> String) -> String {
+            guard !parts.isEmpty else { return "\(name(field)): \(text)" }
+            return parts.map { part in
+                let said = "\(name(part.field)): \(part.text)"
+                return said.last.map { ".!?…".contains($0) } == true ? said : said + "."
+            }
+            .joined(separator: " ")
+        }
+    }
+
+    /// What the hero said, as the bare page writes it (Stas, 2026-12-19): the name with how the hero is
+    /// spoken of on one line ("Ann, she."), then every other answer whole, in the book's order. A line
+    /// is there once it is written. The description is the clerk's, so it is not among them, and the
+    /// book's own word for what the hero is steps aside once his description opens with it.
+    public var entries: [Entry] {
+        func written(_ id: String) -> String? { rows.first { $0.field == id }?.written }
+        var out: [Entry] = []
+        switch (written("name"), written("pronoun")) {
+        case (let name?, let pronoun?):
+            let parts = [Entry(field: "name", text: name), Entry(field: "pronoun", text: pronoun)]
+            out.append(Entry(field: "name", text: Self.spokenOf(name, pronoun), parts: parts))
+        case (let name?, nil): out.append(Entry(field: "name", text: name))
+        case (nil, let pronoun?): out.append(Entry(field: "pronoun", text: pronoun))
+        case (nil, nil): break
+        }
+        for row in rows where !["name", "pronoun", "description"].contains(row.field) {
+            guard let text = row.written else { continue }
+            if row.field == "species", let opens = description.first, opens.hasPrefix(text) { continue }
+            out.append(Entry(field: row.field, text: text))
+        }
+        return out
+    }
+
+    /// "Ann" and "She." as one line, "Ann, she.": the pronoun's capital goes when a word starts it.
+    static func spokenOf(_ name: String, _ pronoun: String) -> String {
+        var said = pronoun
+        if let first = said.first, first.isUppercase, said.dropFirst().first?.isLowercase == true {
+            said = first.lowercased() + said.dropFirst()
+        }
+        let line = "\(name), \(said)"
+        return line.last.map { ".!?…".contains($0) } == true ? line : line + "."
+    }
 }
