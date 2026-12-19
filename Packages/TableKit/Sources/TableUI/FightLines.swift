@@ -5,7 +5,7 @@ import SwiftUI
 /// One move of a fight turn, a whole line 48 high (design §7.1, variant F): the mark for its kind in
 /// a circle, the move's name with its cost under it, and at the right whom it is aimed at, the target's
 /// face and name with the walk under them when it is out of reach; a move that opens a pick of targets
-/// has the row's arrow there instead.
+/// has the row's arrow there instead. A move aimed at a thing on the ground shows the thing's name there.
 struct FightLine: View {
     let move: Chrome.Move
     /// How the one a healing line is for stands, under their name in harm.
@@ -51,6 +51,19 @@ struct FightLine: View {
                 if let band { Text(band).font(.caption2.weight(.semibold)).foregroundStyle(Theme.harm) }
                 // The table's own walk word, from its label, when the target is out of reach.
                 if move.targetInReach == false, let walk = label.note {
+                    HStack(spacing: 3) {
+                        Mark.footprints.image.resizable().frame(width: 11, height: 11)
+                        Text(walk).font(.caption2)
+                    }
+                    .foregroundStyle(Theme.ink2)
+                }
+            }
+        } else if let thing = label.target {
+            // A thing, not a creature (Pick up, «Поднять → сабля»): its name where a face and name
+            // stand, and the walk under it when it lies out of reach.
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(thing).font(.caption.weight(.semibold)).lineLimit(1)
+                if let walk = label.note {
                     HStack(spacing: 3) {
                         Mark.footprints.image.resizable().frame(width: 11, height: 11)
                         Text(walk).font(.caption2)
