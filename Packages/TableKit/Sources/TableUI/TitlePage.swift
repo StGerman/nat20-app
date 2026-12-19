@@ -90,11 +90,11 @@ private struct TitleMark: View {
             (image, missing) = (nil, false)
             guard let doodle else { return }
             guard let art else { return missing = true }
-            if let fetched = try? await art.image(doodle, pixels: ArtAhead.drawingPixels) {
-                image = fetched
-            } else if !Task.isCancelled {
-                missing = true
-            }
+            let fetched = try? await art.image(doodle, pixels: ArtAhead.drawingPixels)
+            // The cache finishes a fetch even for a task that was cancelled (the colour scheme turned):
+            // that one must not put the other theme's figure over the new one.
+            if Task.isCancelled { return }
+            if let fetched { image = fetched } else { missing = true }
         }
     }
 }
