@@ -155,7 +155,7 @@ public enum LauncherFailure: Error, Equatable, Sendable {
         let playing = tables.filter { $0.state == .playing }.map(\.title)
         let held = tables.count == 1 ? "1 table" : "\(tables.count) tables"
         let inPlay = playing.isEmpty ? "" : ", \(playing.count) in play: \(playing.joined(separator: ", "))"
-        return "A server started outside the menu holds \(held)\(inPlay). Stop them all and start the new build?"
+        return "A server started outside the menu holds \(held)\(inPlay). Stop it and start the new build?"
     }
 }
 

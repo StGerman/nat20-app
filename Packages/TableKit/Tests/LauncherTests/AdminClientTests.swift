@@ -88,10 +88,10 @@ struct LauncherPartsTests {
         let book = Admin.TableInfo(id: "t2", kind: .arrivals, seated: false, state: .waiting, title: "The arrivals book")
         #expect(
             LauncherFailure.outsideServer(tables: [mill, book]).words
-                == "A server started outside the menu holds 2 tables, 1 in play: The Silent Mill. Stop them all and start the new build?")
+                == "A server started outside the menu holds 2 tables, 1 in play: The Silent Mill. Stop it and start the new build?")
         #expect(
             LauncherFailure.outsideServer(tables: [book]).words
-                == "A server started outside the menu holds 1 table. Stop them all and start the new build?")
+                == "A server started outside the menu holds 1 table. Stop it and start the new build?")
     }
 
     @Test func switchToMainShowsOnlyOnACleanOtherBranch() {
