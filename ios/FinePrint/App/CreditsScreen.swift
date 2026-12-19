@@ -35,7 +35,7 @@ struct CreditsScreen: View {
         """
 
     static let adventure = """
-        Our adventure content (characters, worlds, scenarios, lore, portraits and maps) lives in nat20-studio \
+        Our adventure content (characters, worlds, scenarios, lore, portraits, the bible) lives in nat20-studio \
         (https://github.com/StGerman/nat20-studio) under CC BY-NC 4.0 \
         (https://creativecommons.org/licenses/by-nc/4.0/), credit "nat20-table contributors". Copies published \
         in nat20-table before the move keep the CC-BY-4.0 they were published under.
