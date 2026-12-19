@@ -130,11 +130,17 @@ enum ArrivalsVisit {
         // Nothing is written at the first question: the page holds no line of the hand.
         #expect(try book("a1").entries.isEmpty)
         // The name and how the hero is spoken of are one line.
-        #expect(try book("a2").entries == [.init(field: "name", text: "Ann, she.")])
+        let named = try #require(try book("a2").entries.first)
+        #expect(try book("a2").entries.count == 1)
+        #expect(named.field == "name" && named.text == "Ann, she.")
+        // The screen reader says both fields of the joined line, each under its own name.
+        let fields = ["name": "Name", "pronoun": "Spoken of as", "trade": "Trade"]
+        #expect(named.read { fields[$0] ?? $0 } == "Name: Ann. Spoken of as: She.")
         // Before his description the book's word for what the hero is stands as a line; once the
         // description opens with it, the word is said once, there.
         let trade = try #require(screens.values.compactMap(\.book).first { $0.rows.contains { $0.asked && $0.field == "trade" } })
         #expect(trade.entries.map(\.text) == ["Ann, she.", "Halfling"])
+        #expect(trade.entries[1].read { $0 } == "species: Halfling")
         let described = try book("a13")
         #expect(described.entries.map(\.field) == ["name", "trade", "origin", "one_thing"])
         #expect(described.entries[1].text == "I know words that bend the world a little.")

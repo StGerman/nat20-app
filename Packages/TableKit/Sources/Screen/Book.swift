@@ -139,6 +139,20 @@ public struct BookScreen: Equatable, Sendable, Encodable {
     public struct Entry: Equatable, Sendable, Encodable {
         public var field: String
         public var text: String
+        /// The fields a joined line answers, each with its own words: the name's line is the name and
+        /// how the hero is spoken of.
+        public var parts: [Entry] = []
+
+        /// The line as the screen reader says it, every field under its name ("Name: Ann. Spoken of
+        /// as: She."): the page prints no field names, so a joined line must not lose the second one.
+        public func read(_ name: (String) -> String) -> String {
+            guard !parts.isEmpty else { return "\(name(field)): \(text)" }
+            return parts.map { part in
+                let said = "\(name(part.field)): \(part.text)"
+                return said.last.map { ".!?…".contains($0) } == true ? said : said + "."
+            }
+            .joined(separator: " ")
+        }
     }
 
     /// What the hero said, as the bare page writes it (Stas, 2026-12-19): the name with how the hero is
@@ -149,7 +163,9 @@ public struct BookScreen: Equatable, Sendable, Encodable {
         func written(_ id: String) -> String? { rows.first { $0.field == id }?.written }
         var out: [Entry] = []
         switch (written("name"), written("pronoun")) {
-        case (let name?, let pronoun?): out.append(Entry(field: "name", text: Self.spokenOf(name, pronoun)))
+        case (let name?, let pronoun?):
+            let parts = [Entry(field: "name", text: name), Entry(field: "pronoun", text: pronoun)]
+            out.append(Entry(field: "name", text: Self.spokenOf(name, pronoun), parts: parts))
         case (let name?, nil): out.append(Entry(field: "name", text: name))
         case (nil, let pronoun?): out.append(Entry(field: "pronoun", text: pronoun))
         case (nil, nil): break

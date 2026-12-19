@@ -100,7 +100,7 @@ public struct BookPage: View {
                 Text(entry.text).font(Typeface.hand(heads ? 27 : 22).weight(heads ? .semibold : .medium))
                     .foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityLabel("\(words.field(entry.field)): \(entry.text)")
+                    .accessibilityLabel(entry.read(words.field))
             }
             if hisLines {
                 Rectangle().fill(Theme.ink3).frame(width: 56, height: 1).padding(.top, 10).padding(.bottom, 6)
