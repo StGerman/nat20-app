@@ -14,6 +14,7 @@ let package = Package(
         .library(name: "Screen", targets: ["Screen"]),
         .library(name: "ArtCache", targets: ["ArtCache"]),
         .library(name: "TableUI", targets: ["TableUI"]),
+        .library(name: "Launcher", targets: ["Launcher"]),
     ],
     targets: [
         .target(name: "SignIn"),
@@ -28,6 +29,9 @@ let package = Package(
         .target(
             name: "TableUI", dependencies: ["Screen", "Seat", "ArtCache"],
             resources: [.process("Resources/Theme.xcassets"), .copy("Resources/Fonts"), .copy("Resources/Marks-LICENSE.txt")]),
+        // The Mac's table launcher (nat20-table decision 0148, docs/table-launcher-design.md): its state, the
+        // steps behind a Shell, the /admin client on the generated types, and Claude's tools.
+        .target(name: "Launcher", dependencies: ["Seat"], exclude: ["ADMIN_SOURCE"]),
         .testTarget(name: "SignInTests", dependencies: ["SignIn"]),
         .testTarget(name: "TableLinkTests", dependencies: ["TableLink"]),
         .testTarget(name: "RelayTests", dependencies: ["Relay"]),
@@ -36,5 +40,6 @@ let package = Package(
         .testTarget(name: "ScreenTests", dependencies: ["Screen", "Seat"]),
         .testTarget(name: "ArtCacheTests", dependencies: ["ArtCache"]),
         .testTarget(name: "TableUITests", dependencies: ["TableUI", "Screen", "Seat"]),
+        .testTarget(name: "LauncherTests", dependencies: ["Launcher", "Seat"]),
     ]
 )
