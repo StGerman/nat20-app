@@ -178,7 +178,7 @@
         func title(_ choice: Choice) -> String {
             switch choice {
             case .arrivals: "the arrivals book"
-            case .adventure(let id, _): choices.adventures.first { $0.id == id }?.title ?? id
+            case .adventure(let id, _, _): choices.adventures.first { $0.id == id }?.title ?? id
             }
         }
 

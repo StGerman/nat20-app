@@ -16,7 +16,7 @@ let toolList = """
        "inputSchema": {"type": "object", "required": ["what"], "properties": {
          "what": {"type": "string", "description": "arrivals, or an adventure's id from table_choices"},
          "hero": {"type": "string", "description": "a saved hero's id, for an adventure; the pack's hero when absent"},
-         "language": {"type": "string", "enum": ["en", "ru"], "description": "the arrivals book's language; en when absent"},
+         "language": {"type": "string", "enum": ["en", "ru"], "description": "the table's language (adventure or book); en when absent"},
          "stop_game": {"type": "boolean", "description": "stop the menu's table even if its game is in play"},
          "stop_outside_server": {"type": "boolean", "description": "restart the server for a new build despite tables opened elsewhere"}
        }}},

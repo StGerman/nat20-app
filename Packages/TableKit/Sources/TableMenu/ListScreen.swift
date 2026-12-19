@@ -9,6 +9,7 @@
 
         var body: some View {
             Heading(text: "Open a table")
+            languageLine
             if !people.isEmpty { WhoYouPlay(model: model, people: people) }
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(model.choices.adventures, id: \.id) { adventure in
@@ -44,21 +45,22 @@
             .buttonStyle(.plain)
         }
 
-        private var arrivalsLine: some View {
-            HStack {
-                Button {
-                    model.press(.arrivals(model.language))
-                } label: {
-                    Text("Write down a new hero").frame(maxWidth: .infinity, minHeight: 30, alignment: .leading).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Picker("The book's language", selection: $model.language) {
-                    Text("English").tag(Admin.Language.en)
-                    Text("Russian").tag(Admin.Language.ru)
-                }
-                .labelsHidden()
-                .fixedSize()
+        /// The table's language, for the adventures and the book alike (nat20-table CON-82).
+        private var languageLine: some View {
+            Picker("The table plays in", selection: $model.language) {
+                Text("English").tag(Admin.Language.en)
+                Text("Russian").tag(Admin.Language.ru)
             }
+            .fixedSize()
+        }
+
+        private var arrivalsLine: some View {
+            Button {
+                model.press(.arrivals(model.language))
+            } label: {
+                Text("Write down a new hero").frame(maxWidth: .infinity, minHeight: 30, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
     }
 
