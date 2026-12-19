@@ -2,6 +2,7 @@
     import Foundation
     import Launcher
     import Network
+    import Synchronization
 
     /// Claude's tools on `127.0.0.1:7421` (design §5.1): a loopback listener that reads one request per
     /// connection, hands it to the gate and closes.
@@ -10,6 +11,8 @@
         private let listener: NWListener
         private let gate: ToolGate
         private let queue = DispatchQueue(label: "fine-print-table.tools")
+        /// The connections accepted and not yet answered; nil once stopped, so none reaches the gate after.
+        private let accepted = Mutex<[ObjectIdentifier: NWConnection]?>([:])
 
         /// Listens on the loopback address only; nil when the port cannot be had.
         public init?(gate: ToolGate, port: UInt16 = ToolListener.port) {
@@ -24,9 +27,10 @@
         /// Starts listening. The port binds later: a taken port or a failure cancels the listener and
         /// calls `failed` with why, once.
         public func start(failed: @escaping @Sendable (String) -> Void) {
-            listener.newConnectionHandler = { [gate, queue] connection in
-                connection.start(queue: queue)
-                Self.read(connection, gate: gate, held: Data())
+            listener.newConnectionHandler = { [weak self] connection in
+                guard let self, self.keep(connection) else { return connection.cancel() }
+                connection.start(queue: self.queue)
+                self.read(connection, held: Data())
             }
             listener.stateUpdateHandler = { [weak listener] update in
                 switch update {
@@ -40,11 +44,30 @@
             listener.start(queue: queue)
         }
 
+        /// Stops listening and drops every connection not yet answered: switching the tools off ends them.
         public func stop() {
             listener.cancel()
+            let open = accepted.withLock { open in
+                defer { open = nil }
+                return open.map { Array($0.values) } ?? []
+            }
+            for connection in open { connection.cancel() }
         }
 
-        private static func read(_ connection: NWConnection, gate: ToolGate, held: Data) {
+        private func keep(_ connection: NWConnection) -> Bool {
+            accepted.withLock { open in
+                guard open != nil else { return false }
+                open?[ObjectIdentifier(connection)] = connection
+                return true
+            }
+        }
+
+        /// Whether the listener still runs; the connection leaves the open ones either way.
+        private func done(_ connection: NWConnection) -> Bool {
+            accepted.withLock { open in open?.removeValue(forKey: ObjectIdentifier(connection)) != nil }
+        }
+
+        private func read(_ connection: NWConnection, held: Data) {
             connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, ended, error in
                 var bytes = held
                 if let data { bytes.append(data) }
@@ -52,15 +75,18 @@
                 do {
                     request = try HTTPRequest.parse(bytes)
                 } catch {
-                    send(.words(error as? HTTPFailure == .tooLarge ? 413 : 400, "Not a request."), on: connection)
+                    _ = self.done(connection)
+                    Self.send(.words(error as? HTTPFailure == .tooLarge ? 413 : 400, "Not a request."), on: connection)
                     return
                 }
                 if let request {
-                    Task { send(await gate.answer(request), on: connection) }
+                    guard self.done(connection) else { return connection.cancel() }
+                    Task { Self.send(await self.gate.answer(request), on: connection) }
                 } else if ended || error != nil {
+                    _ = self.done(connection)
                     connection.cancel()
                 } else {
-                    read(connection, gate: gate, held: bytes)
+                    self.read(connection, held: bytes)
                 }
             }
         }
