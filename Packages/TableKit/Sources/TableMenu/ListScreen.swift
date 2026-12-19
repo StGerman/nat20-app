@@ -35,7 +35,7 @@
                 VStack(alignment: .leading, spacing: 1) {
                     Text(adventure.title).font(Typeface.literata(16, relativeTo: .body)).italic()
                     if let hero = model.hero, hero != adventure.hero, let made = model.choices.heroes.first(where: { $0.id == hero }) {
-                        SmallPrint(text: "\(made.name) sits where \((adventure.hero ?? "the hero").capitalized) would.")
+                        SmallPrint(text: "\(made.name) sits where the company's \(made.trade) would.")
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
