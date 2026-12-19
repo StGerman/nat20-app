@@ -185,10 +185,9 @@
                     try await launcher.open(choice, consent: consent)
                 } catch LauncherFailure.outsideServer, LauncherFailure.otherTables {
                     (granted, question) = (consent, .outsideServer(choice))
-                } catch LauncherFailure.inPlay(let title) {
-                    let now = await launcher.generation
+                } catch LauncherFailure.inPlay(let title, let refused) {
                     (granted, question) = (
-                        Consent(stopOutsideServer: consent.stopOutsideServer, generation: now), .replace(title: title, choice: choice)
+                        Consent(stopOutsideServer: consent.stopOutsideServer, generation: refused), .replace(title: title, choice: choice)
                     )
                 } catch {
                     // The launcher's state says what failed.
@@ -213,8 +212,8 @@
             do {
                 try await launcher.stop(consent: consent)
                 stopRefusal = nil
-            } catch LauncherFailure.inPlay(let title) {
-                (granted, question) = (Consent(generation: await launcher.generation), .stopGame(title: title))
+            } catch LauncherFailure.inPlay(let title, let refused) {
+                (granted, question) = (Consent(generation: refused), .stopGame(title: title))
             } catch {
                 stopRefusal = "The table did not stop: \((error as? LauncherFailure)?.words ?? "\(error)")"
             }

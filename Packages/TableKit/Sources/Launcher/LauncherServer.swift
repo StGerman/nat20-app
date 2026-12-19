@@ -48,7 +48,7 @@ extension Launcher {
     private func allowRestart(_ tables: [Admin.TableInfo], own: Bool, menuTable: String?, consent: Consent) throws {
         if !own, !consent.stopOutsideServer { throw LauncherFailure.outsideServer(tables: tables) }
         if let mine = tables.first(where: { $0.id == menuTable }), mine.state == .playing, !allowsStop(consent) {
-            throw LauncherFailure.inPlay(title: mine.title)
+            throw LauncherFailure.inPlay(title: mine.title, generation: generation)
         }
         let others = tables.filter { $0.id != menuTable }
         if own, !others.isEmpty, !consent.stopOutsideServer { throw LauncherFailure.otherTables(tables: others) }

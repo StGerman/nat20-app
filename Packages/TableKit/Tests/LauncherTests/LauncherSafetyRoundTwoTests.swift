@@ -60,7 +60,7 @@ struct LauncherSafetyRoundTwoTests {
         let asked = await bench.launcher.generation
         let second = try await bench.launcher.open(.arrivals(.en)).table.id
         bench.admin.play(second)
-        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill")) {
+        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill", generation: 2)) {
             try await bench.launcher.stop(consent: Consent(stopGame: true, generation: asked))
         }
         #expect(bench.admin.stopped.read { $0 }.count == 1)

@@ -55,8 +55,8 @@ public struct Consent: Equatable, Sendable {
 public enum LauncherFailure: Error, Equatable, Sendable {
     /// An opening is going already.
     case busy
-    /// A game is in play at this table; stopping it needs `stopGame`.
-    case inPlay(title: String)
+    /// A game is in play at this table; stopping it needs `stopGame` for `generation`, the table refused.
+    case inPlay(title: String, generation: Int)
     /// A server the menu did not start must be stopped for the new build; it holds these tables.
     case outsideServer(tables: [Admin.TableInfo])
     /// The menu's own server must be restarted for the new build, and holds these tables the menu did
@@ -96,7 +96,7 @@ public enum LauncherFailure: Error, Equatable, Sendable {
     public var words: String {
         switch self {
         case .busy: "A table is opening already."
-        case .inPlay(let title): "\(title) is in play. Stopping it ends the game."
+        case .inPlay(let title, _): "\(title) is in play. Stopping it ends the game."
         case .outsideServer(let tables): Self.outside(tables)
         case .otherTables(let tables): Self.others(tables, then: "start the new build")
         case .git(let step): "git \(step) failed."

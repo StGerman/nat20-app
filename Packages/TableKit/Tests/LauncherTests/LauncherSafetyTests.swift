@@ -67,7 +67,9 @@ struct LauncherSafetyTests {
         try await bench.launcher.open(mill)
         let admin = bench.admin
         bench.shell.duringBuild.write { $0 = { admin.play("t1") } }
-        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill")) { try await bench.launcher.open(.arrivals(.en)) }
+        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill", generation: 1)) {
+            try await bench.launcher.open(.arrivals(.en))
+        }
         #expect(bench.shell.interrupted.read { $0 }.isEmpty)
         try await bench.launcher.open(.arrivals(.en), consent: Consent(stopGame: true))
         #expect(bench.shell.interrupted.read { $0 } == [501])

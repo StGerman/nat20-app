@@ -54,7 +54,7 @@ public actor Launcher {
         busy = true
         defer { busy = false }
         if let table, let now = try? await look(table.table.id), now.table.state == .playing, !allowsStop(consent) {
-            throw LauncherFailure.inPlay(title: now.table.title)
+            throw LauncherFailure.inPlay(title: now.table.title, generation: generation)
         }
         askedByClaude = byClaude
         let work = Task { try await self.steps(choice, consent: consent) }
@@ -94,7 +94,9 @@ public actor Launcher {
         defer { busy = false }
         guard let admin = tableAdmin() else { return forget() }
         guard let now = try await look(table.table.id, on: admin) else { return forget() }
-        if now.table.state == .playing, !allowsStop(consent) { throw LauncherFailure.inPlay(title: now.table.title) }
+        if now.table.state == .playing, !allowsStop(consent) {
+            throw LauncherFailure.inPlay(title: now.table.title, generation: generation)
+        }
         try await remove(table.table.id, on: admin)
         forget()
     }
@@ -208,7 +210,9 @@ public actor Launcher {
     private func closeTable(consent: Consent) async throws {
         guard let table else { return }
         guard let admin = tableAdmin(), let now = try await look(table.table.id, on: admin) else { return forget() }
-        if now.table.state == .playing, !allowsStop(consent) { throw LauncherFailure.inPlay(title: now.table.title) }
+        if now.table.state == .playing, !allowsStop(consent) {
+            throw LauncherFailure.inPlay(title: now.table.title, generation: generation)
+        }
         try await remove(table.table.id, on: admin)
         forget()
     }

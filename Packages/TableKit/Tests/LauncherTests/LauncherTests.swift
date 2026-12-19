@@ -56,10 +56,10 @@ struct LauncherTests {
         let bench = try Bench()
         try await bench.launcher.open(mill)
         bench.admin.play("t1")
-        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill")) {
+        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill", generation: 1)) {
             try await bench.launcher.open(.arrivals(.en))
         }
-        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill")) {
+        await #expect(throws: LauncherFailure.inPlay(title: "The Silent Mill", generation: 1)) {
             try await bench.launcher.stop()
         }
         #expect(bench.admin.stopped.read { $0 }.isEmpty)
