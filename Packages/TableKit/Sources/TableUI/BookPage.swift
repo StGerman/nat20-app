@@ -1,3 +1,4 @@
+import ArtCache
 import Screen
 import Seat
 import SwiftUI
@@ -13,18 +14,33 @@ public struct BookPage: View {
     /// (offline, under a notice) puts back.
     @Bindable var state: TableViewState
     let language: String
+    /// Where the hero's doodle comes from; none in a preview.
+    let art: ArtCache?
     let actions: TableActions
     @FocusState private var typing: Bool
+    @Environment(\.colorScheme) private var scheme
 
-    public init(book: BookScreen, state: TableViewState, language: String, actions: TableActions) {
-        (self.book, self.state, self.language, self.actions) = (book, state, language, actions)
+    public init(book: BookScreen, state: TableViewState, language: String, art: ArtCache? = nil, actions: TableActions) {
+        (self.book, self.state, self.language, self.art, self.actions) = (book, state, language, art, actions)
     }
 
     private var words: BookWords { BookWords(language) }
 
     public var body: some View {
+        pages
+            // The hero's doodle is asked for as soon as the page names it, both themes, so the signed
+            // book opens on it at once.
+            .task(id: book.doodle) {
+                guard let art, let doodle = book.doodle else { return }
+                for path in [doodle.light, doodle.dark] { _ = try? await art.image(path, pixels: ArtAhead.drawingPixels) }
+            }
+    }
+
+    @ViewBuilder private var pages: some View {
         if book.closed {
-            TitlePage(name: book.name ?? book.title, line: book.says.last ?? "") {
+            TitlePage(
+                name: book.name ?? book.title, line: book.says.last ?? "", doodle: book.doodle?.path(dark: scheme == .dark), art: art
+            ) {
                 VStack(spacing: 6) {
                     Button(action: actions.leave) {
                         Text(words.close).font(.body.weight(.semibold)).foregroundStyle(Theme.onAccent)

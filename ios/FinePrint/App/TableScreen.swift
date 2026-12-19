@@ -19,7 +19,7 @@ struct TableScreen: View {
         ZStack(alignment: .top) {
             if let screen = store.screen, let book = screen.book {
                 // The arrivals book is its own page (CON-88): no bar of four, no story.
-                BookPage(book: book, state: store.view, language: screen.chrome.language, actions: actions)
+                BookPage(book: book, state: store.view, language: screen.chrome.language, art: store.art, actions: actions)
                     // His questions count as the table's do, so the turn's vibration comes for them too.
                     .onChange(of: screen.view.ask?.id, initial: true) { _, id in store.view.asked(id) }
             } else if let screen = store.screen {
