@@ -196,6 +196,24 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
   - **A line needs a reason.** After the main move, the dock's lines hold only a move the dock can give a reason for: a strike the hero can still make at a foe, and healing for someone hurt. Healing (a potion, Second Wind, a healing spell) stands in the dock only for a creature the table shows as bloodied or down, the hero included, and that rule holds before the main move too. The reason stands at the right, under the target's name, in `harm`: the table's band word for bloodied, and "unconscious" («без сознания») for down, because the band's Russian word «вне боя» under a potion was read as "the potion works only out of combat". What is left of a move that runs out stands under its name in place of its cost: "2 left".
   - **Nobody hurt, no strike left:** no lines. The dock is the told line, "What else" and "End turn", and the field. Every move the table offers is still in "What else"; Action Surge is there too, and coming forward after the main move is a question for later, not decided here.
   - What it needs from the table: the told line and the three reasons as its words; a choice that heals says so, so the app stops guessing it from the move's id; the health bands already ride the seat's `situation`.
+- **Going somewhere: why first, then where** (Stas, 2026-12-23, decision 37; picked from three drawn on the canvas's Go menu page: a grouped list, why first, and the map as the menu). He had played the mill yard's first round on his phone. "Go" opened a list where each goblin stood twice, once to walk and once to Dash, each with its feet in the label, and "Back" was the last line of a long scroll: «Меню идти очень кривое». Players at a table say where they go by what they mean to do there: to a foe to strike it, beside a friend to shield or heal them, behind something, back out of reach, out of the place. So the pick asks that first.
+  - **The back button is at the top left of every pick**, beside its title, never the last line: Go, the targets of a strike, a spell's targets, an item to give. A pick that goes two steps deep names the step it returns to ("What for").
+  - **Step 1, "Go. What for?"** («Идти. Зачем?»). One line per purpose, 54 high: the mark in a 30 circle, the purpose, and under it in `ink-2` what is there or what it costs. At the right, the faces of whom it leads to (foes, friends) or the row's arrow. A purpose with nowhere to go is not shown, so the list is never longer than five:
+
+    | Purpose | Russian | Under it | Shown when |
+    |---|---|---|---|
+    | At a foe | К врагу | stand next to one, to strike | a foe can be reached this turn, walking or running |
+    | Beside a friend | К своим | shield them, hand a potion | a friend stands apart from the hero |
+    | Behind something | За чем-нибудь | the place's props, by name | the place has props (see the open question under decision 37) |
+    | Step back safely | Отойти без удара в спину | but no strike this turn / но ударить в этот ход уже не выйдет | a foe stands within reach of the hero |
+    | Leave the yard | Уйти со двора | the ways out, by name, and who stands at one | the place has a way out |
+
+  - **Step 2** lists the places of that purpose, one line each, 48 high: the face or the mark, the name, and at the right the reach. "on foot" («шагом») in `ok` with a check when a walk reaches; "running: no strike this turn" («бегом, без удара») in `ink-2` with `zap` when only a Dash reaches, because a Dash takes the turn's action. A place out of reach even running is not listed. A purpose with one place moves there at once from step 1, with its reach under the purpose instead.
+  - Each place is one line: the walk and the Dash are never two lines for one place again. Where both reach, the line walks; running is chosen only where walking falls short.
+  - The words under "Step back safely" and after "running" come from the move's cost: a Disengage or a Dash that costs a Bonus Action (a Rogue's Cunning Action) says "and you can still strike" instead.
+  - Out of a fight, "Go" keeps today's list of places, with the back button at the top.
+  - **What it needs from the table**, all owed in nat20-table under its Rule 1, none of it built here: a choice's purpose and reach as fields of their own, so the app groups and tags and never reads the label; a combined move "Disengage, then go" beside the existing "Dash, then go" (`DashMove`), so "Step back safely" is one tap; a place's kind (foe, friend, prop, way out) from the place record, which the engine's anchors do not carry; and the Russian and English words above as the table's.
+  - The map as the menu (variant C on the canvas: tap a face or a place on Who's where, with a walking and a running ring) is kept for later: Who's where does not yet draw every place reliably (faces and names scale with the plan, so a small room gets huge faces and clipped names), and that is fixed first.
 - On a 390 width it stands 224 high with three moves and 288 on a fight turn with three moves, against 126 for today's dock, whose one line of chips runs off the screen at three moves. The fold with no question open is what pays for it.
 - The states other than the open question (the player's own words, a fight turn, a card after the vote, a reaction, no question open) are drawn for this layout on the same page, in English, in Russian and in the dark theme, with the keyboard up beside them. Stas took them as drawn, with the reaction's fill as his one change. Two of those boards are replaced since: the fight turn and the keyboard, by the Fight dock page (2026-12-05, above and below).
 - With the keyboard up the bar gives way and the dock rides on the keyboard. While the player types, the table's moves fold away (Stas, 2026-12-05): the dock is the portrait, the field and Send, 70 high, and the story gets the room back; on his phone a fight turn with the keyboard up had left three lines of it. The moves return when the keyboard goes. A card's choices and a reaction's answers do not fold: they are the question being answered. This replaces the keyboard board of the Dock page, where the lines stayed in reach.
@@ -240,7 +258,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 
 - If the place has a painted plan for this time and theme, the plan fills the page, scaled to cover and centred on the party, and tokens sit on it. The plans are landscape (1600 × 893); fitted to a phone's width they would be a strip 218 high. Otherwise the table's layout is drawn: anchors as marks with their names, as the page does today. **Gap:** plan records have no feet-to-pixel frame yet; `frame_ft` on a plan record is new table data, and it reaches the app as `plan_frame_ft` on `SeatPlace` (§5; PR 6).
 - **Tokens:** 40 portraits with a 2.5 ring: the player `accent` with the word "you", the party `ink`, hostile `harm`, others `line`. Labels are placed by the reducer, with the page's rule ported, not by a view.
-- On the player's turn the reach is a ring with the existing line "You can get here this turn". It is a picture of the reach, as on the page; moving stays a move chosen in the dock. Tapping the plan to move needs an intent that carries a point, which seat wire v1 does not have, and is not in this design.
+- On the player's turn the reach is a ring with the existing line "You can get here this turn". It is a picture of the reach, as on the page; moving stays a move chosen in the dock, by purpose and then by place (§7.1, decision 37). Tapping the plan to move needs an intent that carries a point, which seat wire v1 does not have, and is not in this design.
 - A drag pans the plan and a pinch zooms it. At the plan's edge a further drag hands over to the pager, the same rule as the map (§7.4).
 - On the road, with no place: what the `where` part carries (the leg and the watch), and a link to Map.
 
@@ -457,6 +475,14 @@ Decided on 2026-12-05, after a first-time player's first fight on the phone («�
 | 35 | "Roll no. 11" under the told lines («особенного смысла их показывать я не вижу») | Folded into one quiet line, "what was rolled", which opens the same fine print (§7.2) | The same |
 | 36 | How the Russian words address the player: the field said «ты», everything else «вы» | «Ты» everywhere, the table's words and the app's (§9) | The same |
 
+Decided on 2026-12-23, after the mill yard's first round on the phone, from three drawn on the canvas's Go menu page:
+
+| # | Question | Decided | Recommended was |
+|---|---|---|---|
+| 37 | The "Go" pick: each foe twice, the feet in the label, "Back" last | Why first, then where: five purposes, then the places with their reach on one line each; back at the top left of every pick (§7.1). The map as the menu waits until Who's where draws every place reliably | A grouped list now, the map as the menu behind a "On the map" button |
+
+**Open under decision 37.** "Behind something" reads as shelter: Vera chose it "to hide from the archer". The engine has no cover yet (milestone "Walls and cover" in nat20-table), so a hero behind the trough is hit as easily as one in the open. Until it has, the group can be left out (recommended), kept under a name that promises nothing ("By something", «К чему-нибудь»), or Walls and cover can come first.
+
 
 ## 16. Read by
 
@@ -514,6 +540,17 @@ None of these lines changes here: they are the table's, and they go to the tone 
 > The road scene ends on a single "Turn the page" button. That's fine; it's a book.
 
 In Russian: «Ильза без сознания, а у меня два зелья, так что я нажму «Зелье лечения»», and of the page: «Это настоящее начало главы, и хочется перевернуть страницу.» What she still stumbled on, left as it is: the two "No time left for this on this turn." in a row read "like a form"; "Action Surge. Used up": "I never used it, so how is it already gone?" (the example was Claude's, not a game's); "Dodge" as a main move, "Go…", and the Fighter's moves by their names, which is what "What else" holds today.
+
+**Vera on the Go pick** (the `vera` subagent, 2026-12-23) read both steps of "why first, then where" as text, in English and in Russian, with two story lines above that were mine, not a run. She chose for herself and did not become a passenger: "Someone is shooting at us from the mill door, so I would hide. I'd tap 'Behind something' and then 'the gatepost' or 'the water trough', because those say ✓ and the other two cost me something." What she asked:
+
+> "Disengage: takes your action": "Disengage" is in English and has a capital letter. Is it a special move? The Russian, «Отойти без удара в спину», explains it plainly.
+> "takes your action" / «за действие»: which action? [...] If I run to the woodpile, can I still do anything else?
+> "Leave the yard — ... mill door": the goblins are standing by the mill door. Do I leave through them?
+> «Встать рядом со своим — прикрыть его»: both my friends are women, and the masculine «своим... его» put me outside the scene for a moment.
+
+And of the Russian: four "stand"s in a row («Встать рядом», «Встать рядом со своим», «Встать за чем-нибудь», «За чем встать?»).
+
+What changed because of her: the cost says what is lost, "but no strike this turn" and "running: no strike this turn", not the rule's name; «К своим — прикрыть, подать зелье» with no gender; «За чем-нибудь» and «Где встать?», one "stand" left; a way out says who stands at it. The table above has the changed words; she has not read them. What did not change: "Go. What for?" ("After a second I understood"); the kennel, which she wanted to bark ("I pictured a dog and got only a box"), is the place record's prop and goes to Zoya with the mill's next scene change. Her reading of "Behind something" as shelter is the open question under decision 37.
 
 **Zoya on the chapter page's drawings** (the `zoya` subagent, 2026-12-05) chose what the Dead Man drew, against the places' records, the map's notes and her own earlier pages on his drawings. Her rule: "A place shows the Dead Man's drawing at the map place it sits `in`, with any company ink drawn onto that drawing. A separate company drawing stays on the map only." Her picks stand in §7.2 except where rows 24 to 26 and 28 overrule her. On the mill: "He knew the lane and the dogs, never the inside. A smuggler's drawing of Pell's cellar would plant a fact nobody wrote." On Saltmouth: "Boat: cut. On a dead smuggler's map a boat reads as *his* boat, and no card answers that." and, of the gull, "Of the whole town (walls, charter, warden) he drew the one thing there that pays no duty. The page never says so." On Wendford after the stocks: "On a page shown at every return, the hat mocks Col more than it mocks the institution, and the deed already shows on the map." She proposed no captions, so the page adds no player-facing words and Vera was not asked. Her page and the drawings are in the project's files (`assets/generations/chapter-ornaments-v1/`), not in a repository.
 
