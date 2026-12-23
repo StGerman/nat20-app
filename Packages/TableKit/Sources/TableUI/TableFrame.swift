@@ -146,7 +146,8 @@ public struct TableFrame: View {
                     heldFrom: state.heldFrom, bars: (state.topBarBottom, state.dockTop)
                 )
                 .tag(TableViewState.Page.story)
-                WherePage(screen: screen, art: art) { state.page = .map }.tag(TableViewState.Page.place)
+                WherePage(screen: screen, art: art, bars: (state.topBarBottom, state.dockTop)) { state.page = .map }
+                    .tag(TableViewState.Page.place)
                 MapPage(screen: screen, state: state, art: art).tag(TableViewState.Page.map)
             }
             #if os(iOS)

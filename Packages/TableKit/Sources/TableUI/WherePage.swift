@@ -8,11 +8,14 @@ import SwiftUI
 struct WherePage: View {
     let screen: Screen
     let art: ArtCache?
+    /// Where the top bar ends and the dock begins, in the window.
+    var bars: (top: CGFloat, dock: CGFloat) = (0, 0)
     let openMap: () -> Void
 
     var body: some View {
         switch screen.lens {
-        case .yard(let yard): YardView(yard: yard, words: Words(screen.chrome.language), language: screen.chrome.language, art: art)
+        case .yard(let yard):
+            YardView(yard: yard, words: Words(screen.chrome.language), language: screen.chrome.language, art: art, bars: bars)
         case .road(let lines): RoadView(lines: lines, map: TableWords(screen.chrome.language).map, openMap: openMap)
         case nil: PlaceholderPage(mark: .landPlot, word: screen.chrome.tabs.where)
         }
@@ -26,6 +29,8 @@ struct YardView: View {
     let words: Words
     let language: String
     let art: ArtCache?
+    /// Where the top bar ends and the dock begins, in the window: someone at the yard's edge scrolls clear of them.
+    var bars: (top: CGFloat, dock: CGFloat) = (0, 0)
     @State private var zoom: CGFloat = 1
     @GestureState private var pinch: CGFloat = 1
 
@@ -43,6 +48,8 @@ struct YardView: View {
                 .frame(width: max(width * scale, space.size.width), height: max(height * scale, space.size.height))
             }
             .scrollIndicators(.hidden)
+            .contentMargins(.top, margins(space).top, for: .scrollContent)
+            .contentMargins(.bottom, margins(space).bottom, for: .scrollContent)
             // Opens on the player, wherever the yard puts them.
             .defaultScrollAnchor(
                 UnitPoint(x: (yard.me.x - bounds.minX) / max(bounds.width, 1), y: (yard.me.y - bounds.minY) / max(bounds.height, 1))
@@ -57,6 +64,13 @@ struct YardView: View {
         // The page's whole height, under the top bar and the dock: no edge of ground around the plan.
         .ignoresSafeArea()
         .accessibilityIdentifier("where.yard")
+    }
+
+    /// The bars' room at either end, so the first and the last of the yard can be seen between them.
+    private func margins(_ space: GeometryProxy) -> (top: CGFloat, bottom: CGFloat) {
+        let page = space.frame(in: .global)
+        guard bars.dock > 0 else { return (0, 0) }
+        return (max(0, bars.top - page.minY), max(0, page.maxY - bars.dock))
     }
 
     /// Points per foot: the plan covers the whole page (it may run past it, to scroll), and never so
