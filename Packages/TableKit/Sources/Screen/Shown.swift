@@ -100,7 +100,10 @@ extension PageView {
         page.preview = nil
         // The arrivals book's clerk: his line also stands under the form (CON-88).
         if event.body["speaker"]?.string == clerk { page = page.clerkSaid(event.body["text"]?.string ?? "") }
-        return page.message(event, rolls: told.filter { rolls[$0] != nil }).released()
+        let before = page.story.count
+        page = page.message(event, rolls: told.filter { rolls[$0] != nil })
+        // A place that came before this narration is the one it opens: what was told before stays on the page before.
+        return page.released(openedBy: page.story.count > before ? before : nil)
     }
 
     /// A command's answer: a sheet, an overlay or a refusal; nil for any other info.

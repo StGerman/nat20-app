@@ -56,8 +56,9 @@ extension PageView {
         return out
     }
 
-    /// Shows the held engine lines as they are, and the panel frame held with them.
-    func released() -> PageView {
+    /// Shows the held engine lines as they are, and the panel frame held with them. `openedBy`: where the narration
+    /// that released it stands in the story, when one did.
+    func released(openedBy at: Int? = nil) -> PageView {
         var out = self
         if !held.isEmpty {
             out.held = []
@@ -65,16 +66,16 @@ extension PageView {
         }
         if let frame {
             out.frame = nil
-            out = out.situated(frame)
+            out = out.situated(frame, openedBy: at)
         }
         return out
     }
 
-    private func situated(_ event: TableEvent) -> PageView {
-        mapped(event).placed(event)
+    private func situated(_ event: TableEvent, openedBy at: Int?) -> PageView {
+        mapped(event).placed(event, openedBy: at)
     }
 
-    private func placed(_ event: TableEvent) -> PageView {
+    private func placed(_ event: TableEvent, openedBy at: Int?) -> PageView {
         let since = Array(story.dropFirst(looked))
         let people = event.body["situation"]?["people"]?.array ?? []
         let first = !sawPeople && !people.isEmpty
@@ -98,13 +99,15 @@ extension PageView {
         next.sawPeople = sawPeople || first
         next.people = next.peopleNow()
         guard let place = event.body["place"], let plate = place["plate"]?.string, plate != self.plate else { return next }
-        return next.opened(place, plate: plate, since: looked)
+        return next.opened(place, plate: plate, since: looked, openedBy: at)
     }
 
-    /// A new place opens with its picture, above the narration that told it, as in a book (CON-27).
-    private func opened(_ place: JSONValue, plate: String, since: Int) -> PageView {
-        var at = story.count
-        while at > since, story[at - 1].beat == .narration, (story[at - 1].id ?? 0) >= fresh { at -= 1 }
+    /// A new place opens with its picture, above the narration that told it, as in a book (CON-27). The table names
+    /// the place before it tells its opening, so that narration is `openedBy`; a place named after its opening goes
+    /// above every paragraph told since the player last spoke.
+    private func opened(_ place: JSONValue, plate: String, since: Int, openedBy: Int?) -> PageView {
+        var at = openedBy ?? story.count
+        while openedBy == nil, at > since, story[at - 1].beat == .narration, (story[at - 1].id ?? 0) >= fresh { at -= 1 }
         var row = StoryLine(.plate, place["name"]?.string ?? "")
         row.id = next
         row.title = plate
