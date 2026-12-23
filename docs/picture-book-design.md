@@ -239,7 +239,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 ### 7.3 Who's where
 
 - If the place has a painted plan for this time and theme, the plan fills the page, scaled to cover and centred on the party, and tokens sit on it. The plans are landscape (1600 × 893); fitted to a phone's width they would be a strip 218 high. Otherwise the table's layout is drawn: anchors as marks with their names, as the page does today. **Gap:** plan records have no feet-to-pixel frame yet; `frame_ft` on a plan record is new table data, and it reaches the app as `plan_frame_ft` on `SeatPlace` (§5; PR 6).
-- **Tokens:** 40 portraits with a 2.5 ring: the player `accent` with the word "you", the party `ink`, hostile `harm`, others `line`. Labels are placed by the reducer, with the page's rule ported, not by a view.
+- **Tokens:** portraits of 40, and never more than 48 however small the room or close the pinch, with a 2.5 ring: the player `accent` with the word "you", the party `ink`, hostile `harm`, others `line`. Labels are placed by the reducer, with the page's rule ported, not by a view.
 - On the player's turn the reach is a ring with the existing line "You can get here this turn". It is a picture of the reach, as on the page; moving stays a move chosen in the dock. Tapping the plan to move needs an intent that carries a point, which seat wire v1 does not have, and is not in this design.
 - The plan runs under the bars, and scrolls clear of them at either end: nobody at the yard's edge stays under the dock (Stas's phone run, 2026-12-23).
 - A drag pans the plan and a pinch zooms it. At the plan's edge a further drag hands over to the pager, the same rule as the map (§7.4).

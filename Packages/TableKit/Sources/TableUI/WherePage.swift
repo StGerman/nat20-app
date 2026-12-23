@@ -23,7 +23,8 @@ struct WherePage: View {
 }
 
 /// The yard, north up, its plan filling the whole page edge to edge, under the bars' glass; a pinch
-/// zooms it up to three times, a drag pans it, a double tap brings it back.
+/// zooms it up to three times, a drag pans it, a double tap brings it back. Faces and names stop
+/// growing at 48 points, however close the plan is.
 struct YardView: View {
     let yard: Yard
     let words: Words
@@ -104,11 +105,16 @@ struct YardDrawing: View {
 
     /// Points per foot at which a 40 point face is the 3.8 feet the screen kept clear for it.
     static let footForFace: CGFloat = 40 / 3.8
+    /// The largest a face is drawn: a small room fills the page at a scale that would blow its marks up.
+    static let largestFace: CGFloat = 48
+    /// Points per foot for faces, names and the room between them: the plan's own, up to the largest face.
+    static func markScale(_ scale: CGFloat) -> CGFloat { min(scale, largestFace / 3.8) }
+    private var marks: CGFloat { Self.markScale(scale) }
     /// A face as wide as the mark the screen placed names around, and names as tall as it sized them.
-    private var face: CGFloat { 3.8 * scale }
+    private var face: CGFloat { 3.8 * marks }
     /// Names follow the phone's text size too, on top of the zoom (spec E1).
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
-    private var nameSize: CGFloat { 1.3 * scale * 0.85 * textScale }
+    private var nameSize: CGFloat { 1.3 * marks * 0.85 * textScale }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -122,8 +128,7 @@ struct YardDrawing: View {
                 Circle().fill(Theme.ink3).frame(width: 7, height: 7).position(at(anchor.x, anchor.y))
                     .accessibilityLabel(anchor.name)
                 label(
-                    at: (anchor.label.x, anchor.label.y, anchor.label.anchor), text: anchor.name, color: Theme.ink3,
-                    font: .system(size: nameSize))
+                    anchor.label, of: (anchor.x, anchor.y), text: anchor.name, color: Theme.ink3, font: .system(size: nameSize))
             }
             ForEach(yard.who, id: \.handle) { token($0) }
             token(yard.me)
@@ -156,7 +161,7 @@ struct YardDrawing: View {
                 .accessibilityLabel(token.cls == "me" ? "\(token.title), \(words.text("ui.page.you"))" : token.title)
                 .accessibilityValue(token.cls == "me" ? "" : TableWords(language).whereFrom(yard.me, to: token, reach: yard.walk))
             label(
-                at: (token.label.x, token.label.y, token.label.anchor), text: token.label.text ?? token.name,
+                token.label, of: (token.x, token.y), text: token.label.text ?? token.name,
                 color: token.cls == "me" ? Theme.accent : Theme.ink, font: .system(size: nameSize, weight: .semibold))
         }
     }
@@ -169,22 +174,30 @@ struct YardDrawing: View {
         return Theme.line
     }
 
-    /// A name where the screen placed it: its baseline at (x, y), anchored at its start, middle or end.
-    private func label(at place: (x: Double, y: Double, anchor: String), text: String, color: Color, font: Font) -> some View {
+    /// A name on the side of its mark where the screen placed it, as far off as the mark is large: its
+    /// baseline there, anchored at its start, middle or end.
+    private func label(_ label: Yard.Name, of mark: (x: Double, y: Double), text: String, color: Color, font: Font) -> some View {
+        let place = Self.name(label, of: mark, at: at(mark.x, mark.y), scale: scale)
         // A wash of paper behind each name, so it reads on the painted plan.
-        Text(text).font(font).foregroundStyle(color).fixedSize()
+        return Text(text).font(font).foregroundStyle(color).fixedSize()
             .padding(.horizontal, 3)
             .background(Theme.ground.opacity(yard.underlay == nil ? 0 : 0.78), in: Capsule())
             .alignmentGuide(.leading) { size in
-                switch place.anchor {
+                switch label.anchor {
                 case "start": 0
                 case "end": size.width
                 default: size.width / 2
                 }
             }
             .alignmentGuide(.top) { $0[.lastTextBaseline] }
-            .offset(x: (inside(place.x, place.y).0 + shift.x) * scale, y: (inside(place.x, place.y).1 + shift.y) * scale)
+            .offset(x: place.x, y: place.y)
             .accessibilityHidden(true)
+    }
+
+    /// Where a name goes in points, from where its mark is drawn.
+    static func name(_ label: Yard.Name, of mark: (x: Double, y: Double), at point: CGPoint, scale: CGFloat) -> CGPoint {
+        let marks = markScale(scale)
+        return CGPoint(x: point.x + (label.x - mark.x) * marks, y: point.y + (label.y - mark.y) * marks)
     }
 
     private func at(_ x: Double, _ y: Double) -> CGPoint {
