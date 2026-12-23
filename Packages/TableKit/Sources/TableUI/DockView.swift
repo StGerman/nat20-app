@@ -3,8 +3,8 @@ import Screen
 import Seat
 import SwiftUI
 
-/// The dock, "Moves first" (design §7.1, spec F4): with a question open on Story or Who's where it is
-/// whole, the table's moves leading and the player's own words under them; with none, or on Map and
+/// The dock, "Moves first" (design §7.1, spec F4): with a question open on Story it is whole, the
+/// table's moves leading and the player's own words under them; with none, or on Who's where, Map and
 /// People, it folds to one line. Everything it offers comes from `Chrome`, never from its own rules.
 struct DockView: View {
     let screen: Screen
@@ -18,7 +18,7 @@ struct DockView: View {
 
     private var dock: DockChrome { screen.chrome.dock }
     /// A card stays whole after the vote too, read-only, so the others' votes and the decision show.
-    private var whole: Bool { (dock.open || dock.card != nil) && (state.page == .story || state.page == .place) }
+    private var whole: Bool { (dock.open || dock.card != nil) && state.page == .story }
 
     var body: some View {
         Group {
