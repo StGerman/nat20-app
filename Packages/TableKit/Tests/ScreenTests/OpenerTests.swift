@@ -20,6 +20,29 @@ import Testing
         #expect(openers.allSatisfy { $0.look?.isEmpty == false })
     }
 
+    /// The Narrator's last words in a place stay on its page when the next place opens (Stas's phone run of 2026-12-23:
+    /// they went behind "Turn the page"), and the new place's opening never shows before its place does.
+    @Test func theLastWordsOfAPlaceStayOnItsPage() throws {
+        let place = { (id: String) in
+            #"{"kind":"situation","place":{"name":"\#(id)","plate":"\#(id)","plan":"\#(id)"}}"#
+        }
+        let told = { (text: String) in #"{"kind":"narration","speaker":"dm","text":"\#(text)"}"# }
+        let events = [
+            place("road"), told("The road."), #"{"kind":"said","intent":{"kind":"text","text":"We go round."},"text":"We go round."}"#,
+            told("You go round the snare."), place("yard"), told("The yard."),
+        ]
+        var view = PageView().reduce(
+            .message(.hello(.init(handle: "bren", hash: Wire.hash, language: .en, run: "r", title: "t", wire: Wire.version))))
+        var pages: [[String]] = []
+        for (seq, line) in events.enumerated() {
+            let event = try Wire.TableEvent(json: JSONValue(parsing: Data(line.utf8)))
+            view = view.reduce(.message(.event(.init(event: event, seq: seq + 1))))
+            pages.append(view.story.map(\.text))
+        }
+        #expect(pages[4] == ["road", "The road.", "We go round.", "You go round the snare."])
+        #expect(pages[5] == ["road", "The road.", "We go round.", "You go round the snare.", "yard", "The yard."])
+    }
+
     @Test func aPersonIsMetOnTheirFirstLineOnly() {
         var view = PageView().reduce(
             .message(.hello(.init(handle: "bren", hash: Wire.hash, language: .en, run: "r", title: "t", wire: Wire.version))))
