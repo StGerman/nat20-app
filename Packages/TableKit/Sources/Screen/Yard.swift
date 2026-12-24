@@ -24,6 +24,9 @@ public struct YardToken: Equatable, Sendable, Encodable {
 
 /// The yard drawn from the engine's positions and the scene's anchors, in feet, north up (`page/screen.ts`).
 public struct Yard: Equatable, Sendable, Encodable {
+    /// A name's place, by a word the views can say: SwiftUI has a `Label` of its own.
+    public typealias Name = Label
+
     public struct Anchor: Equatable, Sendable, Encodable {
         public var id: String
         public var name: String

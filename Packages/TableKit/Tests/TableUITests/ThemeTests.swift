@@ -151,3 +151,14 @@ private func situation(creatures: String) -> String {
     let me = #"{"conditions":[],"effects":[],"handle":"bren","hp":20,"hp_max":20,"life_state":"conscious","name":"Bren","temp_hp":0}"#
     return #"{"creatures":["# + creatures + #"],"down":[],"me":"# + me + #","mode":"explore","next":[]}"#
 }
+
+/// A small room fills the page at 28 points a foot: its faces stay 48 wide, not 107, and a name keeps
+/// to its face (Stas's phone run, 2026-12-23).
+@Test func aSmallRoomDoesNotBlowUpItsFaces() {
+    #expect(abs(YardDrawing.markScale(28) * 3.8 - YardDrawing.largestFace) < 0.01)
+    #expect(YardDrawing.markScale(YardDrawing.footForFace) == YardDrawing.footForFace)
+    let name = Yard.Name(x: 10, y: 13.6, anchor: "middle", text: "Торва")
+    let point = YardDrawing.name(name, of: (10, 10), at: CGPoint(x: 280, y: 280), scale: 28)
+    #expect(point.x == 280)
+    #expect(abs(point.y - 280 - 3.6 * 48 / 3.8) < 0.01)
+}

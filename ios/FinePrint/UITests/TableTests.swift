@@ -22,6 +22,10 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(app.otherElements["dock.whole"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.textFields["dock.field"].exists || app.textViews["dock.field"].exists)
         keep(app, "dock whole")
+        // On Who's where the moves leave the yard in view: the open question is one line there.
+        app.buttons["bar.land-plot"].tap()
+        XCTAssertTrue(app.otherElements["dock.folded"].waitForExistence(timeout: 5))
+        keep(app, "where, dock folded")
         // On Map the open question stays one line, and a tap on it returns to Story.
         app.buttons["bar.map"].tap()
         XCTAssertTrue(app.otherElements["dock.folded"].waitForExistence(timeout: 5))
