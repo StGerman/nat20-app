@@ -27,7 +27,7 @@ struct PickHead: View {
             .accessibilityIdentifier("dock.back")
             if let title {
                 Text(title).font(Typeface.narration.weight(.semibold)).foregroundStyle(Theme.ink)
-                    .lineLimit(2).minimumScaleFactor(0.8)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -76,7 +76,7 @@ struct GoLine: View {
     /// The face of the one creature the line leads to, else the purpose's mark.
     @ViewBuilder private var lead: some View {
         if let handle = move.targetHandle {
-            Portrait(handle: handle, name: name, size: 30, art: art)
+            Portrait(handle: handle, name: going.faces.first?.name ?? name, size: 30, art: art)
         } else {
             Mark.going(going.purpose).image.resizable().frame(width: 16, height: 16)
                 .frame(width: 30, height: 30).background(Theme.fill2, in: Circle())
@@ -90,7 +90,7 @@ struct GoLine: View {
                 Text(line).font(.caption.weight(.medium)).lineLimit(2).multilineTextAlignment(.trailing)
             }
             .foregroundStyle(going.reach == "on_foot" ? Theme.heal : Theme.ink2)
-        } else {
+        } else if move.opensPick {
             HStack(spacing: 6) {
                 HStack(spacing: -7) {
                     ForEach(going.faces.prefix(4), id: \.handle) { face in

@@ -33,6 +33,7 @@ import Testing
         // One friend in the yard: the line goes to her at once, with her face and how far it is.
         let friend = try #require(lines(first).first { $0.going?.purpose == "friend" })
         #expect(friend.targetHandle == "torva")
+        #expect(friend.going?.faces.map(\.name) == ["Torva"])
         #expect(!friend.opensPick)
         #expect(friend.going?.reach == "running")
     }

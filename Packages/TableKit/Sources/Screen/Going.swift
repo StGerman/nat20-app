@@ -9,7 +9,8 @@ extension PageView {
         going.under = spoken(go["under"]?.string)
         going.reach = go["reach"]?.string
         going.reachLine = spoken(go["reach_line"]?.string)
-        going.faces = (choice.body["next"]?.array ?? []).compactMap { line in
+        // Whom it leads to: everyone in the pick it opens, or the one creature it walks to at once.
+        going.faces = (choice.body["next"]?.array ?? [choice.body]).compactMap { line in
             guard let target = line["target"], let handle = target["handle"]?.string else { return nil }
             return Chrome.Going.Face(handle: handle, name: target["name"]?.string ?? shownName(handle))
         }
