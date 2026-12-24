@@ -204,7 +204,7 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
     |---|---|---|---|
     | At a foe | К врагу | stand next to one, to strike | a foe can be reached this turn, walking or running |
     | Beside a friend | К своим | shield them, hand a potion | a friend stands apart from the hero |
-    | Behind something | За чем-нибудь | the place's props, by name | left out until the engine has cover (below decision 37) |
+    | Behind something | За чем-нибудь | the place's props, by name | the place has props; a place to stand, not yet shelter (below decision 37) |
     | Step back safely | Отойти без удара в спину | but no strike this turn / но ударить в этот ход уже не выйдет | a foe stands within reach of the hero |
     | Leave the yard | Уйти со двора | the ways out, by name, and who stands at one | the place has a way out |
 
@@ -481,7 +481,7 @@ Decided on 2026-12-23, after the mill yard's first round on the phone, from thre
 |---|---|---|---|
 | 37 | The "Go" pick: each foe twice, the feet in the label, "Back" last | Why first, then where: five purposes, then the places with their reach on one line each; back at the top left of every pick (§7.1). The map as the menu waits until Who's where draws every place reliably | A grouped list now, the map as the menu behind a "On the map" button |
 
-**Left out under decision 37: "Behind something".** It reads as shelter: Vera chose it "to hide from the archer". The engine has no cover yet (milestone "Walls and cover" in nat20-table), so a hero behind the trough is hit as easily as one in the open. Until it has, the purpose is not offered and step 1 holds four; it comes back with the cover rule. Kept on the canvas so it is drawn when it returns. The other ways were a name that promises nothing ("By something", «К чему-нибудь») or Walls and cover first. Chosen in the thread as the recommendation, open to Stas on this PR.
+**Kept under decision 37: "Behind something"** (Stas, 2026-12-24: «оставим даже с учетом того что у нас нет механики укрытия, но это POI и мы можем двигаться по ним»). It reads as shelter: Vera chose it "to hide from the archer". The engine has no cover yet (milestone "Walls and cover" in nat20-table), so a hero behind the trough is hit as easily as one in the open. The props stay as places to go to, and the purpose keeps its name. Until cover exists the Narrator never tells a prop as having stopped a blow or an arrow, because the engine did not (acceptance 3: no narration contradicts engine state). Leaving it out until cover was recommended and taken for a night, then reversed by Stas.
 
 
 ## 16. Read by
@@ -550,7 +550,7 @@ In Russian: «Ильза без сознания, а у меня два зель
 
 And of the Russian: four "stand"s in a row («Встать рядом», «Встать рядом со своим», «Встать за чем-нибудь», «За чем встать?»).
 
-What changed because of her: the cost says what is lost, "but no strike this turn" and "running: no strike this turn", not the rule's name; «К своим — прикрыть, подать зелье» with no gender; «За чем-нибудь» and «Где встать?», one "stand" left; a way out says who stands at it. The table above has the changed words; she has not read them. What did not change: "Go. What for?" ("After a second I understood"); the kennel, which she wanted to bark ("I pictured a dog and got only a box"), is the place record's prop and goes to Zoya with the mill's next scene change. Her reading of "Behind something" as shelter is why it is left out until cover (under decision 37).
+What changed because of her: the cost says what is lost, "but no strike this turn" and "running: no strike this turn", not the rule's name; «К своим — прикрыть, подать зелье» with no gender; «За чем-нибудь» and «Где встать?», one "stand" left; a way out says who stands at it. The table above has the changed words; she has not read them. What did not change: "Go. What for?" ("After a second I understood"); the kennel, which she wanted to bark ("I pictured a dog and got only a box"), is the place record's prop and goes to Zoya with the mill's next scene change. Her reading of "Behind something" as shelter is noted under decision 37; Stas kept it as a place to go to.
 
 **Zoya on the chapter page's drawings** (the `zoya` subagent, 2026-12-05) chose what the Dead Man drew, against the places' records, the map's notes and her own earlier pages on his drawings. Her rule: "A place shows the Dead Man's drawing at the map place it sits `in`, with any company ink drawn onto that drawing. A separate company drawing stays on the map only." Her picks stand in §7.2 except where rows 24 to 26 and 28 overrule her. On the mill: "He knew the lane and the dogs, never the inside. A smuggler's drawing of Pell's cellar would plant a fact nobody wrote." On Saltmouth: "Boat: cut. On a dead smuggler's map a boat reads as *his* boat, and no card answers that." and, of the gull, "Of the whole town (walls, charter, warden) he drew the one thing there that pays no duty. The page never says so." On Wendford after the stocks: "On a page shown at every return, the hat mocks Col more than it mocks the institution, and the deed already shows on the map." She proposed no captions, so the page adds no player-facing words and Vera was not asked. Her page and the drawings are in the project's files (`assets/generations/chapter-ornaments-v1/`), not in a repository.
 
