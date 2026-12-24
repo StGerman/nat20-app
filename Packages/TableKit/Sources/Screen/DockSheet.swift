@@ -20,7 +20,11 @@ extension PageView {
             guard !listed.isEmpty || !closed.isEmpty else { return nil }
             let row = { (choice: Choice) in self.row(choice, words, fight: fight) }
             guard fight else {
-                return .init(forced: forced, lead: spoken(dock.options?.body["title"]?.string), groups: [.init(moves: listed.map(row))])
+                let body = dock.options?.body
+                var sheet = DockChrome.Sheet(forced: forced, lead: spoken(body?["title"]?.string), groups: [.init(moves: listed.map(row))])
+                sheet.pickBack = spoken(body?["back"]?.string)
+                sheet.pickNote = spoken(body?["note"]?.string)
+                return sheet
             }
             let groups: [(String, CostGroup)] = [
                 (words.text("ui.panel.action"), .action), (words.text("ui.panel.bonusAction"), .bonus),

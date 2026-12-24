@@ -17,6 +17,10 @@ public enum Mark: String, CaseIterable, Sendable {
     case sword, sparkles, hand, hourglass, ellipsis, handshake
     // "What was rolled" (design §7.2, decision 35).
     case dice5 = "dice-5"
+    // The "Go" pick's four (design §7.1, decision 37).
+    case arrowLeft = "arrow-left"
+    case doorOpen = "door-open"
+    case check, zap
 
     /// The mark for a kind of move (`about.id`), `hand` for one the app does not know (design §7.1).
     public static func move(_ kind: String?, heals: Bool = false) -> Mark {
@@ -32,6 +36,18 @@ public enum Mark: String, CaseIterable, Sendable {
         if id.contains("attack") || id.hasPrefix("melee") || id.hasPrefix("ranged") { return .sword }
         if id == "end_turn" { return .hourglass }
         return .hand
+    }
+
+    /// The mark for what a walk is for (`go.purpose`), a pin for one the app does not know.
+    static func going(_ purpose: String) -> Mark {
+        switch purpose {
+        case "foe": .swords
+        case "friend": .users
+        case "thing": .shield
+        case "step_back": .arrowLeft
+        case "way_out": .doorOpen
+        default: .mapPin
+        }
     }
 
     public var image: Image {
