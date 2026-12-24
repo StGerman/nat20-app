@@ -93,7 +93,14 @@ extension PageView {
         let side =
             use.map { words.fill("ui.panel.left", $0["remaining"]?.number.map(numeral) ?? "") }
             ?? (fight ? nil : costOf(choice, words).label)
-        return Chrome.Move(number: choice.number, id: choice.id ?? "", label: choice.label, summary: choice.summary, side: spoken(side))
+        var move = Chrome.Move(number: choice.number, id: choice.id ?? "", label: choice.label, summary: choice.summary, side: spoken(side))
+        if let going = going(choice) {
+            move.going = going
+            move.moveName = spoken(choice.body["name"]?.string).map(capitalized)
+            move.targetHandle = choice.body["target"]?["handle"]?.string
+            move.opensPick = choice.body["next"]?.array?.isEmpty == false
+        }
+        return move
     }
 
     /// The engine's why for the moves spent since the last list, each with who it was.

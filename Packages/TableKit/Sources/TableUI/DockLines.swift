@@ -21,12 +21,21 @@ struct DockLines: View {
             // A fight turn lists no closed move: they wait in "What else" with their reasons (decision 32).
             if dock.budget == nil { ForEach(dock.spent, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.ink2) } }
             if let text = screen.view.card?.card["text"]?.string { Text(text).font(Typeface.narration) }
-            if let lead = dock.sheet?.lead ?? dock.sheet?.question { Text(lead).font(Typeface.narration).foregroundStyle(Theme.ink) }
+            if isPick {
+                // A pick (whom to strike, where to go) can be left without choosing.
+                PickHead(back: dock.sheet?.pickBack ?? words.back, title: dock.sheet?.lead) { actions.send(.back) }
+            } else if let lead = dock.sheet?.lead ?? dock.sheet?.question {
+                Text(lead).font(Typeface.narration).foregroundStyle(Theme.ink)
+            }
             if lineCount > 6 {
                 // A long pick scrolls within the dock rather than run off the screen.
                 ScrollView { VStack(alignment: .leading, spacing: 6) { moves } }.frame(height: 340)
             } else {
                 moves
+            }
+            if let note = dock.sheet?.pickNote {
+                Text(note).font(.footnote).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("dock.pickNote")
             }
         }
     }
@@ -52,10 +61,12 @@ struct DockLines: View {
             if let fell = card.fell { Text(fell).font(Typeface.narration).foregroundStyle(Theme.ink) }
         } else if dock.sheet?.forced == true {
             ForEach(dock.sheet?.groups.flatMap(\.moves) ?? [], id: \.number) { move in
-                MoveLine(text: move.label, side: move.side, style: .plain) { actions.send(.option(.init(number: move.number))) }
+                if let going = move.going {
+                    GoLine(move: move, going: going, art: art) { actions.send(.option(.init(number: move.number))) }
+                } else {
+                    MoveLine(text: move.label, side: move.side, style: .plain) { actions.send(.option(.init(number: move.number))) }
+                }
             }
-            // A pick (whom to strike, where to move) can be left without choosing.
-            if isPick { MoveLine(text: words.back, style: .quiet) { actions.send(.back) } }
         } else if dock.budget != nil {
             tiles
         } else {

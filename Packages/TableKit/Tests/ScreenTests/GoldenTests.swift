@@ -25,6 +25,7 @@ enum Goldens {
 let swiftOnly: Set<String> = [
     "picture", "look", "meets", "underlay", "partyMap", "mapNotes", "targetHandle", "moveName", "targetName", "targetInReach", "moveKind",
     "opensPick", "usesLeft", "healthBand", "fightLines", "mainMade", "bonusLeft", "moveHeals", "chapterDrawing",
+    "going", "pickBack", "pickNote",
 ]
 
 /// The first path where two values differ, or nil when they are the same.

@@ -29,12 +29,34 @@ public struct Chrome: Equatable, Sendable, Encodable {
         public var healthBand: String?
         /// Swift's own: the table marks the move as healing (`about.heals`), for its mark.
         public var moveHeals = false
+        /// Swift's own (decision 37): on a line of the "Go" pick, what the walk is for and how it gets there.
+        public var going: Going?
 
         private enum CodingKeys: String, CodingKey {
             case number = "n"
             case id, label, cost, summary, side, targetHandle, moveName, targetName, targetInReach, moveKind, opensPick, usesLeft,
-                healthBand, moveHeals
+                healthBand, moveHeals, going
         }
+    }
+
+    /// A line of the "Go" pick (table CON-111, design §7.1): a purpose on its first step, a place on its second.
+    public struct Going: Equatable, Sendable, Encodable {
+        /// Someone the line leads to, for their face.
+        public struct Face: Equatable, Sendable, Encodable {
+            public var handle: String
+            public var name: String
+        }
+
+        /// The table's purpose ("foe", "friend", "thing", "spot", "step_back", "way_out"), for the mark.
+        public var purpose: String
+        /// The line under the name: what the purpose is good for, or where the creature stands.
+        public var under: String?
+        /// "on_foot", "running" or "part_way"; absent on a purpose that opens its places.
+        public var reach: String?
+        /// The reach in the table's words, with what it costs.
+        public var reachLine: String?
+        /// On a purpose that opens a pick, whom its lines lead to.
+        public var faces: [Face] = []
     }
 
     public struct Pill: Equatable, Sendable, Encodable {
@@ -107,6 +129,9 @@ public struct DockChrome: Equatable, Sendable, Encodable {
         public var reaction: Reaction?
         public var groups: [Group] = []
         public var closed: Closed?
+        /// Swift's own (table CON-111): the step a pick's back button returns to, and the quiet line under its list.
+        public var pickBack: String?
+        public var pickNote: String?
     }
 
     /// One of a reaction's answers, by its number.
