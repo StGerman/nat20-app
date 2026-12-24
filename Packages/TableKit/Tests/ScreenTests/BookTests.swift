@@ -54,7 +54,7 @@ enum ArrivalsVisit {
         let book = try book("a1")
         #expect(book.title == "The arrivals book")
         #expect(book.open)
-        #expect(book.answers.map(\.label) == ["Ann", "Tom", "Kit"])
+        #expect(book.answers.map(\.label) == ["Ann", "Tom", "Alex"])
         // The answers to his question are the ask's suggestions: a row is sent back as its words with
         // its number, and own words are the one option the table lists beside them.
         #expect(book.answers.map(\.number) == [1, 2, 3])
