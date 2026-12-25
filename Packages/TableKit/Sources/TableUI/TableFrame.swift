@@ -119,7 +119,7 @@ public struct TableFrame: View {
     /// The tap on "Turn the page": the held place shows, its chapter page first.
     private func pageTurned() {
         state.heldFrom = nil
-        state.page = .story
+        state.toFoot()
         openTheChapter()
     }
 

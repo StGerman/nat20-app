@@ -54,6 +54,8 @@ struct StoryView: View {
                 .padding(.vertical, 16)
             }
             .defaultScrollAnchor(.bottom)
+            // Rows that come below a reader who has scrolled back leave the page where it is.
+            .defaultScrollAnchor(state.atFoot ? .bottom : .top, for: .sizeChanges)
             .onGeometryChange(for: CGRect.self) {
                 $0.frame(in: .global)
             } action: {
@@ -70,11 +72,15 @@ struct StoryView: View {
                 if atFoot { state.atFoot = true } else if byHand { state.atFoot = false }
             }
             // The dock grows or the keyboard comes up: the last line moves up with it, clear of the dock.
-            .onChange(of: margins.bottom) { _, _ in toFoot(reader, in: 0.25) }
-            .onChange(of: rows.count) { _, _ in toFoot(reader, in: 0.2) }
-            // A row that only waits never pulls back a player who is reading above.
+            .onChange(of: margins.bottom) { _, _ in follow(reader, in: 0.25) }
+            .onChange(of: rows.count) { _, _ in follow(reader, in: 0.2) }
             .onChange(of: waiting) { _, row in
-                if row != nil, state.atFoot { toFoot(reader, in: 0.2) }
+                if row != nil { follow(reader, in: 0.2) }
+            }
+            // The player answered: what they said, and what comes of it, is at the foot.
+            .onChange(of: screen.view.fresh) { _, _ in
+                state.atFoot = true
+                toFoot(reader, in: 0.2)
             }
             .onChange(of: state.footAsked) { _, _ in toFoot(reader, in: 0.25) }
         }
@@ -92,6 +98,11 @@ struct StoryView: View {
 
     /// Whose line the story is held open for.
     private var waiting: WaitingScreen.Row? { heldFrom == nil ? screen.waiting?.row : nil }
+
+    /// Keeps the foot in view for a player who stands there; one who is reading above is never pulled back.
+    private func follow(_ reader: ScrollViewProxy, in seconds: Double) {
+        if state.atFoot { toFoot(reader, in: seconds) }
+    }
 
     private func toFoot(_ reader: ScrollViewProxy, in seconds: Double) {
         guard let last = preview != nil ? Self.preview : waiting != nil ? Self.waiting : rows.last?.key else { return }
