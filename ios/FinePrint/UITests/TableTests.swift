@@ -97,7 +97,9 @@ final class TableTests: XCTestCase {
         app.buttons["dock.hero"].tap()
         XCTAssertTrue(app.scrollViews["overlay.hero"].waitForExistence(timeout: 5))
         keep(app, "sheet from the health line")
-        app.scrollViews["overlay.hero"].swipeDown(velocity: .fast)
+        // Dragged by its top edge to the foot of the screen: a quick swipe is lost on a slow simulator.
+        let edge = app.scrollViews["overlay.hero"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+        edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
         XCTAssertTrue(app.scrollViews["overlay.hero"].waitForNonExistence(timeout: 5))
     }
 
