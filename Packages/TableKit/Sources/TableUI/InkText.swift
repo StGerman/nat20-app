@@ -12,9 +12,8 @@ struct InkText: View {
             TimelineView(InkSchedule(until: ink.dry)) { time in
                 words.textRenderer(InkRenderer(ink: ink, now: time.date))
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(text)
-            .accessibilityAddTraits(.isStaticText)
+            // One text, whole from the start, whatever the pen has come to.
+            .accessibilityRepresentation { Text(text) }
             .transition(.identity)
         } else {
             Text(text).transition(.identity)
