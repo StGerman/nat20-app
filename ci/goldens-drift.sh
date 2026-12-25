@@ -35,7 +35,7 @@ for name in $names; do
   gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$goldens/$name?ref=$head" > "$scratch/$name"
 done
 # The fixtures ci/pull-goldens.sh takes beside the goldens.
-for name in arrivals.jsonl go-tape.jsonl; do
+for name in arrivals.jsonl go-tape.jsonl thinking-tape.jsonl; do
   gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/contract/seat/$name?ref=$head" > "$scratch/$name"
 done
 gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/generated/Wire.generated.swift?ref=$head" > "$scratch/Wire.generated.swift"
