@@ -248,7 +248,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 |---|---|
 | narration | Literata 18/28, `ink`; rows already read drop to `ink-2` |
 | speech | a 28 face and the name as a label in the system font, the words in Literata |
-| words (the player's) | as speech, the name in `accent` |
+| words (the player's) | as speech, the name in `accent`, at the trailing edge with the face outermost (below) |
 | act | one line in the system font, `ink-2` |
 | fact | the engine's fine print, 12.5/17 serif; its rolls fold into one quiet line under it (below) |
 | refused | the table's line when a move is refused or already spent, in the system font, `ink-2`; never "you typed it wrong" |
@@ -261,6 +261,11 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 | info | a ruled block in the system font |
 | end | a centred closing line and "leave the table" |
 
+- **Whose words: the player's own at the right** (Stas, 2026-12-25, decision 44). As in a messenger, what he said stands at the trailing edge, and the Narrator, the companions and everyone met stay at the leading one.
+  - **The block moves, not its lines.** The name stands by the face and the text ends beside it; inside the block every line starts at its left, since Apple's guide aligns a paragraph by its language and not by its place ([Right to left](https://developer.apple.com/design/human-interface-guidelines/right-to-left)). A long line keeps 48 clear on the left; a short one is as wide as its words.
+  - **The side is never the only sign.** The name in `accent` and the face stay: a chat study for a W3C symposium had a participant with partial sight who never noticed the messages on the right ([paper 107](https://www.w3.org/WAI/pages/about/projects/wai-coop/paper107.html)). VoiceOver reads the name before the words, as for everyone.
+  - **Only what he said.** His deeds (act, fact) and the rolls are the story's lines and stay at the left. So a fight, where he hardly speaks, looks as before.
+  - **On a wide window** the right is the edge of the reading column, not of the window, or his words stand too far from what they answer.
 - **The page waits for the reader** (Stas, 2026-12-25, decision 41). In the mill's yard seven told lines came in 36 s, about 300 words a minute, and the story ran to its foot at each of them: «игрок не успевает но экран продолжает скролится». Over 35 fight rounds of four games 9 outran a reader of 240 words a minute. The lines keep coming at the model's pace; the page now moves at the reader's.
   - **The first unread line** is the first one told after the player's last answer; once he has turned on, it is the first line that was not wholly on the screen when he did.
   - **The story follows new lines to its foot only until that line reaches the top**, 8 under the bar. Then the page is full: it stands still, new lines land under the dock, and the dock says "Read on" (§7.1).
@@ -545,6 +550,14 @@ Decided on 2026-12-25, after the mill's yard told a round faster than he could r
 | 41 | The story ran to its foot at every new line («выглядит это как чат») | The page waits at the first unread line; "Read on" in the dock turns it, and his moves do not cover what he has not read (§7.1, §7.2) | The same |
 | 42 | A fight that begins at once | A stop before every fight: who is against you, where they stand, who begins; the first turn shows after his tap (§7.2) | The same |
 | 43 | The fight shown on the plan, with one caption that changes | With the rework of Who's where, before v1 closes: «а 6 вместе с переработкой плана которую мы запланировали до закрытия v1» | The same |
+
+Decided on 2026-12-25, from three drawings of his own talk with the reeve (A, the companions at the right edge, which he asked to see; B, only the player at the right; C, the companions shifted by 48 with the face in front), and then held against Apple's guide and what is written about chats, as he asked:
+
+| # | Question | Decided | Recommended was |
+|---|---|---|---|
+| 44 | Which side each speaker stands on | B, as in a messenger: the player's own words at the right, everyone else at the left (§7.2) | C |
+
+What the check found: Apple says nothing about sides, but its guide reads an indent as "subordinate" ([Layout](https://developer.apple.com/design/human-interface-guidelines/layout)), which speaks against C. A study of 33 people found that the same message on the user's side was taken for the user's own ([UIST 2026](https://dl.acm.org/doi/full/10.1145/3830397.3841880)), which speaks against A, and Vera did the same for a second with Kit's words. Not found: a story app that sets words at the right without a bubble, so Stas judges that part on the phone.
 
 ## 16. Read by
 
