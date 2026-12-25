@@ -48,24 +48,54 @@ struct StoryRow: View {
         }
     }
 
-    /// A 28 face and the name over the words (design §7.2); the same speaker again keeps the face's room.
-    private var speech: some View {
-        HStack(alignment: .top, spacing: 10) {
-            if line.cont == true {
-                Color.clear.frame(width: 28, height: 1)
-            } else {
-                // The line where the reader meets this person starts with their face, larger (design §7.2).
-                Portrait(handle: line.person, name: line.who ?? "", size: line.meets ? 44 : 28, art: art).padding(.top, 2)
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                if line.cont != true, let who = line.who {
-                    Text(line.to.map { "\(who) → \($0)" } ?? who).font(.footnote.weight(.semibold))
-                        .foregroundStyle(line.beat == .words ? Theme.accent : Theme.ink2)
+    /// A 28 face and the name over the words (design §7.2). The player's own words stand at the trailing
+    /// edge on a quiet ground, their face outermost, as in a messenger (decisions 44, 45). The ground
+    /// reaches no further than where the others' words begin; the lines in it still start at the left.
+    @ViewBuilder private var speech: some View {
+        if line.beat == .words {
+            HStack(alignment: .top, spacing: 10) {
+                Spacer(minLength: 28)
+                VStack(alignment: .trailing, spacing: 4) {
+                    name
+                    said.padding(.horizontal, 12).padding(.vertical, 8).background(Theme.fill, in: Self.ground)
                 }
-                told(Text(line.text).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
+                face
+            }
+        } else {
+            HStack(alignment: .top, spacing: 10) {
+                face
+                VStack(alignment: .leading, spacing: 4) {
+                    name
+                    said
+                }
             }
         }
+    }
+
+    /// The same speaker again keeps the face's room.
+    @ViewBuilder private var face: some View {
+        if line.cont == true {
+            Color.clear.frame(width: 28, height: 1)
+        } else {
+            // The line where the reader meets this person starts with their face, larger (design §7.2).
+            Portrait(handle: line.person, name: line.who ?? "", size: line.meets ? 44 : 28, art: art).padding(.top, 2)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The corner by the face is tighter, so the ground reads as that face's.
+    private static let ground = UnevenRoundedRectangle(
+        topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 20, topTrailingRadius: 6)
+
+    @ViewBuilder private var name: some View {
+        if line.cont != true, let who = line.who {
+            Text(line.to.map { "\(who) → \($0)" } ?? who).font(.footnote.weight(.semibold))
+                .foregroundStyle(line.beat == .words ? Theme.accent : Theme.ink2)
+        }
+    }
+
+    private var said: some View {
+        told(Text(line.text).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
     }
 
     private var info: some View {

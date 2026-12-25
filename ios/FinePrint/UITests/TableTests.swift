@@ -41,6 +41,30 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(row.isHittable)
     }
 
+    /// Decisions 44, 45: the player's own words stand at the right with their face, everyone else's at the left.
+    func testThePlayersOwnWordsStandAtTheRight() throws {
+        let long = "She came through the water meadow with a red kerchief on, and she did not look at the mill once."
+        let table = try FakeTable(
+            party: Tale.party,
+            Tale.told + [
+                Tale.speech(15, "kit", "Then she passed you on the road, Sergeant?"), Tale.saying(16, long),
+                Tale.speech(17, "ilsa", "It is two days from here."),
+            ])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        let (mine, short) = (app.staticTexts[long], app.staticTexts["I knock."])
+        XCTAssertTrue(mine.waitForExistence(timeout: 10))
+        XCTAssertTrue(short.waitForExistence(timeout: 5))
+        let theirs = app.staticTexts["It is two days from here."]
+        XCTAssertTrue(theirs.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(short.frame.minX, app.frame.midX, "a short line hugs the right")
+        XCTAssertEqual(short.frame.maxX, mine.frame.maxX, accuracy: 24, "both end by the face")
+        XCTAssertGreaterThan(mine.frame.minX, theirs.frame.minX + 8, "a long line still stands off the left")
+        XCTAssertLessThan(theirs.frame.minX, app.frame.width / 4)
+        keep(app, "own words at the right")
+    }
+
     func testAGameThatStoppedOffersTheWayOut() throws {
         let table = try FakeTable(
             party: Tale.party,
