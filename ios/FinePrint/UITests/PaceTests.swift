@@ -19,20 +19,20 @@ final class PaceTests: XCTestCase {
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), speed: 120)
         app.buttons["link.last"].tap()
         XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: 10))
-        // Eleven seconds each at this speed.
-        table.play([Tale.telling(2), Tale.telling(3), Tale.ask])
-        XCTAssertTrue(hittable(line(2, in: app)))
-        sleep(2)
-        XCTAssertFalse(line(3, in: app).exists, "the next paragraph waits its turn")
+        // Over twenty seconds each at this speed: neither ends by itself while the test looks at it.
+        table.play([Tale.paragraph(2), Tale.paragraph(3), Tale.ask])
+        let (first, second) = (paragraph(2, in: app), paragraph(3, in: app))
+        XCTAssertTrue(hittable(first))
+        XCTAssertFalse(second.exists, "the next paragraph waits its turn")
         XCTAssertFalse(app.otherElements["dock.whole"].exists)
         keep(app, "a paragraph being written")
-        line(2, in: app).tap()
-        XCTAssertTrue(line(3, in: app).waitForExistence(timeout: 3), "a tap finishes the paragraph")
+        first.tap()
+        XCTAssertTrue(hittable(second), "a tap finishes the paragraph")
         XCTAssertFalse(app.otherElements["dock.whole"].exists)
         keep(app, "the next paragraph")
-        line(3, in: app).tap()
-        XCTAssertTrue(app.otherElements["dock.whole"].waitForExistence(timeout: 3), "his turn, after the last word")
-        XCTAssertTrue(line(3, in: app).isHittable)
+        second.tap()
+        // The moves may not fit under what is told: then his turn is a line in the dock.
+        XCTAssertTrue(readToTheMoves(app), "his turn, after the last word")
         keep(app, "all of it is written")
     }
 
@@ -51,6 +51,11 @@ final class PaceTests: XCTestCase {
             XCTAssertEqual(slider.value as? String, speed)
         }
         keep(app, "settings text speed")
+    }
+
+    /// A paragraph by its first line: a query takes no more than 128 letters.
+    private func paragraph(_ number: Int, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", Tale.line(number))).firstMatch
     }
 
     private func line(_ number: Int, in app: XCUIApplication) -> XCUIElement { app.staticTexts[Tale.line(number)] }
