@@ -56,10 +56,16 @@ struct DockView: View {
             line(face, folds: folds)
         }
         .padding(12)
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.height
-        } action: {
-            if case .whole(let question) = face { state.whole = (question, $0) }
+        // Each question is measured anew, though it be as tall as the one before it.
+        .background {
+            if case .whole(let question) = face {
+                Color.clear.onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    state.whole = (question, $0)
+                }
+                .id(question)
+            }
         }
     }
 
