@@ -48,7 +48,8 @@ final class TableTests: XCTestCase {
             party: Tale.party,
             Tale.told + [
                 Tale.speech(15, "kit", "Then she passed you on the road, Sergeant?"), Tale.saying(16, long),
-                Tale.speech(17, "ilsa", "It is two days from here."),
+                // His second line: the first one, where the reader meets him, has the larger face and starts further in.
+                Tale.speech(17, "kit", "It is two days from here."),
             ])
         defer { table.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
