@@ -55,8 +55,7 @@ public struct StoryLine: Equatable, Sendable, Encodable {
     /// Swift's own: the first line this person speaks in the story, where the reader meets their face.
     public var meets = false
     /// Swift's own (CON-59): a thing came into the hero's pack; written only when true.
-    // swiftlint:disable:next discouraged_optional_boolean - left out of the JSON when false, as `asks` is
-    public var found: Bool?
+    public var found: Bool?  // swiftlint:disable:this discouraged_optional_boolean - absent when false, as `asks` is
 
     init(_ beat: Beat, _ text: String, rolls: [String] = []) {
         self.beat = beat

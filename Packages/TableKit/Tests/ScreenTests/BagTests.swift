@@ -12,7 +12,8 @@ import Testing
     /// The panel's frame: Bren hurt, Ilsa down, Torva whole, and a goblin who is nobody's friend.
     private func frame(_ mode: String, search: Bool = false) -> String {
         let creature = { (handle: String, side: String, health: String) in
-            #"{"handle":"\#(handle)","name":"\#(handle)","side":"\#(side)","health":"\#(health)","conditions":[],"distance_ft":5,"in_reach":true}"#
+            #"{"handle":"\#(handle)","name":"\#(handle)","side":"\#(side)","health":"\#(health)","#
+                + #""conditions":[],"distance_ft":5,"in_reach":true}"#
         }
         let creatures = [creature("ilsa", "party", "down"), creature("torva", "party", "unhurt"), creature("goblin_2", "foes", "unhurt")]
         let me =
