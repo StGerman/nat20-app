@@ -11,6 +11,48 @@ final class PaceTests: XCTestCase {
         return app
     }
 
+    /// The story is written out a paragraph at a time, a tap finishes one, and his turn opens after the last
+    /// word (decision 46).
+    func testTheStoryIsWrittenOut() throws {
+        let table = try FakeTable(party: Tale.party, [Tale.saying(1, "I knock.")])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), speed: 120)
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: 10))
+        // Eleven seconds each at this speed.
+        table.play([Tale.telling(2), Tale.telling(3), Tale.ask])
+        XCTAssertTrue(hittable(line(2, in: app)))
+        sleep(2)
+        XCTAssertFalse(line(3, in: app).exists, "the next paragraph waits its turn")
+        XCTAssertFalse(app.otherElements["dock.whole"].exists)
+        keep(app, "a paragraph being written")
+        line(2, in: app).tap()
+        XCTAssertTrue(line(3, in: app).waitForExistence(timeout: 3), "a tap finishes the paragraph")
+        XCTAssertFalse(app.otherElements["dock.whole"].exists)
+        keep(app, "the next paragraph")
+        line(3, in: app).tap()
+        XCTAssertTrue(app.otherElements["dock.whole"].waitForExistence(timeout: 3), "his turn, after the last word")
+        XCTAssertTrue(line(3, in: app).isHittable)
+        keep(app, "all of it is written")
+    }
+
+    func testTheTextSpeedIsChosenInSettings() throws {
+        let table = try FakeTable(party: Tale.party, [Tale.saying(1, "I knock.")])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), speed: nil)
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.buttons["table.settings"].waitForExistence(timeout: 10))
+        app.buttons["table.settings"].tap()
+        let slider = app.sliders["settings.speed"]
+        for _ in 0..<3 where !(slider.exists && slider.isHittable) { app.swipeUp() }
+        // The middle comes last: it is the speed the app starts with.
+        for (place, speed) in [(0, "120 words a minute"), (1, "at once"), (0.5, "360 words a minute")] {
+            slider.adjust(toNormalizedSliderPosition: place)
+            XCTAssertEqual(slider.value as? String, speed)
+        }
+        keep(app, "settings text speed")
+    }
+
     private func line(_ number: Int, in app: XCUIApplication) -> XCUIElement { app.staticTexts[Tale.line(number)] }
 
     func testThePageWaitsForTheReader() throws {

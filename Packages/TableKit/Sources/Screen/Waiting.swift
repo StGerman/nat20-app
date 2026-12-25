@@ -44,17 +44,31 @@ extension PageView {
     /// Nil when a question is open, when the game is over, and where the table sends only a line of text:
     /// an older one, or one that says another phone took the seat.
     func waitingScreen() -> WaitingScreen? {
-        guard let hello, case .waiting(let line) = dock, line == nil || thinking != nil else { return nil }
-        let who = Set(thinking?.who ?? [])
+        guard hello != nil, case .waiting(let line) = dock, line == nil || thinking != nil else { return nil }
+        return party(thinking: Set(thinking?.who ?? []), row: waitingRow())
+    }
+
+    /// The party with nobody marked: the table while its last words are written out (decision 46). Nil
+    /// before the table's `hello`.
+    public func party() -> WaitingScreen? { hello == nil ? nil : party(thinking: [], row: nil) }
+
+    private func party(thinking who: Set<String>, row: WaitingScreen.Row?) -> WaitingScreen {
         // The wire gives the party no order of its own, so the handles' order keeps each face in its place.
-        let companions = (hello.hello.names ?? [:]).filter { $0.key != me }.sorted { $0.key < $1.key }
+        let companions = (hello?.hello.names ?? [:]).filter { $0.key != me }.sorted { $0.key < $1.key }
             .map { WaitingScreen.Companion(handle: $0.key, name: $0.value, thinking: who.contains($0.key)) }
-        return WaitingScreen(narrator: who.contains(Thinking.narrator), companions: companions, row: waitingRow())
+        return WaitingScreen(narrator: who.contains(Thinking.narrator), companions: companions, row: row)
+    }
+
+    /// The Narrator's line as far as the table has it. The one that opens a new place waits for its end:
+    /// it stands under the place's picture, and that comes with the line.
+    public var coming: StoryLine? {
+        if let plate = frame?.body["place"]?["plate"]?.string, plate != self.plate { return nil }
+        return spoken(preview).map { StoryLine(.narration, $0) }
     }
 
     /// The Narrator's coming words stand where the row would, so there is never one under them.
     private func waitingRow() -> WaitingScreen.Row? {
-        guard let lands = thinking?.lands, spoken(preview) == nil else { return nil }
+        guard let lands = thinking?.lands, coming == nil else { return nil }
         return lands == Thinking.narrator ? .narrator : .companion(handle: lands, name: named(lands))
     }
 

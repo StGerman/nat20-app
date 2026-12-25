@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Observation
 import Screen
 import Seat
@@ -31,7 +32,7 @@ public final class TableViewState {
 
     public var page: Page = .story {
         didSet {
-            if page == .story { storyDot = false }
+            if page == .story { storyDot = false } else { tell(story) }
             if oldValue == .map, page != .map { (showing, mapSheet) = ([], nil) }
             guard page == .map, oldValue != .map else { return }
             // The legend is open the first time the map opens in a game, folded after (spec P3).
@@ -54,6 +55,13 @@ public final class TableViewState {
         didSet { if reading.stand != stand { stand = reading.stand } }
     }
     private(set) var stand = Reading.Stand()
+    /// What of the story is written out, and the player's speed for it (decision 46).
+    private(set) var pen = Pen()
+    public var speed = TextSpeed.usual
+    /// Reduce Motion or VoiceOver: every row lands whole.
+    @ObservationIgnored var wholeRows = false
+    /// The story as last told, for the pen to go on with when a row is done.
+    @ObservationIgnored private var story: [StoryItem] = []
     /// The last line `stand` knows of; a newer one is not laid out yet.
     private(set) var laidOut: Int?
     /// Count the taps that ask the story for its foot, and for its next page.
@@ -133,6 +141,29 @@ public final class TableViewState {
     func opened(for question: String?) {
         if openedFor != question { openedFor = question }
     }
+
+    /// The story as it is told now. The pen writes only under the player's eyes: on another page all of
+    /// it lands whole, and waits there as unread text does.
+    func tell(_ items: [StoryItem], at now: Date = .now) {
+        story = items
+        pen.take(items, at: page == .story && !wholeRows ? speed : nil, now)
+    }
+
+    /// The row being written is done.
+    func turnToNext(at now: Date = .now) { tell(story, at: now) }
+
+    /// The page stands where the next row can be read.
+    func write(at now: Date = .now) { pen.begin(now) }
+
+    /// A tap on the story: the row being written shows whole, and the next one follows.
+    func hurry(at now: Date = .now) {
+        guard pen.until != nil else { return }
+        pen.finish(now)
+        tell(story, at: now)
+    }
+
+    /// Something told is not written out yet.
+    func writes(_ screen: Screen) -> Bool { pen.writes(StoryItem.all(screen, heldFrom: heldFrom)) }
 
     func told(upTo line: Int?) {
         if laidOut != line { laidOut = line }

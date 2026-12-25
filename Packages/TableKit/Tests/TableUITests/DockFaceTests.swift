@@ -10,8 +10,8 @@ import Testing
 @MainActor @Suite struct DockFaceTests {
     private let state = TableViewState()
 
-    /// The top bar ends at 100, and the dock's foot is at 760.
-    init() { (state.topBarBottom, state.dockBottom) = (100, 760) }
+    /// The top bar ends at 100, and the dock's foot is at 760. Rows land whole but where a test says otherwise.
+    init() { (state.topBarBottom, state.dockBottom, state.wholeRows) = (100, 760, true) }
 
     private func screen(_ messages: String...) throws -> Screen {
         let hello = Wire.HostMessage.HelloBody(
@@ -28,6 +28,7 @@ import Testing
 
     /// One row of the story, `tall`, laid out on a page that ends at the dock's one line.
     private func lay(_ screen: Screen, tall: CGFloat, page: CGFloat = 540) {
+        state.tell(StoryItem.all(screen, heldFrom: state.heldFrom))
         state.reading.answered(0, after: 0)
         let rows = Reading.Rows(told: 1) { $0 == 0 ? .init(top: 16, foot: 16 + tall) : nil }
         _ = state.reading.laid(.init(top: 0, foot: page, end: max(page, tall + 32)), rows)
@@ -36,6 +37,7 @@ import Testing
 
     @Test func aQuestionOpensByItselfOverWhatItDoesNotCover() throws {
         let screen = try screen(Self.ask)
+        state.tell(StoryItem.all(screen, heldFrom: nil))
         #expect(state.face(screen) == .measuring(Self.question), "nothing is measured yet")
         lay(screen, tall: 200)
         #expect(state.face(screen) == .measuring(Self.question))
@@ -71,11 +73,32 @@ import Testing
         #expect(state.face(asked) == .readOn)
         let ended = try screen(#"{"type":"event","seq":2,"event":{"kind":"end","text":"The end."}}"#)
         (state.heldFrom, state.page) = (nil, .story)
+        state.tell(StoryItem.all(ended, heldFrom: nil))
         #expect(state.face(ended) == .readOn)
         state.toFoot()
         #expect(state.face(ended) == .leave)
         state.heldFrom = 1
+        state.tell(StoryItem.all(asked, heldFrom: 1))
         #expect(state.face(asked) == .turnPage)
+    }
+
+    /// Decision 46: the moves, the way into a new place and the way out all wait for the last word.
+    @Test func nothingOpensBeforeTheLastWord() throws {
+        let (now, party) = (Date(timeIntervalSinceReferenceDate: 0), WaitingScreen(narrator: false, companions: []))
+        let asked = try screen(Self.ask)
+        #expect(state.face(asked) == .waiting(party), "the pen has not heard of it yet")
+        state.wholeRows = false
+        state.tell(StoryItem.all(asked, heldFrom: nil), at: now)
+        #expect(state.face(asked) == .waiting(party))
+        state.write(at: now)
+        #expect(state.face(asked) == .waiting(party))
+        state.turnToNext(at: now + 9)
+        #expect(state.face(asked) == .measuring(Self.question))
+        // On the map all of it has landed.
+        state.page = .map
+        let ended = try screen(#"{"type":"event","seq":2,"event":{"kind":"narration","speaker":"dm","text":"A wolf howls."}}"#)
+        state.tell(StoryItem.all(ended, heldFrom: nil), at: now + 9)
+        #expect(!state.writes(ended))
     }
 
     /// A card the player has said a word to, and is not asked any more.
@@ -97,6 +120,7 @@ import Testing
             state.reading.answered(0, after: 0)
             state.opened(for: nil)
             state.told(upTo: screen.view.story.last?.id)
+            state.tell(StoryItem.all(screen, heldFrom: nil))
             state.whole = (question, 400)
             // Forty points told, and `tall` more told or being written.
             var spans = [Reading.Span(top: 16, foot: 56), .init(top: 72, foot: 72 + tall)]

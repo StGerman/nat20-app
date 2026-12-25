@@ -15,6 +15,9 @@ struct Reading: Equatable {
         var top: CGFloat = 0
         var foot: CGFloat = 0
         var end: CGFloat = 0
+
+        /// The row can be read where it stands: whole, or from its top when it is taller than the page.
+        func shows(_ row: Span) -> Bool { row.foot <= foot + 12 || row.top <= top + 24 }
     }
 
     /// The rows as they are laid out: those told, with one after them while the next is awaited or

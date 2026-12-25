@@ -6,6 +6,10 @@ import SwiftUI
 struct StoryRow: View {
     let line: StoryLine
     let look: RowLook
+    /// The row's words as the pen writes them; nil for a row that landed whole.
+    let ink: Ink?
+    /// The pen is still at it: what stands under the words waits for the last of them.
+    let writing: Bool
     let art: ArtCache?
     let words: TableWords
     let openRoll: ([String]) -> Void
@@ -15,16 +19,16 @@ struct StoryRow: View {
         switch line.beat {
         case .narration where look.capped && line.text.first?.isLetter == true:
             VStack(alignment: .leading, spacing: 6) {
-                DropCapParagraph(text: line.text, read: look.read)
-                if !line.rolls.isEmpty { RolledLine(ids: line.rolls, words: words, open: openRoll) }
+                DropCapParagraph(text: line.text, read: look.read, ink: ink)
+                rolled
             }
             .padding(.top, 4)
         case .narration:
-            told(Text(line.text).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
+            told(InkText(text: line.text, ink: ink).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
         case .speech, .words:
             speech
         case .act:
-            told(Text(line.text).font(.subheadline).foregroundStyle(Theme.ink2))
+            told(InkText(text: line.text, ink: ink).font(.subheadline).foregroundStyle(Theme.ink2))
         case .fact where line.found == true:
             FoundLine(text: line.text, open: openBag)
         case .fact:
@@ -41,11 +45,15 @@ struct StoryRow: View {
     }
 
     /// The row's text, then the roll tokens it tells.
-    private func told(_ text: Text) -> some View {
+    private func told(_ text: some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             text.lineSpacing(Typeface.narrationSpacing).fixedSize(horizontal: false, vertical: true)
-            if !line.rolls.isEmpty { RolledLine(ids: line.rolls, words: words, open: openRoll) }
+            rolled
         }
+    }
+
+    @ViewBuilder private var rolled: some View {
+        if !line.rolls.isEmpty { RolledLine(ids: line.rolls, words: words, open: openRoll).opacity(writing ? 0 : 1) }
     }
 
     /// A 28 face and the name over the words (design §7.2). The player's own words stand at the trailing
@@ -95,7 +103,7 @@ struct StoryRow: View {
     }
 
     private var said: some View {
-        told(Text(line.text).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
+        told(InkText(text: line.text, ink: ink).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
     }
 
     private var info: some View {

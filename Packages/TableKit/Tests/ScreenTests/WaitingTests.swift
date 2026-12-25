@@ -57,6 +57,19 @@ import Testing
         #expect(writes.waiting?.narrator == true)
     }
 
+    /// The line that opens a new place stands under the place's picture, which comes with it (decision 46).
+    @Test func theLineThatOpensAPlaceWaitsForItsEnd() throws {
+        let place = #"{"type":"event","seq":1,"event":{"kind":"situation","place":{"name":"The yard","plate":"yard","plan":"yard"}}}"#
+        let said = #"{"type":"event","seq":2,"event":{"kind":"narration","speaker":"dm","text":"The yard is dark."}}"#
+        var view = greeted().reduce(.message(.busy(.init(lands: "dm", on: "The Narrator is thinking", who: ["dm"]))))
+        view = view.reduce(.message(try JSONDecoder().decode(Wire.HostMessage.self, from: Data(place.utf8))))
+        view = view.reduce(.message(.preview(.init(text: "The yard is"))))
+        #expect(view.coming == nil && Screen(view).waiting?.row == .narrator)
+        view = view.reduce(.message(try JSONDecoder().decode(Wire.HostMessage.self, from: Data(said.utf8))))
+        #expect(view.story.map(\.beat) == [.plate, .narration])
+        #expect(view.reduce(.message(.preview(.init(text: "A dog barks.")))).coming?.text == "A dog barks.")
+    }
+
     @Test func aWaitThatEndsWithNoLineLeavesNothing() {
         let waits = greeted().reduce(.message(.busy(.init(lands: "kit", on: "Kit is thinking", who: ["kit"]))))
         let done = Screen(waits.reduce(.message(.busy(.init()))))
