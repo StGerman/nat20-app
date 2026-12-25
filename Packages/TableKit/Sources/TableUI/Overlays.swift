@@ -9,12 +9,17 @@ struct OverlaySheet: View {
     let words: TableWords
     let art: ArtCache?
     let choose: (Int) -> Void
+    /// Sends the hero's own words: a thing's button on «Лист».
+    let say: (String) -> Void
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 switch overlay {
-                case .hero: HeroSheet(sheet: screen.sheet, later: Words(screen.chrome.language).text("ui.page.sheetLater"))
+                case .hero:
+                    HeroSheet(
+                        sheet: screen.sheet, later: Words(screen.chrome.language).text("ui.page.sheetLater"),
+                        words: BagWords(screen.chrome.language), art: art, say: say)
                 case .rolls(let ids): ForEach(ids, id: \.self) { roll($0) }
                 case .moves: moves
                 case .person(let id):
@@ -31,7 +36,9 @@ struct OverlaySheet: View {
         }
         .foregroundStyle(Theme.ink)
         .background(Theme.ground)
-        .presentationDetents([.medium, .large])
+        // «Лист» stands whole, as the canvas draws it: at half height an opened thing's buttons fall below the fold.
+        .presentationDetents(overlay == .hero ? [.large] : [.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     /// "Roll no. 11", what was rolled and by whom, in the engine's fine print.
@@ -61,16 +68,39 @@ struct OverlaySheet: View {
     }
 }
 
-/// «Лист» as grouped rows: the stats as tiles, the rest as a label over its parts.
+/// «Лист» as grouped rows: the stats as tiles, the bag under them, the rest as a label over its parts.
 struct HeroSheet: View {
     let sheet: SheetView
     let later: String
+    let words: BagWords
+    let art: ArtCache?
+    let say: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        if let title = sheet.title { Text(title).font(Typeface.place) }
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            if let title = sheet.title { Text(title).font(Typeface.place) }
+            Spacer(minLength: 0)
+            Button {
+                dismiss()
+            } label: {
+                Text(words.done).font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 36)
+                    .background(Theme.fill, in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("sheet.done")
+        }
         if let sub = sheet.sub { Text(sub).font(.subheadline).foregroundStyle(Theme.ink2) }
         if sheet.later { Text(later).font(.footnote).foregroundStyle(Theme.ink2) }
-        ForEach(Array(sheet.rows.enumerated()), id: \.offset) { _, row in
+        rows(sheet.stats)
+        if let bag = sheet.bag { BagRows(bag: bag, words: words, art: art, say: say) }
+        rows(sheet.rest)
+    }
+
+    private func rows(_ rows: [SheetView.Row]) -> some View {
+        ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
             switch row {
             case .tiles(let tiles):
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
