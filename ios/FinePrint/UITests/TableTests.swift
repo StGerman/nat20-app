@@ -70,7 +70,9 @@ final class TableTests: XCTestCase {
         XCTAssertFalse(app.buttons["give.osric_hale"].exists, "the reeve is not of the party")
         keep(app, "give to whom")
         app.buttons["give.torva"].tap()
-        XCTAssertTrue(app.buttons["dock.search"].waitForExistence(timeout: 5), "the sheet closes with the hero's words")
+        XCTAssertTrue(app.buttons["bag.give"].waitForNonExistence(timeout: 5), "the sheet closes with the hero's words")
+        XCTAssertTrue(app.buttons["story.found"].exists)
+        XCTAssertFalse(app.buttons["dock.search"].exists, "the words went to the table, which has the turn now")
     }
 
     func testLeaveReturnsToTheLinkAndLastTableComesBack() throws {
