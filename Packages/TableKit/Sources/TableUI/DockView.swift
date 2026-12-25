@@ -32,7 +32,13 @@ struct DockView: View {
                 HealthLine(hero: hero, hint: words.opensSheet) { state.overlay = .hero }
             }
             if state.heldFrom != nil {
-                turnLine
+                oneWay(.bookOpen, words.turnPage, turnPage).accessibilityIdentifier("dock.turnPage")
+            } else if screen.fightWaits {
+                oneWay(.swords, FightWords(screen.chrome.language).enter) {
+                    state.toFoot()
+                    actions.enterFight()
+                }
+                .accessibilityIdentifier("dock.enterFight")
             } else if ended, state.page == .story {
                 leaveLine
             } else if whole {
@@ -55,19 +61,19 @@ struct DockView: View {
         .padding(.horizontal, 12)
     }
 
-    /// One line under the health while a new place waits for the reader, on every page (decision 34).
-    private var turnLine: some View {
-        Button(action: turnPage) {
+    /// One line under the health while a new place or a fight waits for the reader, on every page
+    /// (decisions 34 and 42).
+    private func oneWay(_ mark: Mark, _ word: String, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) {
             HStack(spacing: 8) {
-                Mark.bookOpen.image.resizable().frame(width: 20, height: 20)
-                Text(words.turnPage).font(.body.weight(.semibold))
+                mark.image.resizable().frame(width: 20, height: 20)
+                Text(word).font(.body.weight(.semibold))
             }
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(Theme.accent, in: Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("dock.turnPage")
     }
 
     /// The game is over or has stopped, and the story's last line says why: the way out (design §7.2, §11).

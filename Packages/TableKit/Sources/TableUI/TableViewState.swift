@@ -124,11 +124,13 @@ public struct TableActions {
     public var settings: () -> Void
     /// The stage has shown the player's own roll, by its id.
     public var settle: (String) -> Void
+    /// The player goes into the fight that waits for them (decision 42).
+    public var enterFight: () -> Void
 
     public init(
         send: @escaping (Wire.PlayerIntent) -> Void, leave: @escaping () -> Void, settings: @escaping () -> Void,
-        settle: @escaping (String) -> Void
+        settle: @escaping (String) -> Void, enterFight: @escaping () -> Void
     ) {
-        (self.send, self.leave, self.settings, self.settle) = (send, leave, settings, settle)
+        (self.send, self.leave, self.settings, self.settle, self.enterFight) = (send, leave, settings, settle, enterFight)
     }
 }

@@ -25,7 +25,7 @@ extension PageView {
             if let card = body["card"], card.truthy { page.card = cardOf(page.card, card) }
             page.dock = page.dockFor()
             return page
-        case .engine: return page.engine(event)
+        case .engine: return page.fought(event).engine(event)
         case .book: return page.booked(event)
         case .narration: return page.narrated(event)
         case .info:

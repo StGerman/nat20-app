@@ -59,7 +59,7 @@ struct TableScreen: View {
     }
 
     private var actions: TableActions {
-        TableActions(send: store.answer, leave: leave, settings: settings, settle: store.settle)
+        TableActions(send: store.answer, leave: leave, settings: settings, settle: store.settle, enterFight: store.enterFight)
     }
 
     /// Before the first screen: leave is already there.

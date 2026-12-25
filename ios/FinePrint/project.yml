@@ -108,6 +108,8 @@ targets:
       - path: UITests
       - path: ../../Packages/TableKit/Tests/Goldens/green.tape.jsonl
         buildPhase: resources
+      - path: ../../Packages/TableKit/Tests/Goldens/yard.tape.jsonl
+        buildPhase: resources
     dependencies:
       - target: FinePrint
     settings:

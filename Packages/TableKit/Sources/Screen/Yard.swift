@@ -73,13 +73,17 @@ public enum Lens: Equatable, Sendable, Encodable {
 }
 
 /// A point in the engine's feet.
-private struct Feet {
+struct Feet {
     let x: Double
     let y: Double
 
     init(_ at: JSONValue?) {
         x = at?["x_ft"]?.number ?? 0
         y = at?["y_ft"]?.number ?? 0
+    }
+
+    func apart(_ other: Feet) -> Double {
+        ((x - other.x) * (x - other.x) + (y - other.y) * (y - other.y)).squareRoot()
     }
 }
 
