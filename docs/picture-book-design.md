@@ -557,7 +557,7 @@ From 2026-12-25, after three drawings of his own talk with the reeve (A, the com
 | # | Question | Decided | Recommended was |
 |---|---|---|---|
 | 44 | Which side each speaker stands on | B, as in a messenger: the player's own words at the right, everyone else at the left (§7.2) | C |
-| 45 | Bubbles for the players («а нам нужны пузыри для игроков?») | A ground under the player's own words only (§7.2), from three drawings (none, only his, every player's); his `/lgtm` on app #108, which builds it | The same |
+| 45 | Bubbles for the players («а нам нужны пузыри для игроков?») | A ground under the player's own words only (§7.2), from three drawings (none, only his, every player's); «Делаем "Пузырь только у Брена"»; built in app #108 | The same |
 
 What the check found: Apple says nothing about sides, but its guide reads an indent as "subordinate" ([Layout](https://developer.apple.com/design/human-interface-guidelines/layout)), which speaks against C. A study of 33 people found that the same message on the user's side was taken for the user's own ([UIST 2026](https://dl.acm.org/doi/full/10.1145/3830397.3841880)), which speaks against A, and Vera did the same for a second with Kit's words. Not found: a story app that sets words at the right without a bubble, which is where decision 45 comes from.
 

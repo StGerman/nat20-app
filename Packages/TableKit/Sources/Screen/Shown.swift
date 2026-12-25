@@ -17,7 +17,7 @@ extension PageView {
             // The panel frame waits for the narration of the step before it, or for the next decision.
             if page.endsTurn(event) { page.options = nil }
             page.frame = page.frame.flatMap { carryingMap(from: $0, to: event) } ?? event
-            return page
+            return page.met(event)
         case .options:
             page.spent = spentMoves(page.options, event)
             page.options = event
@@ -25,7 +25,7 @@ extension PageView {
             if let card = body["card"], card.truthy { page.card = cardOf(page.card, card) }
             page.dock = page.dockFor()
             return page
-        case .engine: return page.engine(event)
+        case .engine: return page.fought(event).engine(event)
         case .book: return page.booked(event)
         case .narration: return page.narrated(event)
         case .info:

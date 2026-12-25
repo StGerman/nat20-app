@@ -30,6 +30,8 @@ let swiftOnly: Set<String> = [
     "low",
     // Who is thinking and whose line comes next (decision 38, `WaitingTests`).
     "thinking", "waiting",
+    // A fight as it opened, and the stop before it (decision 42, `FightOpeningTests`).
+    "fights", "fightWaits",
 ]
 
 /// The first path where two values differ, or nil when they are the same.

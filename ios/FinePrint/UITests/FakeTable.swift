@@ -7,7 +7,7 @@ import Network
 final class FakeTable: @unchecked Sendable {
     let token = "0123456789abcdef0123456789abcdef"
     private let listener: NWListener
-    private let frames: [Data]
+    private var frames: [Data]
     private var connections: [NWConnection] = []
     private let queue = DispatchQueue(label: "fake-table")
 
@@ -49,6 +49,15 @@ final class FakeTable: @unchecked Sendable {
         return "fineprint://table?host=127.0.0.1&port=\(port)&token=\(token)"
     }
 
+    /// Sends more messages, as a tape writes them, to the seat that is already here.
+    func play(_ messages: [String]) {
+        let more = messages.compactMap { Self.frame(Data($0.utf8)) }
+        queue.sync {
+            frames += more
+            for connection in connections { more.forEach { send($0, on: connection) } }
+        }
+    }
+
     func stop() {
         listener.cancel()
         queue.sync { connections.forEach { $0.cancel() } }
@@ -58,11 +67,13 @@ final class FakeTable: @unchecked Sendable {
         connections.append(connection)
         connection.start(queue: queue)
         receive(connection)
-        for frame in frames {
-            let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
-            let context = NWConnection.ContentContext(identifier: "frame", metadata: [metadata])
-            connection.send(content: frame, contentContext: context, isComplete: true, completion: .idempotent)
-        }
+        for frame in frames { send(frame, on: connection) }
+    }
+
+    private func send(_ frame: Data, on connection: NWConnection) {
+        let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
+        let context = NWConnection.ContentContext(identifier: "frame", metadata: [metadata])
+        connection.send(content: frame, contentContext: context, isComplete: true, completion: .idempotent)
     }
 
     /// Reads and drops what the seat sends (`resume`, `intent`), so the socket stays open.

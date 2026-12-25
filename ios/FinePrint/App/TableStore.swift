@@ -106,6 +106,11 @@ final class TableStore {
         Task { show(await feed.settle(id)) }
     }
 
+    /// The player goes into the fight that opened: what the table sent since is shown (decision 42).
+    func enterFight() {
+        Task { show(await feed.enterFight()) }
+    }
+
     /// The map was opened: kept for this run at once, not only with the next screen (spec F3).
     func mapOpened() {
         guard view.mapSeen, let run = screen?.view.hello?.hello.run else { return }

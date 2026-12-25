@@ -65,6 +65,19 @@ public struct CallRunner: Sendable {
         await tokens.isSignedIn ? End(status: 0, code: nil, signedOut: false) : End(status: 401, code: nil, signedOut: true)
     }
 
+    /// The headers that keep a session's calls where ChatGPT cached them; without them the calls
+    /// spread over machines that share no cache (nat20-table AGT-198).
+    static let sessionHeaders = ["session-id", "session_id"]
+
+    /// The session a body belongs to: its `prompt_cache_key`, the one field of a body the device reads.
+    static func session(of body: Data) -> String? {
+        struct Named: Decodable {
+            let session: String?
+            enum CodingKeys: String, CodingKey { case session = "prompt_cache_key" }
+        }
+        return try? JSONDecoder().decode(Named.self, from: body).session
+    }
+
     private func post(_ body: Data, token: String, send: @Sendable (String) async -> Void) async -> End {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -72,6 +85,9 @@ public struct CallRunner: Sendable {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.setValue("text/event-stream", forHTTPHeaderField: "accept")
+        if let id = Self.session(of: body) {
+            for name in Self.sessionHeaders { request.setValue(id, forHTTPHeaderField: name) }
+        }
         do {
             let (bytes, response) = try await session.bytes(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
