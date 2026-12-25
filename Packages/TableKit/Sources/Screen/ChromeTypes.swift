@@ -197,4 +197,6 @@ public struct DockChrome: Equatable, Sendable, Encodable {
     public var fightLines: [Chrome.Move]?
     public var mainMade = false
     public var bonusLeft = false
+    /// Swift's own (CON-59): «Обыскать павших» after a fight.
+    public var search: SearchLine?
 }

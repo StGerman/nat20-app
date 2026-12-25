@@ -22,7 +22,7 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
 }
 
 @Test func everyMarkHasAFile() {
-    #expect(TableUI.Mark.allCases.count == 27)
+    #expect(TableUI.Mark.allCases.count == 29)
 }
 
 /// A face is asked for by its handle, then by the handle without its number, as the table's `faceFiles` serves it.

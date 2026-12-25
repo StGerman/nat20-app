@@ -54,6 +54,9 @@ public struct StoryLine: Equatable, Sendable, Encodable {
     public var chapterDrawing: PlaceDrawing?
     /// Swift's own: the first line this person speaks in the story, where the reader meets their face.
     public var meets = false
+    /// Swift's own (CON-59): a thing came into the hero's pack; written only when true.
+    // swiftlint:disable:next discouraged_optional_boolean - left out of the JSON when false, as `asks` is
+    public var found: Bool?
 
     init(_ beat: Beat, _ text: String, rolls: [String] = []) {
         self.beat = beat
@@ -202,6 +205,9 @@ public struct SheetMark: Equatable, Sendable, Encodable {
     public var number: Int
     public var me: String
     public var at: Int
+    /// Swift's own (CON-59), not in the goldens' sheet: the things and the purse as the table sent them.
+    public var things: [JSONValue]?
+    public var purse: String?
 
     private enum CodingKeys: String, CodingKey {
         case number = "n"

@@ -73,6 +73,9 @@ public struct TableFrame: View {
                 OverlaySheet(overlay: overlay, screen: screen, words: words, art: art) { move in
                     state.overlay = nil
                     actions.send(.option(.init(number: move)))
+                } say: { line in
+                    state.overlay = nil
+                    actions.send(.text(.init(text: line)))
                 }
             }
             .onChange(of: screen.view.ask?.id, initial: true) { _, id in
@@ -143,6 +146,7 @@ public struct TableFrame: View {
                 StoryView(
                     screen: screen, art: art, words: words, openRoll: { state.overlay = .rolls($0) },
                     showNote: { state.show($0.fresh, on: $0.fresh.first?.split(separator: ".").first.map(String.init)) },
+                    openBag: { state.overlay = .hero },
                     heldFrom: state.heldFrom, bars: (state.topBarBottom, state.dockTop)
                 )
                 .tag(TableViewState.Page.story)

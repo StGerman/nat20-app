@@ -27,6 +27,7 @@ struct DockLines: View {
             } else if let lead = dock.sheet?.lead ?? dock.sheet?.question {
                 Text(lead).font(Typeface.narration).foregroundStyle(Theme.ink)
             }
+            if let search = dock.search { SearchRow(text: search.line) { actions.send(.text(.init(text: search.says))) } }
             if lineCount > 6 {
                 // A long pick scrolls within the dock rather than run off the screen.
                 ScrollView { VStack(alignment: .leading, spacing: 6) { moves } }.frame(height: 340)
