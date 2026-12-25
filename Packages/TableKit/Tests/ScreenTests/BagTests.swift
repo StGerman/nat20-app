@@ -98,9 +98,13 @@ import Testing
             .parts(label: "Снаряжение", parts: ["кольчуга (на тебе)"]), .parts(label: "Черты", parts: ["Второе дыхание"]),
         ]
         var sheet = SheetView(title: nil, sub: nil, later: false, rows: rows)
-        sheet.bag = BagView(onYou: [], inPack: [], purse: "54 золотых.", friends: [], open: true)
+        sheet.bag = BagView(onYou: [], inPack: [], purse: "54 золотых, 70 медных.", friends: [], open: true)
         #expect(sheet.rest == [rows[3]])
         #expect(sheet.stats == [rows[0]])
+        let empty = SheetView.Row.parts(label: nil, parts: ["Кошелёк пуст."])
+        sheet = SheetView(title: nil, sub: nil, later: false, rows: [empty, rows[3]])
+        sheet.bag = BagView(onYou: [], inPack: [], purse: "Кошелёк пуст.", friends: [], open: true)
+        #expect(sheet.rest == [rows[3]])
     }
 
     @Test func onlyWhatTheHeroTookIsFound() throws {

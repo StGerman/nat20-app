@@ -122,9 +122,9 @@ extension SheetView {
         guard let bag else { return rows.filter { !$0.isTiles } }
         return rows.filter { row in
             guard case .parts(let label, let parts) = row else { return false }
-            if let label, equipmentLabels.contains(label) { return false }
-            guard let purse = bag.purse else { return true }
-            return parts.joined(separator: " · ") != purse
+            if let label { return !bagLabels.contains(label) }
+            // An empty purse is a sentence with no label.
+            return parts.joined(separator: " · ") != bag.purse
         }
     }
 
@@ -139,5 +139,5 @@ extension SheetView.Row {
     }
 }
 
-/// How the table's `/sheet` text heads its line of things, in its two languages.
-private let equipmentLabels: Set<String> = ["Equipment", "Снаряжение"]
+/// How the table's `/sheet` text heads its lines of things and of coins, in its two languages.
+private let bagLabels: Set<String> = ["Equipment", "Снаряжение", "Purse", "Кошелёк"]

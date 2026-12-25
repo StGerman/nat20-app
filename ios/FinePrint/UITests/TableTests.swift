@@ -51,7 +51,7 @@ final class TableTests: XCTestCase {
     /// The bag (docs/inventory-design.md §4): what was found opens the sheet, a thing opens in place to
     /// its buttons, and "Give…" asks whom.
     func testAFoundThingOpensTheBagAndIsGiven() throws {
-        let table = try FakeTable(tape: "bag-ru", upTo: 6)
+        let table = try FakeTable(tape: "bag-ru", upTo: 7)
         defer { table.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
         app.buttons["link.last"].tap()
