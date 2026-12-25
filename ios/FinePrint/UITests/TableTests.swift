@@ -18,8 +18,8 @@ final class TableTests: XCTestCase {
     /// and scrolled back it leads to the foot again.
     func testWhoIsThinkingShowsInTheStoryAndTheDock() throws {
         let table = try FakeTable(
-            party: Self.party,
-            Self.told + [
+            party: Tale.party,
+            Tale.told + [
                 #"{"message":{"type":"busy","on":"Torva is thinking","who":["kit","torva"],"lands":"torva"}}"#
             ])
         defer { table.stop() }
@@ -41,43 +41,10 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(row.isHittable)
     }
 
-    /// A line that lands never moves the page of a player who scrolled back to read; at the foot the
-    /// story follows the lines, and the player's own answer returns to it.
-    func testANewLineLeavesTheReaderWhereTheyAre() throws {
-        let table = try FakeTable(party: Self.party, Self.told)
-        defer { table.stop() }
-        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
-        app.buttons["link.last"].tap()
-        XCTAssertTrue(app.staticTexts[Self.tale(12)].waitForExistence(timeout: 10))
-        app.swipeDown()
-        let reading = try XCTUnwrap((1...12).map { app.staticTexts[Self.tale($0)] }.first { $0.exists && $0.isHittable })
-        let (line, stood) = (reading.label, reading.frame.minY)
-        // Three lines land, and the wait after them says they did.
-        table.play((14...16).map(Self.telling) + [Self.thinking("kit")])
-        let wait = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Thinking: Kit'")).firstMatch
-        XCTAssertTrue(wait.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts[line].frame.minY, stood, accuracy: 2, "the page moved under the reader")
-        keep(app, "lines landed under a reader")
-        // At the foot again, the story follows.
-        wait.tap()
-        XCTAssertTrue(hittable(app.staticTexts[Self.tale(16)]))
-        table.play([Self.telling(17), Self.telling(18)])
-        XCTAssertTrue(hittable(app.staticTexts[Self.tale(18)]))
-        // Scrolled back once more, the player's own words lead to the foot.
-        app.swipeDown()
-        table.play([#"{"seq":19,"event":{"kind":"said","intent":{"kind":"text","text":"I knock."},"text":"I knock."}}"#])
-        XCTAssertTrue(hittable(app.staticTexts["I knock."]))
-    }
-
-    private func hittable(_ element: XCUIElement) -> Bool {
-        let shown = expectation(for: NSPredicate(format: "exists == true AND hittable == true"), evaluatedWith: element)
-        return XCTWaiter().wait(for: [shown], timeout: 5) == .completed
-    }
-
     func testAGameThatStoppedOffersTheWayOut() throws {
         let table = try FakeTable(
-            party: Self.party,
-            Self.told + [
+            party: Tale.party,
+            Tale.told + [
                 #"{"seq":90,"event":{"kind":"end","text":"The game has stopped: your ChatGPT limit is reached."}}"#
             ])
         defer { table.stop() }
@@ -94,32 +61,12 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: 5))
     }
 
-    private static let party = ["bren": "Bren", "ilsa": "Ilsa", "kit": "Kit", "torva": "Torva"]
-    private static func tale(_ number: Int) -> String {
-        "\(number). The mill stands still over the black water, and nobody at the door says a word about the light in the loft."
-    }
-    private static func telling(_ number: Int) -> String {
-        #"{"seq":\#(number),"event":{"kind":"narration","speaker":"dm","text":"\#(tale(number))"}}"#
-    }
-    private static func thinking(_ who: String) -> String {
-        #"{"message":{"type":"busy","on":"\#(who) is thinking","who":["\#(who)"],"lands":"\#(who)"}}"#
-    }
-    /// Enough of a story to scroll back in, and the hero's health.
-    private static var told: [String] {
-        let me =
-            #"{"conditions":[],"effects":[],"handle":"bren","hp":17,"hp_max":20,"life_state":"conscious","name":"Bren","temp_hp":0}"#
-        let panel = #"{"creatures":[],"down":[],"mode":"explore","next":[],"me":\#(me)}"#
-        return (1...12).map(telling) + [
-            #"{"seq":13,"event":{"kind":"situation","situation":\#(panel)}}"#, #"{"message":{"type":"unnarrated"}}"#,
-        ]
-    }
-
     func testTheDockOpensWholeWhenAQuestionOpens() throws {
         let table = try FakeTable(tape: "green", upTo: 6)
         defer { table.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
         app.buttons["link.last"].tap()
-        XCTAssertTrue(app.otherElements["dock.whole"].waitForExistence(timeout: 10))
+        XCTAssertTrue(readToTheMoves(app))
         XCTAssertTrue(app.textFields["dock.field"].exists || app.textViews["dock.field"].exists)
         keep(app, "dock whole")
         // On Who's where the moves leave the yard in view: the open question is one line there.
@@ -164,7 +111,8 @@ final class TableTests: XCTestCase {
         defer { table.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
         app.buttons["link.last"].tap()
-        XCTAssertTrue(app.buttons["dock.search"].waitForExistence(timeout: 10))
+        XCTAssertTrue(readToTheMoves(app))
+        XCTAssertTrue(app.buttons["dock.search"].exists)
         keep(app, "after the fight, search and found")
         app.buttons["story.found"].tap()
         let things = app.buttons.matching(identifier: "bag.thing")
@@ -190,11 +138,11 @@ final class TableTests: XCTestCase {
         defer { table.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
         app.buttons["link.last"].tap()
-        XCTAssertTrue(app.otherElements["dock.whole"].waitForExistence(timeout: 10))
+        XCTAssertTrue(readToTheMoves(app))
         app.buttons["table.leave"].tap()
         XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: 5))
         app.buttons["link.last"].tap()
-        XCTAssertTrue(app.otherElements["dock.whole"].waitForExistence(timeout: 10), "the same moment, rebuilt from seq 0")
+        XCTAssertTrue(readToTheMoves(app), "the same moment, rebuilt from seq 0")
     }
 }
 

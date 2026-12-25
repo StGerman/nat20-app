@@ -12,7 +12,8 @@ final class FightTests: XCTestCase {
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
         app.buttons["link.last"].tap()
         let enter = app.buttons["dock.enterFight"]
-        XCTAssertTrue(enter.waitForExistence(timeout: 10))
+        let readOn = app.buttons["dock.readOn"]
+        for _ in 0..<12 where !enter.waitForExistence(timeout: 1) { if readOn.exists { readOn.tap() } }
         XCTAssertEqual(enter.label, "Into the fight")
         XCTAssertTrue(app.staticTexts["Against you"].isHittable)
         XCTAssertTrue(app.staticTexts["Goblin 4 goes first."].isHittable, "the whole block is in view")

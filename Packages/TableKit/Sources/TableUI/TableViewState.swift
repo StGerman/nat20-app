@@ -32,8 +32,6 @@ public final class TableViewState {
     public var page: Page = .story {
         didSet {
             if page == .story { storyDot = false }
-            // People takes the story's place on the screen, so the story comes back opened at its foot.
-            if page == .people { atFoot = true }
             if oldValue == .map, page != .map { (showing, mapSheet) = ([], nil) }
             guard page == .map, oldValue != .map else { return }
             // The legend is open the first time the map opens in a game, folded after (spec P3).
@@ -50,10 +48,21 @@ public final class TableViewState {
     public var showing: [String] = []
     public var mapSheet: String?
     private var notesSeen = 0
-    /// The story stands at its foot, where the next line lands; false once the player scrolls back.
-    var atFoot = true
-    /// Counts the taps that ask the story back to its foot.
+    /// How far the player has read, and what the rest of the screen needs of it (decision 41): the page
+    /// moves under a hand many times a second, `stand` changes only when something else should.
+    @ObservationIgnored var reading = Reading() {
+        didSet { if reading.stand != stand { stand = reading.stand } }
+    }
+    private(set) var stand = Reading.Stand()
+    /// The last line `stand` knows of; a newer one is not laid out yet.
+    private(set) var laidOut: Int?
+    /// Count the taps that ask the story for its foot, and for its next page.
     private(set) var footAsked = 0
+    private(set) var turnAsked = 0
+    /// The question the whole dock was opened for, by itself or by a tap: it stays open for it.
+    private(set) var openedFor: String?
+    /// How tall the whole dock is, and for which question.
+    var whole: (question: String, height: CGFloat)?
     public var typed = ""
     public var overlay: Overlay?
     /// A question opened while the player was on another page (spec F3).
@@ -65,10 +74,14 @@ public final class TableViewState {
     /// Where the bars stand over the pages, in the window: the story keeps their room as its margins.
     var topBarBottom: CGFloat = 0
     var dockTop: CGFloat = 0
+    var dockBottom: CGFloat = 0
     /// The line id of a new place held until the reader turns the page (decision 34).
     public var heldFrom: Int?
     /// The keyboard is up: the bar of four steps aside and the dock sits on the keyboard.
-    var keyboardUp = false
+    var keyboardUp = false {
+        // Whoever types has read: the last line moves up with the keyboard, clear of the dock.
+        didSet { if keyboardUp, !oldValue, page == .story { toFoot() } }
+    }
     public var storyDot = false
     /// The map was opened once in this game (spec F3, P3): kept by the store under the run.
     public var mapSeen: Bool
@@ -99,11 +112,30 @@ public final class TableViewState {
         page = .map
     }
 
-    /// The dock's words name a wait the player can't see: a tap on them shows it.
+    /// All that is told is read, and the story shows its foot, where the next line lands.
     func toFoot() {
         page = .story
-        atFoot = true
+        reading.readAll()
         footAsked += 1
+    }
+
+    /// "Read on": the next page of the story; from another page, the story where it stands.
+    func readOn() {
+        if page == .story { turnAsked += 1 } else { page = .story }
+    }
+
+    /// "Your turn": the dock opens over what is read.
+    func open(for question: String) {
+        openedFor = question
+        toFoot()
+    }
+
+    func opened(for question: String?) {
+        if openedFor != question { openedFor = question }
+    }
+
+    func told(upTo line: Int?) {
+        if laidOut != line { laidOut = line }
     }
 
     /// A new question is open: a dot on Story when the player is elsewhere. True when it is new.

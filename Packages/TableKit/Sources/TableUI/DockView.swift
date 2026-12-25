@@ -5,8 +5,9 @@ import SwiftUI
 
 /// The dock, "Moves first" (design §7.1, spec F4): with a question open on Story it is whole, the
 /// table's moves leading and the player's own words under them; with none it shows who at the table is
-/// thinking, and on Who's where, Map and People an open question is one line. Everything it offers comes
-/// from `Chrome`, never from its own rules.
+/// thinking, and on Who's where, Map and People an open question is one line. While text the player has
+/// not read waits under it, it is one line too (`DockFace`). Everything it offers comes from `Chrome`,
+/// never from its own rules.
 struct DockView: View {
     let screen: Screen
     @Bindable var state: TableViewState
@@ -18,48 +19,94 @@ struct DockView: View {
     @FocusState private var typing: Bool
 
     private var dock: DockChrome { screen.chrome.dock }
-    /// A card stays whole after the vote too, read-only, so the others' votes and the decision show.
-    private var whole: Bool { (dock.open || dock.card != nil) && state.page == .story }
     private var ended: Bool { dock.form == "ended" }
 
-    /// While the player types, the health line and the table's moves fold away; a card or a reaction
-    /// stays, and the line with it (design §7.1).
-    private var typingFolds: Bool { whole && typing && foldsWhileTyping(dock) }
-
     var body: some View {
+        let face = state.face(screen)
+        panel(face)
+            // The whole dock is measured behind the one line before it opens: it never covers unread text.
+            .background(alignment: .bottom) {
+                if let question = face.asked {
+                    panel(.whole(question)).fixedSize(horizontal: false, vertical: true).hidden().disabled(true).accessibilityHidden(true)
+                }
+            }
+            .tableGlass(in: RoundedRectangle(cornerRadius: 30))
+            .onGeometryChange(for: CGFloat.self) {
+                $0.frame(in: .global).maxY
+            } action: {
+                state.dockBottom = $0
+            }
+            .padding(.horizontal, 12)
+            // Opened by itself, it stays open for its question, whatever is told meanwhile; a card already
+            // answered gives way to what is.
+            .onChange(of: face, initial: true) { _, face in
+                if case .whole(let question) = face, dock.open { state.opened(for: question) }
+                if face == .readOn, !dock.open { state.opened(for: nil) }
+            }
+    }
+
+    private func panel(_ face: DockFace) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if !typingFolds, let hero = screen.chrome.me {
+            // While the player types, the health line and the table's moves fold away; a card or a
+            // reaction stays, and the line with it (design §7.1).
+            let folds = typing && foldsWhileTyping(dock)
+            if !folds, let hero = screen.chrome.me {
                 HealthLine(hero: hero, hint: words.opensSheet) { state.overlay = .hero }
             }
-            if state.heldFrom != nil {
-                oneWay(.bookOpen, words.turnPage, turnPage).accessibilityIdentifier("dock.turnPage")
-            } else if screen.fightWaits {
-                oneWay(.swords, FightWords(screen.chrome.language).enter) {
-                    state.toFoot()
-                    actions.enterFight()
-                }
-                .accessibilityIdentifier("dock.enterFight")
-            } else if ended, state.page == .story {
-                leaveLine
-            } else if whole {
-                VStack(alignment: .leading, spacing: 8) {
-                    if hasLines(screen), !typingFolds {
-                        DockLines(screen: screen, state: state, words: words, art: art, actions: actions)
-                    }
-                    if dock.open, fieldOpen { fieldRow }
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("dock.whole")
-            } else if let waiting = screen.waiting {
-                waitingLine(waiting)
-            } else {
-                folded
-            }
+            line(face, folds: folds)
         }
         .padding(12)
-        .tableGlass(in: RoundedRectangle(cornerRadius: 30))
-        .padding(.horizontal, 12)
+        // Each question is measured anew, though it be as tall as the one before it.
+        .background {
+            if case .whole(let question) = face {
+                Color.clear.onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    state.whole = (question, $0)
+                }
+                .id(question)
+            }
+        }
     }
+
+    @ViewBuilder private func line(_ face: DockFace, folds: Bool) -> some View {
+        switch face {
+        case .readOn:
+            quiet("chevron.down", words.readOn, Theme.ink, state.readOn).accessibilityIdentifier("dock.readOn")
+        case .yourTurn(let question):
+            quiet("chevron.up", words.yourTurn, Theme.accent) { state.open(for: question) }.accessibilityIdentifier("dock.yourTurn")
+        case .card(let question):
+            quiet("chevron.up", dock.card?.line ?? dock.placeholder, Theme.ink) { state.open(for: question) }
+                .accessibilityIdentifier("dock.card")
+        case .measuring:
+            Color.clear.frame(height: Self.lineHeight)
+        case .turnPage:
+            oneWay(.bookOpen, words.turnPage, turnPage).accessibilityIdentifier("dock.turnPage")
+        case .intoFight:
+            oneWay(.swords, FightWords(screen.chrome.language).enter) {
+                state.toFoot()
+                actions.enterFight()
+            }
+            .accessibilityIdentifier("dock.enterFight")
+        case .leave:
+            leaveLine
+        case .whole:
+            VStack(alignment: .leading, spacing: 8) {
+                if hasLines(screen), !folds {
+                    DockLines(screen: screen, state: state, words: words, art: art, actions: actions)
+                }
+                if dock.open, fieldOpen { fieldRow }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("dock.whole")
+        case .waiting(let waiting):
+            waitingLine(waiting)
+        case .folded:
+            folded
+        }
+    }
+
+    private static let lineHeight: CGFloat = 48
 
     /// One line under the health while a new place or a fight waits for the reader, on every page
     /// (decisions 34 and 42).
@@ -70,8 +117,25 @@ struct DockView: View {
                 Text(word).font(.body.weight(.semibold))
             }
             .foregroundStyle(Theme.onAccent)
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .frame(maxWidth: .infinity, minHeight: Self.lineHeight)
             .background(Theme.accent, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// The same line where the reader only turns the page or opens the moves (decision 41): it decides
+    /// nothing, so it is not filled with the accent.
+    private func quiet(_ arrow: String, _ word: String, _ colour: Color, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) {
+            HStack(spacing: 8) {
+                Image(systemName: arrow).font(.subheadline.weight(.semibold))
+                Text(word).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 14)
+            .foregroundStyle(colour)
+            .frame(maxWidth: .infinity, minHeight: Self.lineHeight)
+            .background(Theme.fill, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -91,7 +155,7 @@ struct DockView: View {
     /// words name the wait instead, and a tap goes back to it.
     private func waitingLine(_ waiting: WaitingScreen) -> some View {
         let said = WaitingWords(screen.chrome.language)
-        let inSight = state.page == .story && state.atFoot
+        let inSight = state.page == .story && state.stand.atFoot
         return Button(action: state.toFoot) {
             PartyRow(waiting: waiting, line: said.line(waiting, on: screen.view.busy, footInSight: inSight), art: art)
                 .contentShape(Rectangle())
