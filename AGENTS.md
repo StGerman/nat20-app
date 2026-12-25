@@ -6,7 +6,20 @@ Codex reads this file when it reviews a PR here. `CLAUDE.md` holds the rules for
 
 ## Code Review Rules
 
-Report only defects that a player, Stas or the table would hit. Leave formatting, lint limits and naming to CI (`ci/lint.sh`), and visual taste to Stas. Each rule below is P1.
+Do a full engineering review first: correctness, concurrency, error handling, resource leaks, security. The rules below add what this repo needs; they never narrow that review. Leave formatting, lint limits and naming to CI (`ci/lint.sh`), and visual taste to Stas. Breaking a rule below is P1, except under Keep it simple, which is P2.
+
+### Races and lost state
+
+For each `await`, ask what another task, a reconnect or the app leaving the screen can change before it returns.
+
+- Flag an actor that checks its state, awaits, and then acts on the old answer; a callback or task of a closed socket or an earlier table that still changes the current one; and a task nobody cancels.
+- Flag UI state changed off the main actor or left waiting for good after a failure, an error swallowed with nothing shown or retried, and `@unchecked Sendable` or `nonisolated(unsafe)` with no lock behind it.
+- Flag an event applied twice, dropped or out of order across a reconnect, a call or player's answer sent twice, and the wrong seat or turn shown as the player's.
+- Flag a test that relies on a sleep or on scheduling luck.
+
+### Keep it simple
+
+- Flag, with the shorter version named: an abstraction with one user (a protocol with one implementation outside tests, a generic with one type, a wrapper that only forwards), an option or parameter nobody sets, code for a case that cannot happen, a compatibility path nothing reads, and dead code the PR leaves behind. Judge what the PR adds, not what was there, and do not ask for a new abstraction to remove a small repetition.
 
 ### Wire and generated files
 
@@ -26,7 +39,12 @@ Report only defects that a player, Stas or the table would hit. Leave formatting
 
 ### What the player reads
 
+- Flag navigation or accessibility that stops a player from finishing a step.
 - Every table word comes from `Words` (`Words.generated.swift`), never copied into Swift by hand. The app's own words carry English and Russian both, and the Russian says «ты» to the player, never «вы». Flag a visible line in one language only, or a table word typed by hand.
+
+### Private data
+
+- Flag a player's words, a game's transcript or another person's data in a log, telemetry or a file the feature does not need.
 
 ### The Mac's table launcher
 
