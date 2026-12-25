@@ -97,9 +97,7 @@ final class TableTests: XCTestCase {
         app.buttons["dock.hero"].tap()
         XCTAssertTrue(app.scrollViews["overlay.hero"].waitForExistence(timeout: 5))
         keep(app, "sheet from the health line")
-        // Dragged by its top edge to the foot of the screen: a quick swipe is lost on a slow simulator.
-        let edge = app.scrollViews["overlay.hero"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
-        edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        app.buttons["sheet.done"].tap()
         XCTAssertTrue(app.scrollViews["overlay.hero"].waitForNonExistence(timeout: 5))
     }
 
@@ -116,6 +114,34 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(app.buttons["Dare"].waitForExistence(timeout: 5))
         for name in ["Plain", "Fireside", "Appetite", "Defence"] { XCTAssertTrue(app.buttons[name].exists, name) }
         keep(app, "voice choices")
+    }
+
+    /// The bag (docs/inventory-design.md §4): what was found opens the sheet, a thing opens in place to
+    /// its buttons, and "Give…" asks whom.
+    func testAFoundThingOpensTheBagAndIsGiven() throws {
+        let table = try FakeTable(tape: "bag-ru", upTo: 7)
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.buttons["dock.search"].waitForExistence(timeout: 10))
+        keep(app, "after the fight, search and found")
+        app.buttons["story.found"].tap()
+        let things = app.buttons.matching(identifier: "bag.thing")
+        XCTAssertTrue(things.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(things.count, 5)
+        keep(app, "the bag")
+        app.buttons["Плащ-оберег"].tap()
+        XCTAssertTrue(app.buttons["Надеть"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["bag.give"].isHittable, "an opened thing shows its buttons with no scrolling")
+        keep(app, "the cloak open")
+        app.buttons["bag.give"].tap()
+        XCTAssertTrue(app.buttons["give.torva"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["give.osric_hale"].exists, "the reeve is not of the party")
+        keep(app, "give to whom")
+        app.buttons["give.torva"].tap()
+        XCTAssertTrue(app.buttons["bag.give"].waitForNonExistence(timeout: 5), "the sheet closes with the hero's words")
+        XCTAssertTrue(app.buttons["story.found"].exists)
+        XCTAssertFalse(app.buttons["dock.search"].exists, "the words went to the table, which has the turn now")
     }
 
     func testLeaveReturnsToTheLinkAndLastTableComesBack() throws {

@@ -60,6 +60,7 @@ extension PageView {
             (out.fightLines, out.mainMade, out.bonusLeft) = fightLines(listed, words: words)
         }
         out.card = cardChrome()
+        out.search = searchLine()
         if case .moves(_, let prompt, let options) = dock, prompt == .combatTurn, let budget = options?.body["budget"], budget.truthy {
             let feet = budget["movement_ft"]?.number ?? 0
             let walk = words.fill("ui.page.feet", numeral(feet)).replacingOccurrences(

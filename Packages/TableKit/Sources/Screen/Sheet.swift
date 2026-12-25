@@ -32,6 +32,8 @@ public struct SheetView: Equatable, Sendable, Encodable {
     /// No sheet yet, or one older than the character: «Лист» says a fresh one comes later.
     public var later: Bool
     public var rows: [Row]
+    /// Swift's own (CON-59): the hero's things, nil while the table has sent none.
+    public var bag: BagView?
 }
 
 extension PageView {
@@ -44,6 +46,7 @@ extension PageView {
         let cut = head.flatMap { match(#"^(.+?)(?::|,)\s+(.+)$"#, $0) }
         var view = SheetView(title: cut?[1] ?? head, sub: cut?[2], later: sheet == nil || old, rows: [])
         guard sheet != nil else { return view }
+        view.bag = bagView()
         let words = Words(language)
         let mine = panel?["me"]
         view.rows = lines.dropFirst().map { line in

@@ -12,6 +12,8 @@ struct StoryView: View {
     let openRoll: ([String]) -> Void
     /// «Показать» on a line of new ink: the map opens at the note.
     let showNote: (MapNote) -> Void
+    /// A tap on what came into the pack: «Лист» opens on the bag.
+    let openBag: () -> Void
     /// A new place waiting for the reader to turn the page (decision 34): its line and all after it wait.
     var heldFrom: Int?
     /// Where the top bar ends and the dock begins, in the window: the text keeps clear of the bars at
@@ -33,7 +35,7 @@ struct StoryView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
                     ForEach(rows, id: \.key) { row in
-                        StoryRow(line: row.line, look: row.look, art: art, words: words, openRoll: openRoll).id(row.key)
+                        StoryRow(line: row.line, look: row.look, art: art, words: words, openRoll: openRoll, openBag: openBag).id(row.key)
                             .padding(.top, row.key == rows.first?.key && row.line.picture != nil ? -(margins.top + 16) : 0)
                         ForEach(Array(notes(after: row.line.id).enumerated()), id: \.offset) { _, note in
                             NoteLine(words: MapWords(screen.chrome.language)) { showNote(note) }
@@ -135,6 +137,7 @@ struct StoryRow: View {
     let art: ArtCache?
     let words: TableWords
     let openRoll: ([String]) -> Void
+    let openBag: () -> Void
 
     var body: some View {
         switch line.beat {
@@ -150,6 +153,8 @@ struct StoryRow: View {
             speech
         case .act:
             told(Text(line.text).font(.subheadline).foregroundStyle(Theme.ink2))
+        case .fact where line.found == true:
+            FoundLine(text: line.text, open: openBag)
         case .fact:
             told(Text(line.text).font(Typeface.finePrint).foregroundStyle(Theme.ink2))
         case .place:

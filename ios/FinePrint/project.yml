@@ -74,6 +74,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Fine Print
+        # XcodeGen writes 1.0 here unless told otherwise.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
