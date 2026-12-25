@@ -45,6 +45,8 @@ import Testing
 final class FakeResponses: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var answer: (_ n: Int, _ auth: String?) -> (Int, String) = { _, _ in (500, "") }
     nonisolated(unsafe) static var heard: [String?] = []
+    /// Each request's session headers, in `CallRunner.sessionHeaders`' order.
+    nonisolated(unsafe) static var sessions: [[String?]] = []
 
     override static func canInit(with request: URLRequest) -> Bool { request.url?.host == "responses.test" }
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -52,6 +54,7 @@ final class FakeResponses: URLProtocol, @unchecked Sendable {
     override func startLoading() {
         let auth = request.value(forHTTPHeaderField: "authorization")
         Self.heard.append(auth)
+        Self.sessions.append(CallRunner.sessionHeaders.map { request.value(forHTTPHeaderField: $0) })
         let (status, body) = Self.answer(Self.heard.count, auth)
         let url = request.url ?? URL(fileURLWithPath: "/")
         if let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: [:]) {
@@ -105,7 +108,10 @@ func runner(_ tokens: Tokens = Tokens()) -> CallRunner {
 
 extension UsesFakeResponses {
     @Suite struct CallRunnerTests {
-        init() { FakeResponses.heard = [] }
+        init() {
+            FakeResponses.heard = []
+            FakeResponses.sessions = []
+        }
 
         @Test func aCallStreamsEveryPayloadVerbatim() async {
             FakeResponses.answer = { _, _ in (200, "event: x\ndata: {\"type\":\"a\"}\n\ndata: {\"type\":\"b\"}\n\n") }
@@ -121,6 +127,18 @@ extension UsesFakeResponses {
             let end = await runner().run(body: Data("{}".utf8)) { _ in }
             #expect(end.status == 200)
             #expect(FakeResponses.heard == ["Bearer old", "Bearer new"])
+        }
+
+        @Test func aBodysSessionGoesInTheHeadersOfEveryTry() async {
+            FakeResponses.answer = { _, auth in auth == "Bearer new" ? (200, "data: ok\n\n") : (401, "{}") }
+            _ = await runner().run(body: Data(#"{"prompt_cache_key":"s1"}"#.utf8)) { _ in }
+            #expect(FakeResponses.sessions == [["s1", "s1"], ["s1", "s1"]])
+        }
+
+        @Test func aBodyWithNoSessionSendsNoSessionHeader() async {
+            FakeResponses.answer = { _, _ in (200, "data: ok\n\n") }
+            _ = await runner().run(body: Data("{}".utf8)) { _ in }
+            #expect(FakeResponses.sessions == [[nil, nil]])
         }
 
         @Test func a401AfterAGoodRefreshForgetsTheSignIn() async {
