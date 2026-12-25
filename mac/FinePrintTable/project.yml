@@ -57,6 +57,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Fine Print Table
+        # XcodeGen writes 1.0 here unless told otherwise.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         # A menu-bar item: no Dock icon, no main window.
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.developer-tools

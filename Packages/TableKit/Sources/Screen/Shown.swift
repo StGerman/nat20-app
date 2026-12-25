@@ -114,7 +114,10 @@ extension PageView {
         var page = self
         if either("seat.sheet").contains(title) {
             page.overlay = nil
-            page.sheet = SheetMark(title: title, text: text, number: (sheet?.number ?? 0) + 1, me: meMark, at: happened)
+            var mark = SheetMark(title: title, text: text, number: (sheet?.number ?? 0) + 1, me: meMark, at: happened)
+            mark.things = event.body["sheet"]?["things"]?.array
+            mark.purse = event.body["sheet"]?["purse"]?.string
+            page.sheet = mark
         } else if ["seat.where", "seat.log", "seat.usage", "seat.options"].flatMap(either).contains(title) {
             page.overlay = Overlay(title: title, text: text, data: event, number: (overlay?.number ?? 0) + 1)
         } else if either("seat.notAccepted").contains(title) {
@@ -176,6 +179,7 @@ extension PageView {
         let roll = event.body["roll"]?.string ?? ""
         var row = StoryLine(.fact, text, rolls: roll.isEmpty ? [] : [roll])
         row.event = kind
+        if isFound(detail) { row.found = true }
         if let actor = detail?["actor"]?.string, !actor.isEmpty { row.actor = actor }
         return row
     }

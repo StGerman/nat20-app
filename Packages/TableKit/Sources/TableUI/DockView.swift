@@ -137,5 +137,5 @@ func hasLines(_ screen: Screen) -> Bool {
         || screen.view.card?.card["text"]?.string != nil
         || (dock.sheet?.lead ?? dock.sheet?.question) != nil
         || dock.sheet?.reaction != nil || dock.sheet?.forced == true
-        || !dock.chips.isEmpty || dock.more != nil
+        || !dock.chips.isEmpty || dock.more != nil || dock.search != nil
 }
