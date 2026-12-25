@@ -44,12 +44,15 @@ import Testing
         #expect(abs((peaks.last ?? 0) - peaks[peaks.count - 2] - 2.6) < 0.05)
     }
 
-    /// The bars' room is part of the way down, never a reason to be away from the foot.
+    /// The bars' room is part of the way down, never a reason to be away from the foot. As an iPhone 17
+    /// tells it at a story's end: the scroll view is 874 high, and `containerSize` leaves the insets out.
     @Test func theStorysPageIsWhatIsClearOfTheBars() {
         let scroll = ScrollGeometry(
-            contentOffset: CGPoint(x: 0, y: 1_400), contentSize: CGSize(width: 390, height: 2_000),
-            contentInsets: EdgeInsets(top: 60, leading: 0, bottom: 200, trailing: 0), containerSize: CGSize(width: 390, height: 800))
-        #expect(StoryLayout.Place(scroll).page == .init(top: 1_460, foot: 2_000, end: 2_000))
+            contentOffset: CGPoint(x: 0, y: 1_921), contentSize: CGSize(width: 402, height: 2_583),
+            contentInsets: EdgeInsets(top: 114, leading: 0, bottom: 212, trailing: 0), containerSize: CGSize(width: 402, height: 548))
+        #expect(StoryLayout.Place(scroll).page(in: 874) == Reading.Page(top: 2_035, foot: 2_583, end: 2_583))
+        #expect(StoryLayout.Place(scroll).holds((top: 114, bottom: 212)))
+        #expect(!StoryLayout.Place(scroll).holds((top: 0, bottom: 0)), "the bars are not measured yet")
     }
 
     @MainActor @Test func aTapOnTheWaitReturnsToTheFootOfTheStory() {
