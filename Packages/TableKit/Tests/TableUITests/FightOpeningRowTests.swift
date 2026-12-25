@@ -23,4 +23,13 @@ import Testing
         #expect(ru.first("Торва") == "Начинает Торва.")
         #expect([en.first(nil), ru.first(nil)] == ["You go first.", "Начинаешь ты."])
     }
+
+    /// With no picture a face is its name's initial, so a wolf beside a goblin is not drawn as a second goblin.
+    @MainActor @Test func eachFaceStandsUnderItsOwnName() {
+        let pack = FightOpening.Foes(
+            each: [.init(handle: "goblin_1", name: "Goblin"), .init(handle: "wolf_1", name: "Wolf")], spot: .open)
+        let row = FightOpeningRow(fight: FightOpening(foes: [pack]), words: FightWords("en"), art: nil, read: false)
+        #expect(row.portraits(pack).map(\.name) == ["Goblin", "Wolf"])
+        #expect(row.portraits(pack).map(\.handle) == ["goblin_1", "wolf_1"])
+    }
 }

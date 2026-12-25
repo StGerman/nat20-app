@@ -42,12 +42,16 @@ struct FightOpeningRow: View {
         return Self.face + CGFloat(most - 1) * Self.step
     }
 
+    /// Each foe under their own name: a face the table has no picture for shows that name's initial.
+    func portraits(_ foes: FightOpening.Foes) -> [Portrait] {
+        foes.each.prefix(Self.faces).map { Portrait(handle: $0.handle, name: $0.name, size: Self.face, art: art) }
+    }
+
     private func row(_ foes: FightOpening.Foes) -> some View {
         HStack(spacing: 14) {
             HStack(spacing: Self.step - Self.face) {
-                ForEach(foes.each.prefix(Self.faces), id: \.handle) { foe in
-                    Portrait(handle: foe.handle, name: foe.name, size: Self.face, art: art)
-                        .background { Circle().fill(Theme.ground).padding(-2) }
+                ForEach(portraits(foes), id: \.handle) { face in
+                    face.background { Circle().fill(Theme.ground).padding(-2) }
                 }
             }
             .frame(width: facesWidth, alignment: .leading)
