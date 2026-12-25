@@ -1,7 +1,8 @@
 import Screen
 
 /// One row of the story as it is drawn, in reading order: what was told, then the row held open for
-/// what comes next. Rows are only ever added at the end, so a row keeps its place in the count.
+/// what comes next. Rows are added at the end, so a row keeps its place in the count; only a place's
+/// opener goes above its narration, and the reader is then taken to be a row further back, never on.
 enum StoryItem: Identifiable {
     case line(StoryLine, look: RowLook, key: Int)
     /// New ink on the map (design §6.1).

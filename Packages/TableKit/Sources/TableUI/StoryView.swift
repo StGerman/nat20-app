@@ -26,7 +26,7 @@ struct StoryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The text's own space, so a row's place in it does not change as the page moves.
-    private static let space = "story"
+    nonisolated private static let space = "story"
 
     private var margins: (top: CGFloat, bottom: CGFloat) {
         guard frame.height > 0, bars.dock > 0 else { return (0, 0) }
@@ -99,15 +99,16 @@ struct StoryView: View {
     /// Notes what of the story has been read, and moves the page where it goes next.
     private func read(_ items: [StoryItem], _ reader: ScrollViewProxy, in seconds: Double = 0.2) {
         // Until the bars are measured and their room is in the page, rows under the dock would count as read.
-        guard bars.dock > 0, layout.place.margins(atLeast: margins) else { return }
-        if !layout.opened { state.reading.opened() }
+        guard layout.place.holds(margins) else { return }
+        if layout.opened == nil { state.reading.opened() }
+        let opened = layout.opened ?? .now
+        if !items.isEmpty { layout.opened = opened }
         let told = items.count { $0.told }
         let rows = Reading.Rows(told: told, writing: items.last?.id == .preview, more: items.count > told) { layout.span(items, $0) }
-        let step = state.reading.laid(layout.place.page, rows)
+        let step = state.reading.laid(layout.place.page(in: frame.height), rows)
         if told == 0 || rows.span(told - 1) != nil || state.stand.waits { state.told(upTo: screen.view.story.last?.id) }
-        // The story opens at its place; it does not run there.
-        if let step { go(step, items, reader, in: layout.opened ? seconds : 0) }
-        layout.opened = true
+        // The story opens at its place, and does not run there while the table tells it from the start.
+        if let step { go(step, items, reader, in: opened.duration(to: .now) < .seconds(1) ? 0 : seconds) }
     }
 
     private func go(_ step: Reading.Step, _ items: [StoryItem], _ reader: ScrollViewProxy, in seconds: Double) {
@@ -141,25 +142,27 @@ struct StoryView: View {
 /// redraws nothing.
 @MainActor
 final class StoryLayout {
-    /// The scroll as the system tells it: the bars' room is part of the content's margins.
+    /// The scroll as the system tells it: the bars' room is part of the insets, and so is the empty room
+    /// over a story shorter than the page.
     struct Place: Equatable {
         var offset: CGFloat = 0
-        var height: CGFloat = 0
         var content: CGFloat = 0
         var top: CGFloat = 0
         var bottom: CGFloat = 0
 
-        var page: Reading.Page { .init(top: offset + top, foot: offset + height - bottom, end: content) }
+        /// `height` is the whole scroll view's: the system's `containerSize` leaves the insets out.
+        func page(in height: CGFloat) -> Reading.Page { .init(top: offset + top, foot: offset + height - bottom, end: content) }
 
-        func margins(atLeast margins: (top: CGFloat, bottom: CGFloat)) -> Bool {
-            height > 0 && top > margins.top - 1 && bottom > margins.bottom - 1
+        /// The bars' room is measured, and the system has it.
+        func holds(_ margins: (top: CGFloat, bottom: CGFloat)) -> Bool {
+            margins.bottom > 0 && top > margins.top - 1 && bottom > margins.bottom - 1
         }
     }
 
     var spans: [StoryItem.Key: Reading.Span] = [:]
     var place = Place()
-    /// The page has been put at its place once.
-    var opened = false
+    /// When the first rows were put at their place.
+    var opened: ContinuousClock.Instant?
 
     func span(_ items: [StoryItem], _ index: Int) -> Reading.Span? {
         items.indices.contains(index) ? spans[items[index].id] : nil
@@ -169,7 +172,7 @@ final class StoryLayout {
 extension StoryLayout.Place {
     init(_ scroll: ScrollGeometry) {
         self.init(
-            offset: scroll.contentOffset.y, height: scroll.containerSize.height, content: scroll.contentSize.height,
-            top: scroll.contentInsets.top, bottom: scroll.contentInsets.bottom)
+            offset: scroll.contentOffset.y, content: scroll.contentSize.height, top: scroll.contentInsets.top,
+            bottom: scroll.contentInsets.bottom)
     }
 }
