@@ -62,6 +62,8 @@ public struct PageView: Equatable, Sendable, Encodable {
     /// Swift's own: the party's map as last sent, and the story's lines of new ink on it (MAP-40).
     public var partyMap: PartyMap?
     public var mapNotes: [MapNote] = []
+    /// Swift's own (decision 42): every fight as it opened, each after its row of the story.
+    public var fights: [FightOpening] = []
     /// Swift's own (CON-88): the arrivals book while a visit is open, and the clerk's lines on it.
     public var book: BookState?
 

@@ -35,6 +35,8 @@ public enum Typeface {
     /// Narration and speech: 18 on 28 (design §7.2).
     public static let narration = literata(18, relativeTo: .body)
     public static let place = literata(27, relativeTo: .largeTitle).weight(.medium)
+    /// A block's title inside the story: "Against you" (design §7.2, decision 42).
+    public static let heading = literata(22, relativeTo: .title2).weight(.semibold)
     public static let finePrint = literata(12.5, relativeTo: .caption)
     public static let title = literata(40, relativeTo: .largeTitle).weight(.semibold)
     public static let titleSmall = literata(34, relativeTo: .largeTitle).weight(.semibold)

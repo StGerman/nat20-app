@@ -34,12 +34,14 @@ struct StoryView: View {
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
+                    openings(after: nil)
                     ForEach(rows, id: \.key) { row in
                         StoryRow(line: row.line, look: row.look, art: art, words: words, openRoll: openRoll, openBag: openBag).id(row.key)
                             .padding(.top, row.key == rows.first?.key && row.line.picture != nil ? -(margins.top + 16) : 0)
                         ForEach(Array(notes(after: row.line.id).enumerated()), id: \.offset) { _, note in
                             NoteLine(words: MapWords(screen.chrome.language)) { showNote(note) }
                         }
+                        openings(after: row.line.id)
                     }
                     if let preview {
                         PreviewText(text: preview).id(Self.preview)
@@ -49,7 +51,9 @@ struct StoryView: View {
                     }
                 }
                 // A line that lands fades in where its dots stood.
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: [rows.count, waiting == nil ? 0 : 1])
+                .animation(
+                    reduceMotion ? nil : .easeOut(duration: 0.2), value: [rows.count, screen.view.fights.count, waiting == nil ? 0 : 1]
+                )
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
             }
@@ -74,6 +78,7 @@ struct StoryView: View {
             // The dock grows or the keyboard comes up: the last line moves up with it, clear of the dock.
             .onChange(of: margins.bottom) { _, _ in follow(reader, in: 0.25) }
             .onChange(of: rows.count) { _, _ in follow(reader, in: 0.2) }
+            .onChange(of: screen.view.fights.count) { _, _ in follow(reader, in: 0.2) }
             .onChange(of: waiting) { _, row in
                 if row != nil { follow(reader, in: 0.2) }
             }
@@ -89,6 +94,7 @@ struct StoryView: View {
 
     /// The ids of the rows that have no line yet; a line's own id is 0 or more, a held one's below 0.
     private static let (preview, waiting) = (Int.max, Int.max - 1)
+    private static func fight(_ index: Int) -> Int { Int.max - 2 - index }
 
     /// The narration as it is written; it waits with the new place until the reader turns the page.
     private var preview: String? {
@@ -105,7 +111,7 @@ struct StoryView: View {
     }
 
     private func toFoot(_ reader: ScrollViewProxy, in seconds: Double) {
-        guard let last = preview != nil ? Self.preview : waiting != nil ? Self.waiting : rows.last?.key else { return }
+        guard let last = preview != nil ? Self.preview : waiting != nil ? Self.waiting : fightAtFoot ?? rows.last?.key else { return }
         withAnimation(.easeOut(duration: seconds)) { reader.scrollTo(last, anchor: .bottom) }
     }
 
@@ -113,6 +119,23 @@ struct StoryView: View {
     private func notes(after id: Int?) -> [MapNote] {
         guard let id else { return [] }
         return screen.view.mapNotes.filter { $0.after == id }
+    }
+
+    /// The fights that opened after a row, each as it opened (design §7.2, decision 42). One is read, as
+    /// the lines are, once the player has answered after something was told of it.
+    private func openings(after id: Int?) -> some View {
+        ForEach(Array(screen.view.fights.enumerated()).filter { $0.element.after == id }, id: \.offset) { index, fight in
+            FightOpeningRow(
+                fight: fight, words: FightWords(screen.chrome.language), art: art, read: (id ?? -1) < screen.view.fresh - 1
+            )
+            .id(Self.fight(index))
+        }
+    }
+
+    /// The last fight's block, while it is the story's last: nothing of that fight is told yet.
+    private var fightAtFoot: Int? {
+        guard let fight = screen.view.fights.last, fight.after == rows.last?.line.id else { return nil }
+        return Self.fight(screen.view.fights.count - 1)
     }
 
     private var rows: [(key: Int, line: StoryLine, look: RowLook)] {
@@ -241,77 +264,6 @@ struct RolledLine: View {
         .buttonStyle(.plain)
         .accessibilityLabel(words.whatRolled)
         .accessibilityValue(ids.map(words.roll).joined(separator: ", "))
-    }
-}
-
-/// A new place's picture, full width, its name lettered on it; the title page when the picture does
-/// not come (spec E2): never an empty frame.
-struct Opener: View {
-    let name: String
-    let picture: PlacePicture?
-    let look: String?
-    let art: ArtCache?
-    @State private var image: CGImage?
-    @Environment(\.artAsk) private var ask
-
-    /// The title page, when the place has no picture: a rule, the name large, room around it.
-    private var titlePage: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Rectangle().fill(Theme.accent).frame(width: 36, height: 2)
-            Text(name).font(Typeface.place).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
-            if let look { Text(look).font(Typeface.line).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 28)
-        .padding(.bottom, 8)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    var body: some View {
-        Group {
-            if let image {
-                plate(image)
-            } else {
-                titlePage
-            }
-        }
-        .task(id: "\(picture?.art ?? "")#\(ask)") {
-            guard let art, let path = picture?.art, image == nil else { return }
-            image = try? await art.image(path, pixels: ArtAhead.openerPixels)
-        }
-    }
-
-    /// Full bleed: the picture cropped around its focus, min(4:3 of the width, 70% of the screen) high,
-    /// a scrim, the name in white at the bottom left (design §7.2).
-    private func plate(_ image: CGImage) -> some View {
-        GeometryReader { space in
-            let height = space.size.height
-            let scale = max(space.size.width / CGFloat(image.width), height / CGFloat(image.height))
-            let (width, tall) = (CGFloat(image.width) * scale, CGFloat(image.height) * scale)
-            let x = min(0, max(space.size.width - width, space.size.width / 2 - width * (picture?.focusX ?? 0.5)))
-            let y = min(0, max(height - tall, height / 2 - tall * (picture?.focusY ?? 0.5)))
-            ZStack(alignment: .bottomLeading) {
-                Image(decorative: image, scale: 1).resizable().frame(width: width, height: tall).offset(x: x, y: y)
-                    .frame(width: space.size.width, height: height, alignment: .topLeading)
-                    .visualEffect { content, proxy in
-                        // Parallax: half speed as the story scrolls up; pulled down, the picture stretches
-                        // from its bottom edge to fill the room above it.
-                        let top = proxy.frame(in: .scrollView(axis: .vertical)).minY
-                        let stretch = top > 0 ? 1 + top / max(proxy.size.height, 1) : 1
-                        return content.offset(y: top < 0 ? -top / 2 : 0).scaleEffect(stretch, anchor: .bottom)
-                    }
-                    // Clipped at the sides and the bottom only, so a stretch can rise above the plate.
-                    .mask(Rectangle().padding(.top, -2_000))
-                LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
-                Text(name).font(Typeface.place).foregroundStyle(.white).padding(20)
-            }
-        }
-        .aspectRatio(4 / 3, contentMode: .fit)
-        .frame(maxHeight: 560)
-        .padding(.horizontal, -24)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([name, picture?.shows].compactMap(\.self).joined(separator: ". "))
-        .accessibilityAddTraits(.isHeader)
     }
 }
 
