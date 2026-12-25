@@ -263,7 +263,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 
 - **Whose words: the player's own at the right** (Stas, 2026-12-25, decision 44). As in a messenger, what he said stands at the trailing edge, and the Narrator, the companions and everyone met stay at the leading one.
   - **The block moves, not its lines.** The name stands by the face and the text ends beside it; inside the block every line starts at its left, since Apple's guide aligns a paragraph by its language and not by its place ([Right to left](https://developer.apple.com/design/human-interface-guidelines/right-to-left)). A short line is as wide as its words; a long one reaches no further left than where the companions' words begin.
-  - **A quiet ground under his words only** (decision 45, proposed): `fill`, the input field's own grey, radius 20 and 6 at the corner by the face, padding 8 and 12. Without it a block set at the right has a ragged left edge and hangs loose. The companions have none: with a ground under everyone the page turns into a chat, their words weigh more than the Narrator's, and the talk with the reeve loses two lines of text a screen.
+  - **A quiet ground under his words only** (Stas, 2026-12-26, decision 45): `fill`, the input field's own grey, radius 20 and 6 at the corner by the face, padding 8 and 12. Without it a block set at the right has a ragged left edge and hangs loose. The companions have none: with a ground under everyone the page turns into a chat, their words weigh more than the Narrator's, and the talk with the reeve loses two lines of text a screen.
   - **The side is never the only sign.** The name in `accent` and the face stay: a chat study for a W3C symposium had a participant with partial sight who never noticed the messages on the right ([paper 107](https://www.w3.org/WAI/pages/about/projects/wai-coop/paper107.html)). VoiceOver reads the name before the words, as for everyone.
   - **Only what he said.** His deeds (act, fact) and the rolls are the story's lines and stay at the left. So a fight, where he hardly speaks, looks as before.
   - **On a wide window** the right is the edge of the reading column, not of the window, or his words stand too far from what they answer.
@@ -557,9 +557,9 @@ From 2026-12-25, after three drawings of his own talk with the reeve (A, the com
 | # | Question | Decided | Recommended was |
 |---|---|---|---|
 | 44 | Which side each speaker stands on | B, as in a messenger: the player's own words at the right, everyone else at the left (§7.2) | C |
-| 45 | Bubbles for the players («а нам нужны пузыри для игроков?») | Not decided: this PR proposes a ground under the player's own words only (§7.2), from three drawings (none, only his, every player's) | Only his |
+| 45 | Bubbles for the players («а нам нужны пузыри для игроков?») | A ground under the player's own words only (§7.2), from three drawings (none, only his, every player's); his `/lgtm` on app #108, which builds it | The same |
 
-What the check found: Apple says nothing about sides, but its guide reads an indent as "subordinate" ([Layout](https://developer.apple.com/design/human-interface-guidelines/layout)), which speaks against C. A study of 33 people found that the same message on the user's side was taken for the user's own ([UIST 2026](https://dl.acm.org/doi/full/10.1145/3830397.3841880)), which speaks against A, and Vera did the same for a second with Kit's words. Not found: a story app that sets words at the right without a bubble, which is where question 45 comes from.
+What the check found: Apple says nothing about sides, but its guide reads an indent as "subordinate" ([Layout](https://developer.apple.com/design/human-interface-guidelines/layout)), which speaks against C. A study of 33 people found that the same message on the user's side was taken for the user's own ([UIST 2026](https://dl.acm.org/doi/full/10.1145/3830397.3841880)), which speaks against A, and Vera did the same for a second with Kit's words. Not found: a story app that sets words at the right without a bubble, which is where decision 45 comes from.
 
 ## 16. Read by
 
