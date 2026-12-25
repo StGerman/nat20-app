@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import Screen
@@ -41,6 +42,20 @@ import Testing
         let peaks = zip(lit, lit.dropFirst()).filter { $1 - $0 > 0.5 }.map(\.1)
         #expect(abs(peaks[1] - peaks[0] - 1.5) < 0.05)
         #expect(abs((peaks.last ?? 0) - peaks[peaks.count - 2] - 2.6) < 0.05)
+    }
+
+    /// The dock's room under the last line is part of the way down, never a reason to be away from the foot.
+    @Test func theStoryIsAtItsFootWithTheDocksRoomUnderIt() {
+        func scrolled(to y: CGFloat) -> ScrollGeometry {
+            ScrollGeometry(
+                contentOffset: CGPoint(x: 0, y: y), contentSize: CGSize(width: 390, height: 2_000),
+                contentInsets: EdgeInsets(top: 60, leading: 0, bottom: 200, trailing: 0),
+                containerSize: CGSize(width: 390, height: 800))
+        }
+        #expect(storyAtFoot(scrolled(to: 1_400)))
+        #expect(storyAtFoot(scrolled(to: 1_370)))
+        #expect(!storyAtFoot(scrolled(to: 1_300)))
+        #expect(!storyAtFoot(scrolled(to: -60)))
     }
 
     @MainActor @Test func aTapOnTheWaitReturnsToTheFootOfTheStory() {

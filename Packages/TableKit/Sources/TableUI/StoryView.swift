@@ -59,11 +59,12 @@ struct StoryView: View {
             }
             .contentMargins(.top, margins.top, for: .scrollContent)
             .contentMargins(.bottom, margins.bottom, for: .scrollContent)
-            .onScrollPhaseChange { _, phase in byHand = phase == .interacting || phase == .decelerating }
-            .onScrollGeometryChange(for: Bool.self) {
-                // Within a waiting row's height of the end.
-                $0.contentSize.height + $0.contentInsets.bottom - $0.bounds.maxY < 44
-            } action: { _, atFoot in
+            .onScrollPhaseChange { _, phase, context in
+                byHand = phase == .interacting || phase == .decelerating
+                // A quick flick can leave the foot before its phase is told.
+                if byHand, !storyAtFoot(context.geometry) { state.atFoot = false }
+            }
+            .onScrollGeometryChange(for: Bool.self, of: storyAtFoot) { _, atFoot in
                 if atFoot { state.atFoot = true } else if byHand { state.atFoot = false }
             }
             // The dock grows or the keyboard comes up: the last line moves up with it, clear of the dock.
@@ -111,6 +112,12 @@ struct StoryView: View {
             return (line.id ?? -index - 1, line, look)
         }
     }
+}
+
+/// Whether the story stands within a waiting row's height of its end, the dock's room under it counted.
+func storyAtFoot(_ scroll: ScrollGeometry) -> Bool {
+    let end = scroll.contentSize.height + scroll.contentInsets.bottom
+    return end - (scroll.contentOffset.y + scroll.containerSize.height) < 44
 }
 
 /// How a row is drawn, apart from what it says: read before the last answer, or the first paragraph of a place.
