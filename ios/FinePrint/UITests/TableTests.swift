@@ -41,7 +41,7 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(row.isHittable)
     }
 
-    /// Decision 44: the player's own words stand at the right with their face, everyone else's at the left.
+    /// Decisions 44, 45: the player's own words stand at the right with their face, everyone else's at the left.
     func testThePlayersOwnWordsStandAtTheRight() throws {
         let long = "She came through the water meadow with a red kerchief on, and she did not look at the mill once."
         let table = try FakeTable(
@@ -60,7 +60,7 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(theirs.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(short.frame.minX, app.frame.midX, "a short line hugs the right")
         XCTAssertEqual(short.frame.maxX, mine.frame.maxX, accuracy: 24, "both end by the face")
-        XCTAssertGreaterThan(mine.frame.minX, theirs.frame.minX + 16, "a long line still stands off the left")
+        XCTAssertGreaterThan(mine.frame.minX, theirs.frame.minX + 8, "a long line still stands off the left")
         XCTAssertLessThan(theirs.frame.minX, app.frame.width / 4)
         keep(app, "own words at the right")
     }

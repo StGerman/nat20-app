@@ -49,18 +49,25 @@ struct StoryRow: View {
     }
 
     /// A 28 face and the name over the words (design §7.2). The player's own words stand at the trailing
-    /// edge, their face outermost, as in a messenger (decision 44). The block moves, not the lines in it.
+    /// edge on a quiet ground, their face outermost, as in a messenger (decisions 44, 45). The ground
+    /// reaches no further than where the others' words begin; the lines in it still start at the left.
     @ViewBuilder private var speech: some View {
         if line.beat == .words {
             HStack(alignment: .top, spacing: 10) {
-                Spacer(minLength: 48)
-                said(.trailing)
+                Spacer(minLength: 28)
+                VStack(alignment: .trailing, spacing: 4) {
+                    name
+                    said.padding(.horizontal, 14).padding(.vertical, 8).background(Theme.fill, in: Self.ground)
+                }
                 face
             }
         } else {
             HStack(alignment: .top, spacing: 10) {
                 face
-                said(.leading)
+                VStack(alignment: .leading, spacing: 4) {
+                    name
+                    said
+                }
             }
         }
     }
@@ -76,15 +83,19 @@ struct StoryRow: View {
         }
     }
 
-    /// The name stands by the face; the words under it start at their own leading edge on either side.
-    private func said(_ side: HorizontalAlignment) -> some View {
-        VStack(alignment: side, spacing: 4) {
-            if line.cont != true, let who = line.who {
-                Text(line.to.map { "\(who) → \($0)" } ?? who).font(.footnote.weight(.semibold))
-                    .foregroundStyle(line.beat == .words ? Theme.accent : Theme.ink2)
-            }
-            told(Text(line.text).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
+    /// The corner by the face is tighter, so the ground reads as that face's.
+    private static let ground = UnevenRoundedRectangle(
+        topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 20, topTrailingRadius: 6)
+
+    @ViewBuilder private var name: some View {
+        if line.cont != true, let who = line.who {
+            Text(line.to.map { "\(who) → \($0)" } ?? who).font(.footnote.weight(.semibold))
+                .foregroundStyle(line.beat == .words ? Theme.accent : Theme.ink2)
         }
+    }
+
+    private var said: some View {
+        told(Text(line.text).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
     }
 
     private var info: some View {
