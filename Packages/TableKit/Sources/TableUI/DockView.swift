@@ -4,8 +4,9 @@ import Seat
 import SwiftUI
 
 /// The dock, "Moves first" (design §7.1, spec F4): with a question open on Story it is whole, the
-/// table's moves leading and the player's own words under them; with none, or on Who's where, Map and
-/// People, it folds to one line. Everything it offers comes from `Chrome`, never from its own rules.
+/// table's moves leading and the player's own words under them; with none it shows who at the table is
+/// thinking, and on Who's where, Map and People an open question is one line. Everything it offers comes
+/// from `Chrome`, never from its own rules.
 struct DockView: View {
     let screen: Screen
     @Bindable var state: TableViewState
@@ -19,6 +20,7 @@ struct DockView: View {
     private var dock: DockChrome { screen.chrome.dock }
     /// A card stays whole after the vote too, read-only, so the others' votes and the decision show.
     private var whole: Bool { (dock.open || dock.card != nil) && state.page == .story }
+    private var ended: Bool { dock.form == "ended" }
 
     /// While the player types, the health line and the table's moves fold away; a card or a reaction
     /// stays, and the line with it (design §7.1).
@@ -31,6 +33,8 @@ struct DockView: View {
             }
             if state.heldFrom != nil {
                 turnLine
+            } else if ended, state.page == .story {
+                leaveLine
             } else if whole {
                 VStack(alignment: .leading, spacing: 8) {
                     if hasLines(screen), !typingFolds {
@@ -40,6 +44,8 @@ struct DockView: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("dock.whole")
+            } else if let waiting = screen.waiting {
+                waitingLine(waiting)
             } else {
                 folded
             }
@@ -64,17 +70,45 @@ struct DockView: View {
         .accessibilityIdentifier("dock.turnPage")
     }
 
-    /// One line under the health: who the table waits on, or the question waiting on Story.
+    /// The game is over or has stopped, and the story's last line says why: the way out (design §7.2, §11).
+    private var leaveLine: some View {
+        Button(action: actions.leave) {
+            Text(words.leave).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Theme.fill2, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("dock.leave")
+    }
+
+    /// Who is thinking, and whose turn it is not (decision 38). With the story's foot out of sight the
+    /// words name the wait instead, and a tap goes back to it.
+    private func waitingLine(_ waiting: WaitingScreen) -> some View {
+        let said = WaitingWords(screen.chrome.language)
+        let inSight = state.page == .story && state.atFoot
+        return Button(action: state.toFoot) {
+            PartyRow(waiting: waiting, line: said.line(waiting, on: screen.view.busy, footInSight: inSight), art: art)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(!inSight)
+        .accessibilityLabel(said.spoken(waiting))
+        .accessibilityRemoveTraits(inSight ? .isButton : [])
+        .accessibilityIdentifier("dock.waiting")
+    }
+
+    /// One line under the health: on another page the question waiting on Story, or why the game has
+    /// ended, and a tap goes there; else the table's own words for its wait.
     private var folded: some View {
         Button {
-            if dock.open { state.page = .story }
+            state.page = .story
         } label: {
             Text(foldedLine).font(.subheadline).foregroundStyle(dock.open ? Theme.accent : Theme.ink2)
                 .lineLimit(1).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!dock.open)
+        .disabled(!dock.open && !ended)
         .accessibilityIdentifier("dock.folded")
     }
 

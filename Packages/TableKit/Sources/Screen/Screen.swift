@@ -11,6 +11,8 @@ public struct Screen: Equatable, Sendable, Encodable {
     public var book: BookScreen?
     /// Swift's own (CON-88): the open level-up choice as its page.
     public var levelUp: LevelUpScreen?
+    /// Swift's own (decision 38): the party and the coming line, while nobody asks the player.
+    public var waiting: WaitingScreen?
 
     public init(_ view: PageView) {
         self.view = view
@@ -19,6 +21,7 @@ public struct Screen: Equatable, Sendable, Encodable {
         sheet = view.sheetView()
         book = view.bookScreen()
         levelUp = view.levelUpScreen()
+        waiting = view.waitingScreen()
     }
 }
 

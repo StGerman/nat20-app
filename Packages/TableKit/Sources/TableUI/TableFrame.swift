@@ -141,7 +141,7 @@ public struct TableFrame: View {
         } else {
             TabView(selection: $state.page) {
                 StoryView(
-                    screen: screen, art: art, words: words, openRoll: { state.overlay = .rolls($0) },
+                    screen: screen, state: state, art: art, words: words, openRoll: { state.overlay = .rolls($0) },
                     showNote: { state.show($0.fresh, on: $0.fresh.first?.split(separator: ".").first.map(String.init)) },
                     heldFrom: state.heldFrom, bars: (state.topBarBottom, state.dockTop)
                 )

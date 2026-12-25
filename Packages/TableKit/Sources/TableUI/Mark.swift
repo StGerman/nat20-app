@@ -23,6 +23,8 @@ public enum Mark: String, CaseIterable, Sendable {
     case check, zap
     // The hero's health line (design §7.1, decision 39): the one mark that is filled.
     case heart
+    // The Narrator's quill, while he thinks and as he writes (design §7.1 and §7.2, decision 38).
+    case feather
 
     /// The mark for a kind of move (`about.id`), `hand` for one the app does not know (design §7.1).
     public static func move(_ kind: String?, heals: Bool = false) -> Mark {

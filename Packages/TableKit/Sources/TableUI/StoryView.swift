@@ -6,6 +6,7 @@ import SwiftUI
 /// newest line and the open question stay in view. Every word is the table's.
 struct StoryView: View {
     let screen: Screen
+    let state: TableViewState
     let art: ArtCache?
     let words: TableWords
     let openRoll: ([String]) -> Void
@@ -18,6 +19,9 @@ struct StoryView: View {
     /// rises into the top bar's.
     var bars: (top: CGFloat, dock: CGFloat) = (0, 0)
     @State private var frame: CGRect = .zero
+    /// The player's own hand moves the story, not a new line.
+    @State private var byHand = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var margins: (top: CGFloat, bottom: CGFloat) {
         guard frame.height > 0, bars.dock > 0 else { return (0, 0) }
@@ -35,10 +39,15 @@ struct StoryView: View {
                             NoteLine(words: MapWords(screen.chrome.language)) { showNote(note) }
                         }
                     }
-                    if heldFrom == nil, let preview = screen.view.preview, !preview.isEmpty {
-                        Text(preview).font(Typeface.narration).foregroundStyle(Theme.ink3).id("preview")
+                    if let preview {
+                        PreviewText(text: preview).id(Self.preview)
+                    } else if let waiting {
+                        WaitingRow(row: waiting, words: WaitingWords(screen.chrome.language), art: art).id(Self.waiting)
+                            .transition(.opacity)
                     }
                 }
+                // A line that lands fades in where its dots stood.
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: [rows.count, waiting == nil ? 0 : 1])
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
             }
@@ -50,15 +59,40 @@ struct StoryView: View {
             }
             .contentMargins(.top, margins.top, for: .scrollContent)
             .contentMargins(.bottom, margins.bottom, for: .scrollContent)
+            .onScrollPhaseChange { _, phase in byHand = phase == .interacting || phase == .decelerating }
+            .onScrollGeometryChange(for: Bool.self) {
+                // Within a waiting row's height of the end.
+                $0.contentSize.height + $0.contentInsets.bottom - $0.bounds.maxY < 44
+            } action: { _, atFoot in
+                if atFoot { state.atFoot = true } else if byHand { state.atFoot = false }
+            }
             // The dock grows or the keyboard comes up: the last line moves up with it, clear of the dock.
-            .onChange(of: margins.bottom) { _, _ in
-                withAnimation(.easeOut(duration: 0.25)) { reader.scrollTo(rows.last?.key, anchor: .bottom) }
+            .onChange(of: margins.bottom) { _, _ in toFoot(reader, in: 0.25) }
+            .onChange(of: rows.count) { _, _ in toFoot(reader, in: 0.2) }
+            // A row that only waits never pulls back a player who is reading above.
+            .onChange(of: waiting) { _, row in
+                if row != nil, state.atFoot { toFoot(reader, in: 0.2) }
             }
-            .onChange(of: rows.count) { _, _ in
-                withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(rows.last?.key, anchor: .bottom) }
-            }
+            .onChange(of: state.footAsked) { _, _ in toFoot(reader, in: 0.25) }
         }
         .accessibilityIdentifier("story")
+    }
+
+    /// The ids of the rows that have no line yet; a line's own id is 0 or more, a held one's below 0.
+    private static let (preview, waiting) = (Int.max, Int.max - 1)
+
+    /// The narration as it is written; it waits with the new place until the reader turns the page.
+    private var preview: String? {
+        guard heldFrom == nil, let text = screen.view.preview, !text.isEmpty else { return nil }
+        return text
+    }
+
+    /// Whose line the story is held open for.
+    private var waiting: WaitingScreen.Row? { heldFrom == nil ? screen.waiting?.row : nil }
+
+    private func toFoot(_ reader: ScrollViewProxy, in seconds: Double) {
+        guard let last = preview != nil ? Self.preview : waiting != nil ? Self.waiting : rows.last?.key else { return }
+        withAnimation(.easeOut(duration: seconds)) { reader.scrollTo(last, anchor: .bottom) }
     }
 
     /// The lines of new ink that follow a row (design §6.1).
