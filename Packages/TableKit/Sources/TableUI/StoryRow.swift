@@ -48,23 +48,42 @@ struct StoryRow: View {
         }
     }
 
-    /// A 28 face and the name over the words (design §7.2); the same speaker again keeps the face's room.
-    private var speech: some View {
-        HStack(alignment: .top, spacing: 10) {
-            if line.cont == true {
-                Color.clear.frame(width: 28, height: 1)
-            } else {
-                // The line where the reader meets this person starts with their face, larger (design §7.2).
-                Portrait(handle: line.person, name: line.who ?? "", size: line.meets ? 44 : 28, art: art).padding(.top, 2)
-                    .accessibilityHidden(true)
+    /// A 28 face and the name over the words (design §7.2). The player's own words stand at the trailing
+    /// edge, their face outermost, as in a messenger (decision 44). The block moves, not the lines in it.
+    @ViewBuilder private var speech: some View {
+        if line.beat == .words {
+            HStack(alignment: .top, spacing: 10) {
+                Spacer(minLength: 48)
+                said(.trailing)
+                face
             }
-            VStack(alignment: .leading, spacing: 4) {
-                if line.cont != true, let who = line.who {
-                    Text(line.to.map { "\(who) → \($0)" } ?? who).font(.footnote.weight(.semibold))
-                        .foregroundStyle(line.beat == .words ? Theme.accent : Theme.ink2)
-                }
-                told(Text(line.text).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
+        } else {
+            HStack(alignment: .top, spacing: 10) {
+                face
+                said(.leading)
             }
+        }
+    }
+
+    /// The same speaker again keeps the face's room.
+    @ViewBuilder private var face: some View {
+        if line.cont == true {
+            Color.clear.frame(width: 28, height: 1)
+        } else {
+            // The line where the reader meets this person starts with their face, larger (design §7.2).
+            Portrait(handle: line.person, name: line.who ?? "", size: line.meets ? 44 : 28, art: art).padding(.top, 2)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The name stands by the face; the words under it start at their own leading edge on either side.
+    private func said(_ side: HorizontalAlignment) -> some View {
+        VStack(alignment: side, spacing: 4) {
+            if line.cont != true, let who = line.who {
+                Text(line.to.map { "\(who) → \($0)" } ?? who).font(.footnote.weight(.semibold))
+                    .foregroundStyle(line.beat == .words ? Theme.accent : Theme.ink2)
+            }
+            told(Text(line.text).font(Typeface.narration).foregroundStyle(look.read ? Theme.ink2 : Theme.ink))
         }
     }
 

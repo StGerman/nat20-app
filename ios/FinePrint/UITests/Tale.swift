@@ -16,6 +16,10 @@ enum Tale {
         #"{"seq":\#(number),"event":{"kind":"said","intent":{"kind":"text","text":"\#(words)"},"text":"\#(words)"}}"#
     }
 
+    static func speech(_ number: Int, _ who: String, _ words: String) -> String {
+        #"{"seq":\#(number),"event":{"kind":"speech","speaker":"\#(who)","text":"\#(words)"}}"#
+    }
+
     static let ask = #"{"message":{"id":"a1","prompt":{"kind":"explore"},"type":"ask"}}"#
 
     /// Enough of a story to scroll back in, the hero's health, and his own words last: all of it is read.
