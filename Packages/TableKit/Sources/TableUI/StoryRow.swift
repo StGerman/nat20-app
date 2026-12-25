@@ -57,7 +57,7 @@ struct StoryRow: View {
                 Spacer(minLength: 28)
                 VStack(alignment: .trailing, spacing: 4) {
                     name
-                    said.padding(.horizontal, 14).padding(.vertical, 8).background(Theme.fill, in: Self.ground)
+                    said.padding(.horizontal, 12).padding(.vertical, 8).background(Theme.fill, in: Self.ground)
                 }
                 face
             }
