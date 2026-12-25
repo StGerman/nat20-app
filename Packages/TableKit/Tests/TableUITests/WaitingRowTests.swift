@@ -44,29 +44,18 @@ import Testing
         #expect(abs((peaks.last ?? 0) - peaks[peaks.count - 2] - 2.6) < 0.05)
     }
 
-    /// The dock's room under the last line is part of the way down, never a reason to be away from the foot.
-    @Test func theStoryIsAtItsFootWithTheDocksRoomUnderIt() {
-        func scrolled(to y: CGFloat) -> ScrollGeometry {
-            ScrollGeometry(
-                contentOffset: CGPoint(x: 0, y: y), contentSize: CGSize(width: 390, height: 2_000),
-                contentInsets: EdgeInsets(top: 60, leading: 0, bottom: 200, trailing: 0),
-                containerSize: CGSize(width: 390, height: 800))
-        }
-        #expect(storyAtFoot(scrolled(to: 1_400)))
-        #expect(storyAtFoot(scrolled(to: 1_370)))
-        #expect(!storyAtFoot(scrolled(to: 1_300)))
-        #expect(!storyAtFoot(scrolled(to: -60)))
+    /// The bars' room is part of the way down, never a reason to be away from the foot.
+    @Test func theStorysPageIsWhatIsClearOfTheBars() {
+        let scroll = ScrollGeometry(
+            contentOffset: CGPoint(x: 0, y: 1_400), contentSize: CGSize(width: 390, height: 2_000),
+            contentInsets: EdgeInsets(top: 60, leading: 0, bottom: 200, trailing: 0), containerSize: CGSize(width: 390, height: 800))
+        #expect(StoryLayout.Place(scroll).page == .init(top: 1_460, foot: 2_000, end: 2_000))
     }
 
     @MainActor @Test func aTapOnTheWaitReturnsToTheFootOfTheStory() {
         let state = TableViewState()
         state.page = .map
-        state.atFoot = false
         state.toFoot()
-        #expect(state.page == .story && state.atFoot && state.footAsked == 1)
-        // People stands in the story's place, so the story comes back opened at its foot.
-        state.atFoot = false
-        state.page = .people
-        #expect(state.atFoot)
+        #expect(state.page == .story && state.stand.atFoot && state.footAsked == 1)
     }
 }
