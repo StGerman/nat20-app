@@ -104,7 +104,9 @@ struct DockView: View {
             state.page = .story
         } label: {
             Text(foldedLine).font(.subheadline).foregroundStyle(dock.open ? Theme.accent : Theme.ink2)
-                .lineLimit(1).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .multilineTextAlignment(.leading)
+                // Why a game stopped runs longer than a line, and the row holds two.
+                .lineLimit(ended ? 2 : 1).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
