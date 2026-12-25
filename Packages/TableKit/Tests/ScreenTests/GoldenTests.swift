@@ -28,6 +28,8 @@ let swiftOnly: Set<String> = [
     "going", "pickBack", "pickNote", "bag", "search", "found",
     // The page's bar turned at a quarter, this one at half (decision 40, `HealthTests`).
     "low",
+    // Who is thinking and whose line comes next (decision 38, `WaitingTests`).
+    "thinking", "waiting",
 ]
 
 /// The first path where two values differ, or nil when they are the same.

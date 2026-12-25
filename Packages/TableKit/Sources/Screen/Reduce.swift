@@ -41,10 +41,12 @@ extension PageView {
         case .event(let body):
             guard body.seq > page.seq else { return self }
             page.seq = body.seq
-            return page.shown(TableEvent(body.event))
+            let event = TableEvent(body.event)
+            return page.shown(event).landed(event)
         case .ask(let ask): return page.asked(ask.id, ask.prompt)
         case .busy(let busy):
             page.busy = busy.on
+            page.thinking = Thinking(busy)
             if page.ask == nil, !page.dock.isEnded { page.dock = .waiting(on: spoken(busy.on)) }
         case .preview(let preview): page.preview = preview.text
         case .unnarrated: return page.released()
@@ -78,6 +80,7 @@ extension PageView {
         (page.busy, page.preview, page.ask, page.suggest, page.refused) = (nil, nil, nil, nil, nil)
         page.hello = Greeting(hello: hello)
         page.answering = false
+        page.thinking = nil
         if !page.dock.isEnded { page.dock = .waiting(on: nil) }
         return page
     }
@@ -117,6 +120,7 @@ extension PageView {
     func replaced(_ text: String) -> PageView {
         var page = self
         (page.ask, page.sent, page.busy) = (nil, nil, text)
+        page.thinking = nil
         if !page.dock.isEnded { page.dock = .waiting(on: text) }
         return page
     }

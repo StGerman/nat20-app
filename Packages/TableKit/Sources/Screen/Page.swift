@@ -38,6 +38,8 @@ public struct PageView: Equatable, Sendable, Encodable {
     /// Everyone the character knows, the dead only as the story has told them.
     public var people: [JSONValue] = []
     public var busy: String?
+    /// Swift's own (decision 38): who is thinking and whose line comes next, when the table says.
+    public var thinking: Thinking?
     public var preview: String?
     public var answering = false
     public var suggest: Suggestions?

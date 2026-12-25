@@ -9,9 +9,68 @@ final class TableTests: XCTestCase {
         defer { table.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
         app.buttons["link.last"].tap()
-        XCTAssertTrue(app.buttons["dock.folded"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["dock.waiting"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.otherElements["dock.whole"].exists)
         keep(app, "dock folded")
+    }
+
+    /// Decision 38: the story holds a row for the one whose line comes next, the dock says who thinks,
+    /// and scrolled back it leads to the foot again.
+    func testWhoIsThinkingShowsInTheStoryAndTheDock() throws {
+        let table = try FakeTable(
+            party: Self.party,
+            Self.told + [
+                #"{"message":{"type":"busy","on":"Torva is thinking","who":["kit","torva"],"lands":"torva"}}"#
+            ])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        let row = app.descendants(matching: .any)["story.waiting"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertEqual(row.label, "Torva is thinking")
+        let dock = app.descendants(matching: .any)["dock.waiting"]
+        XCTAssertEqual(dock.label, "Not your turn yet. Thinking: Kit, Torva")
+        XCTAssertFalse(app.buttons["dock.waiting"].exists, "nothing to go back to at the foot")
+        keep(app, "who is thinking")
+        app.swipeDown()
+        XCTAssertFalse(row.isHittable, "the swipe moved the story")
+        XCTAssertTrue(app.buttons["dock.waiting"].waitForExistence(timeout: 5))
+        keep(app, "who is thinking, scrolled back")
+        app.buttons["dock.waiting"].tap()
+        XCTAssertTrue(app.buttons["dock.waiting"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row.isHittable)
+    }
+
+    func testAGameThatStoppedOffersTheWayOut() throws {
+        let table = try FakeTable(
+            party: Self.party,
+            Self.told + [
+                #"{"seq":90,"event":{"kind":"end","text":"The game has stopped: your ChatGPT limit is reached."}}"#
+            ])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.buttons["dock.leave"].waitForExistence(timeout: 10))
+        keep(app, "the game has stopped")
+        // On another page the dock says why, and leads back to the story.
+        app.buttons["bar.map"].tap()
+        XCTAssertTrue(app.buttons["dock.folded"].waitForExistence(timeout: 5))
+        app.buttons["dock.folded"].tap()
+        XCTAssertTrue(app.buttons["dock.leave"].waitForExistence(timeout: 5))
+        app.buttons["dock.leave"].tap()
+        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: 5))
+    }
+
+    private static let party = ["bren": "Bren", "ilsa": "Ilsa", "kit": "Kit", "torva": "Torva"]
+    /// Enough of a story to scroll back in, and the hero's health.
+    private static var told: [String] {
+        let tale = "The mill stands still over the black water, and nobody at the door says a word about the light in the loft."
+        let me =
+            #"{"conditions":[],"effects":[],"handle":"bren","hp":17,"hp_max":20,"life_state":"conscious","name":"Bren","temp_hp":0}"#
+        let panel = #"{"creatures":[],"down":[],"mode":"explore","next":[],"me":\#(me)}"#
+        return (1...12).map { #"{"seq":\#($0),"event":{"kind":"narration","speaker":"dm","text":"\#(tale)"}}"# } + [
+            #"{"seq":13,"event":{"kind":"situation","situation":\#(panel)}}"#, #"{"message":{"type":"unnarrated"}}"#,
+        ]
     }
 
     func testTheDockOpensWholeWhenAQuestionOpens() throws {

@@ -23,6 +23,8 @@ public enum Mark: String, CaseIterable, Sendable {
     case check, zap
     // The hero's health line (design §7.1, decision 39): the one mark that is filled.
     case heart
+    // The Narrator's quill, while he thinks and as he writes (design §7.1 and §7.2, decision 38).
+    case feather
     // The bag's two (docs/inventory-design.md §4.2, §4.3).
     case search, backpack
 

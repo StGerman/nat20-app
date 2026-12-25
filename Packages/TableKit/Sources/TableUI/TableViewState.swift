@@ -32,6 +32,8 @@ public final class TableViewState {
     public var page: Page = .story {
         didSet {
             if page == .story { storyDot = false }
+            // People takes the story's place on the screen, so the story comes back opened at its foot.
+            if page == .people { atFoot = true }
             if oldValue == .map, page != .map { (showing, mapSheet) = ([], nil) }
             guard page == .map, oldValue != .map else { return }
             // The legend is open the first time the map opens in a game, folded after (spec P3).
@@ -48,6 +50,10 @@ public final class TableViewState {
     public var showing: [String] = []
     public var mapSheet: String?
     private var notesSeen = 0
+    /// The story stands at its foot, where the next line lands; false once the player scrolls back.
+    var atFoot = true
+    /// Counts the taps that ask the story back to its foot.
+    private(set) var footAsked = 0
     public var typed = ""
     public var overlay: Overlay?
     /// A question opened while the player was on another page (spec F3).
@@ -91,6 +97,13 @@ public final class TableViewState {
         showing = fresh
         mapSheet = sheet
         page = .map
+    }
+
+    /// The dock's words name a wait the player can't see: a tap on them shows it.
+    func toFoot() {
+        page = .story
+        atFoot = true
+        footAsked += 1
     }
 
     /// A new question is open: a dot on Story when the player is elsewhere. True when it is new.

@@ -2,7 +2,7 @@ The marks in Theme.xcassets/Marks are Lucide icons (https://lucide.dev), stroke 
 rendering and set at 1.5, otherwise as published: the sixteen of the design system from version 0.378.0,
 and the fight turn's six (sword, sparkles, hand, hourglass, ellipsis, handshake) and dice-5 (what was rolled) from
 lucide-static 0.469.0, as are the "Go" pick's four (arrow-left, door-open, check, zap), the bag's two
-(search, backpack) and the health line's heart, which is filled.
+(search, backpack), the health line's heart, which is filled, and the Narrator's quill (feather).
 
 ISC License
 

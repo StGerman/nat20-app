@@ -12,15 +12,31 @@ final class FakeTable: @unchecked Sendable {
     private let queue = DispatchQueue(label: "fake-table")
 
     /// Plays the tape's messages up to, not including, line `upTo`.
-    init(tape name: String, upTo end: Int) throws {
+    convenience init(tape name: String, upTo end: Int) throws {
+        let url = try unwrapURL(Bundle(for: FakeTable.self).url(forResource: name, withExtension: "tape.jsonl"))
+        let lines = try Data(contentsOf: url).split(separator: UInt8(ascii: "\n")).prefix(end)
+        try self.init(lines: lines.map { Data($0) })
+    }
+
+    /// Plays these messages, as a tape writes them, after the green tape's greeting in English with this party.
+    convenience init(party: [String: String], _ messages: [String]) throws {
+        let url = try unwrapURL(Bundle(for: FakeTable.self).url(forResource: "green", withExtension: "tape.jsonl"))
+        let first = try Data(contentsOf: url).split(separator: UInt8(ascii: "\n")).prefix(1).joined()
+        guard var line = try JSONSerialization.jsonObject(with: Data(first)) as? [String: Any],
+            var hello = line["message"] as? [String: Any]
+        else { throw FakeTableError.noTape }
+        (hello["names"], hello["language"]) = (party, "en")
+        line["message"] = hello
+        try self.init(lines: [JSONSerialization.data(withJSONObject: line)] + messages.map { Data($0.utf8) })
+    }
+
+    private init(lines: [Data]) throws {
         let parameters = NWParameters.tcp
         let socket = NWProtocolWebSocket.Options()
         socket.autoReplyPing = true
         parameters.defaultProtocolStack.applicationProtocols.insert(socket, at: 0)
         listener = try NWListener(using: parameters, on: .any)
-        let url = try unwrapURL(Bundle(for: FakeTable.self).url(forResource: name, withExtension: "tape.jsonl"))
-        let lines = try Data(contentsOf: url).split(separator: UInt8(ascii: "\n")).prefix(end)
-        frames = lines.compactMap { Self.frame(Data($0)) }
+        frames = lines.compactMap(Self.frame)
     }
 
     /// Starts listening and returns the link that sits at this table.
