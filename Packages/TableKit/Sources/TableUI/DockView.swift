@@ -20,17 +20,23 @@ struct DockView: View {
     /// A card stays whole after the vote too, read-only, so the others' votes and the decision show.
     private var whole: Bool { (dock.open || dock.card != nil) && state.page == .story }
 
+    /// While the player types, the health line and the table's moves fold away; a card or a reaction
+    /// stays, and the line with it (design §7.1).
+    private var typingFolds: Bool { whole && typing && foldsWhileTyping(dock) }
+
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 6) {
+            if !typingFolds, let hero = screen.chrome.me {
+                HealthLine(hero: hero, hint: words.opensSheet) { state.overlay = .hero }
+            }
             if state.heldFrom != nil {
                 turnLine
             } else if whole {
                 VStack(alignment: .leading, spacing: 8) {
-                    // While the player types, the table's moves fold away; a card or a reaction stays (design §7.1).
-                    if hasLines(screen), !(typing && foldsWhileTyping(dock)) {
+                    if hasLines(screen), !typingFolds {
                         DockLines(screen: screen, state: state, words: words, art: art, actions: actions)
                     }
-                    if dock.open { fieldRow }
+                    if dock.open, fieldOpen { fieldRow }
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("dock.whole")
@@ -43,38 +49,32 @@ struct DockView: View {
         .padding(.horizontal, 12)
     }
 
-    /// The dock is one line while a new place waits for the reader, on every page (decision 34).
+    /// One line under the health while a new place waits for the reader, on every page (decision 34).
     private var turnLine: some View {
-        HStack(spacing: 12) {
-            HeroPortrait(hero: screen.chrome.me, handle: heroHandle(screen), art: art) { state.overlay = .hero }
-            Button(action: turnPage) {
-                HStack(spacing: 8) {
-                    Mark.bookOpen.image.resizable().frame(width: 20, height: 20)
-                    Text(words.turnPage).font(.body.weight(.semibold))
-                }
-                .foregroundStyle(Theme.onAccent)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Theme.accent, in: Capsule())
+        Button(action: turnPage) {
+            HStack(spacing: 8) {
+                Mark.bookOpen.image.resizable().frame(width: 20, height: 20)
+                Text(words.turnPage).font(.body.weight(.semibold))
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("dock.turnPage")
+            .foregroundStyle(Theme.onAccent)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(Theme.accent, in: Capsule())
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("dock.turnPage")
     }
 
-    /// One line: the portrait with its health, and who the table waits on or the question waiting on Story.
+    /// One line under the health: who the table waits on, or the question waiting on Story.
     private var folded: some View {
-        HStack(spacing: 12) {
-            HeroPortrait(hero: screen.chrome.me, handle: heroHandle(screen), art: art) { state.overlay = .hero }
-            Button {
-                if dock.open { state.page = .story }
-            } label: {
-                Text(foldedLine).font(.subheadline).foregroundStyle(dock.open ? Theme.accent : Theme.ink2)
-                    .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .disabled(!dock.open)
+        Button {
+            if dock.open { state.page = .story }
+        } label: {
+            Text(foldedLine).font(.subheadline).foregroundStyle(dock.open ? Theme.accent : Theme.ink2)
+                .lineLimit(1).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
         }
-        .accessibilityElement(children: .contain)
+        .buttonStyle(.plain)
+        .disabled(!dock.open)
         .accessibilityIdentifier("dock.folded")
     }
 
@@ -83,27 +83,23 @@ struct DockView: View {
         return dock.placeholder
     }
 
-    /// The portrait and the player's own words: "What do you do? Type it here", or "Or write your own"
-    /// under the table's moves, and Send once it holds words.
+    /// The player's own words, the full width of the dock: "What do you do? Type it here", or "Or write
+    /// your own" under the table's moves, and Send once it holds words.
     private var fieldRow: some View {
         HStack(spacing: 10) {
-            HeroPortrait(hero: screen.chrome.me, handle: heroHandle(screen), art: art) { state.overlay = .hero }
-            if fieldOpen {
-                TextField(placeholder, text: $state.typed, axis: .vertical)
-                    .lineLimit(1...4)
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(Theme.fill, in: Capsule())
-                    .focused($typing)
-                    .accessibilityIdentifier("dock.field")
-                    .onSubmit(sendTyped)
-                if !state.typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Button(words.send, action: sendTyped)
-                        .font(.subheadline.weight(.semibold))
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accent)
-                }
-            } else {
-                Spacer()
+            TextField(placeholder, text: $state.typed, axis: .vertical)
+                .lineLimit(1...4)
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .frame(minHeight: 44)
+                .background(Theme.fill, in: Capsule())
+                .focused($typing)
+                .accessibilityIdentifier("dock.field")
+                .onSubmit(sendTyped)
+            if !state.typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Button(words.send, action: sendTyped)
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
             }
         }
     }
@@ -125,40 +121,6 @@ struct DockView: View {
         state.typed = ""
         actions.send(.text(.init(text: text)))
     }
-}
-
-/// The hero's face from the table's art, its initial until it comes, with a health bar under it; a tap opens «Лист».
-struct HeroPortrait: View {
-    let hero: Chrome.Hero?
-    let handle: String?
-    let art: ArtCache?
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            VStack(spacing: 3) {
-                Portrait(handle: handle, name: hero?.name ?? "", size: 40, art: art)
-                Capsule().fill(Theme.fill2).frame(width: 36, height: 4)
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(hero?.low == true ? Theme.harm : Theme.heal).frame(width: 36 * health, height: 4)
-                    }
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(hero.map { "\($0.name), \($0.health) \($0.hpText)" } ?? "")
-        .accessibilityIdentifier("dock.hero")
-    }
-
-    private var health: CGFloat {
-        guard let hero, hero.hpMax > 0 else { return 0 }
-        return CGFloat(max(0, min(1, hero.hp / hero.hpMax)))
-    }
-}
-
-/// The hero's handle once the table has shown the seat its first situation, and nil before: the table
-/// serves a face only once its data has named it (`ArtGate`), so asking at `hello` gets a 404.
-func heroHandle(_ screen: Screen) -> String? {
-    screen.chrome.me == nil ? nil : screen.view.hello?.hello.handle
 }
 
 /// The moves fold away while the player types, for every question with moves; a card's choices and a

@@ -69,6 +69,7 @@ public struct Chrome: Equatable, Sendable, Encodable {
         public var initial: String
         public var hp: Double
         public var hpMax: Double
+        /// At half of the Hit Points or fewer, where the table says "bloodied" (decision 40).
         public var low: Bool
         public var health: String
         public var hpText: String

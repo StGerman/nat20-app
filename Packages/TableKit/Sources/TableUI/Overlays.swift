@@ -32,6 +32,7 @@ struct OverlaySheet: View {
         .foregroundStyle(Theme.ink)
         .background(Theme.ground)
         .presentationDetents([.medium, .large])
+        .accessibilityIdentifier("overlay.\(overlay.id)")
     }
 
     /// "Roll no. 11", what was rolled and by whom, in the engine's fine print.
