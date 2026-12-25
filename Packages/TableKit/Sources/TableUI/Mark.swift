@@ -21,6 +21,8 @@ public enum Mark: String, CaseIterable, Sendable {
     case arrowLeft = "arrow-left"
     case doorOpen = "door-open"
     case check, zap
+    // The hero's health line (design §7.1, decision 39): the one mark that is filled.
+    case heart
     // The bag's two (docs/inventory-design.md §4.2, §4.3).
     case search, backpack
 

@@ -20,7 +20,7 @@ extension PageView {
         if let panel, let mine = panel["me"] {
             let (hp, max) = (mine["hp"]?.number ?? 0, mine["hp_max"]?.number ?? 0)
             chrome.me = Chrome.Hero(
-                name: name, initial: initial(name), hp: hp, hpMax: max, low: max > 0 && hp * 4 <= max, health: words.text("ui.page.health"),
+                name: name, initial: initial(name), hp: hp, hpMax: max, low: max > 0 && hp * 2 <= max, health: words.text("ui.page.health"),
                 hpText: words.fill("ui.page.hp", numeral(hp), numeral(max)))
         }
         if let panel { chrome.fight = panel["mode"]?.string == "combat" }

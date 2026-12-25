@@ -22,7 +22,7 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
 }
 
 @Test func everyMarkHasAFile() {
-    #expect(TableUI.Mark.allCases.count == 29)
+    #expect(TableUI.Mark.allCases.count == 30)
 }
 
 /// A face is asked for by its handle, then by the handle without its number, as the table's `faceFiles` serves it.
@@ -63,14 +63,16 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
     #expect(wide[0].width == 500 && wide[1].minY > 0)
 }
 
-/// The dock asks for the hero's face only once a situation has named it, never at `hello` alone.
-@Test func theHerosFaceWaitsForTheFirstSituation() throws {
+/// The dock shows the hero's health only once a situation has named it, never at `hello` alone.
+@Test func theHerosHealthWaitsForTheFirstSituation() throws {
     let hello = Wire.HostMessage.HelloBody(handle: "bren", hash: Wire.hash, language: .ru, run: "r", title: "t", wire: Wire.version)
     var view = PageView().reduce(.message(.hello(hello)))
-    #expect(heroHandle(Screen(view)) == nil)
+    #expect(Screen(view).chrome.me == nil)
     let json = try JSONValue(parsing: Data((#"{"kind":"situation","situation":"# + situation(creatures: "") + "}").utf8))
     view = view.reduce(.message(.event(.init(event: try Wire.TableEvent(json: json), seq: 1)))).reduce(.message(.unnarrated))
-    #expect(heroHandle(Screen(view)) == "bren")
+    let hero = try #require(Screen(view).chrome.me)
+    #expect(hero.part == 1)
+    #expect(hero.spoken == "Bren, здоровье: 20 из 20")
 }
 
 /// A fight move's label is cut into the move, its target and the walk note: no arrow on the tile.

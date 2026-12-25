@@ -39,6 +39,7 @@ struct OverlaySheet: View {
         // «Лист» stands whole, as the canvas draws it: at half height an opened thing's buttons fall below the fold.
         .presentationDetents(overlay == .hero ? [.large] : [.medium, .large])
         .presentationDragIndicator(.visible)
+        .accessibilityIdentifier("overlay.\(overlay.id)")
     }
 
     /// "Roll no. 11", what was rolled and by whom, in the engine's fine print.
