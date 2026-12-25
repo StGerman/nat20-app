@@ -41,6 +41,39 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(row.isHittable)
     }
 
+    /// A line that lands never moves the page of a player who scrolled back to read; at the foot the
+    /// story follows the lines, and the player's own answer returns to it.
+    func testANewLineLeavesTheReaderWhereTheyAre() throws {
+        let table = try FakeTable(party: Self.party, Self.told)
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.staticTexts[Self.tale(12)].waitForExistence(timeout: 10))
+        app.swipeDown()
+        let reading = try XCTUnwrap((1...12).map { app.staticTexts[Self.tale($0)] }.first { $0.exists && $0.isHittable })
+        let (line, stood) = (reading.label, reading.frame.minY)
+        // Three lines land, and the wait after them says they did.
+        table.play((14...16).map(Self.telling) + [Self.thinking("kit")])
+        let wait = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Thinking: Kit'")).firstMatch
+        XCTAssertTrue(wait.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts[line].frame.minY, stood, accuracy: 2, "the page moved under the reader")
+        keep(app, "lines landed under a reader")
+        // At the foot again, the story follows.
+        wait.tap()
+        XCTAssertTrue(hittable(app.staticTexts[Self.tale(16)]))
+        table.play([Self.telling(17), Self.telling(18)])
+        XCTAssertTrue(hittable(app.staticTexts[Self.tale(18)]))
+        // Scrolled back once more, the player's own words lead to the foot.
+        app.swipeDown()
+        table.play([#"{"seq":19,"event":{"kind":"said","intent":{"kind":"text","text":"I knock."},"text":"I knock."}}"#])
+        XCTAssertTrue(hittable(app.staticTexts["I knock."]))
+    }
+
+    private func hittable(_ element: XCUIElement) -> Bool {
+        let shown = expectation(for: NSPredicate(format: "exists == true AND hittable == true"), evaluatedWith: element)
+        return XCTWaiter().wait(for: [shown], timeout: 5) == .completed
+    }
+
     func testAGameThatStoppedOffersTheWayOut() throws {
         let table = try FakeTable(
             party: Self.party,
@@ -62,13 +95,21 @@ final class TableTests: XCTestCase {
     }
 
     private static let party = ["bren": "Bren", "ilsa": "Ilsa", "kit": "Kit", "torva": "Torva"]
+    private static func tale(_ number: Int) -> String {
+        "\(number). The mill stands still over the black water, and nobody at the door says a word about the light in the loft."
+    }
+    private static func telling(_ number: Int) -> String {
+        #"{"seq":\#(number),"event":{"kind":"narration","speaker":"dm","text":"\#(tale(number))"}}"#
+    }
+    private static func thinking(_ who: String) -> String {
+        #"{"message":{"type":"busy","on":"\#(who) is thinking","who":["\#(who)"],"lands":"\#(who)"}}"#
+    }
     /// Enough of a story to scroll back in, and the hero's health.
     private static var told: [String] {
-        let tale = "The mill stands still over the black water, and nobody at the door says a word about the light in the loft."
         let me =
             #"{"conditions":[],"effects":[],"handle":"bren","hp":17,"hp_max":20,"life_state":"conscious","name":"Bren","temp_hp":0}"#
         let panel = #"{"creatures":[],"down":[],"mode":"explore","next":[],"me":\#(me)}"#
-        return (1...12).map { #"{"seq":\#($0),"event":{"kind":"narration","speaker":"dm","text":"\#(tale)"}}"# } + [
+        return (1...12).map(telling) + [
             #"{"seq":13,"event":{"kind":"situation","situation":\#(panel)}}"#, #"{"message":{"type":"unnarrated"}}"#,
         ]
     }
