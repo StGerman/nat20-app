@@ -59,7 +59,9 @@ extension TableViewState {
 
     private func cover(_ question: String, _ screen: Screen) -> Cover {
         guard let whole, whole.question == question else { return .unknown }
-        guard let unread = stand.unread, unread <= dockBottom - whole.height - topBarBottom - 16 else { return .unread }
+        // The page keeps 8 clear of either bar, and the story ends 16 under its last row: with less room
+        // than that the page would stop at the first unread row, and the dock fold for it again.
+        guard let unread = stand.unread, unread <= dockBottom - whole.height - topBarBottom - 32 else { return .unread }
         return laidOut == screen.view.story.last?.id ? .nothing : .unknown
     }
 }

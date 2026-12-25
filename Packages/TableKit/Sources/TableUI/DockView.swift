@@ -129,7 +129,7 @@ struct DockView: View {
         Button(action: go) {
             HStack(spacing: 8) {
                 Image(systemName: arrow).font(.subheadline.weight(.semibold))
-                Text(word).font(.body.weight(.semibold)).lineLimit(1)
+                Text(word).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 14)
             .foregroundStyle(colour)

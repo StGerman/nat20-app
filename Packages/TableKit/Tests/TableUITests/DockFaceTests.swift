@@ -40,7 +40,7 @@ import Testing
         lay(screen, tall: 200)
         #expect(state.face(screen) == .measuring(Self.question))
         state.whole = (Self.question, 400)
-        // 760 - 400 leaves 360 to the foot of the page, less the bar and the gaps: 244.
+        // 760 - 400 leaves 360 to the foot of the page, less the bar and the gaps: 228.
         #expect(state.face(screen) == .whole(Self.question))
         state.whole = (Self.question, 450)
         #expect(state.face(screen) == .yourTurn(Self.question))
@@ -78,14 +78,54 @@ import Testing
         #expect(state.face(asked) == .turnPage)
     }
 
-    /// The others' votes and the decision stay within reach: whole over nothing unread, one line else.
-    @Test func anAnsweredCardGivesWayToWhatIsToldAndOpensOnATap() throws {
+    /// A card the player has said a word to, and is not asked any more.
+    private func answered() throws -> Screen {
         var view = try screen().view
         let card = #"{"text":"Wolves.","choices":[{"id":"stand","text":"Stand."},{"id":"fire","text":"Build up the fire."}]}"#
         view.card = CardView(
             card: try JSONDecoder().decode(JSONValue.self, from: Data(card.utf8)),
             votes: [.init(who: "bren", name: "Bren", choice: "fire")])
-        let (screen, question) = (Screen(view), "card 0")
+        return Screen(view)
+    }
+
+    /// The dock's height moves the page's foot, and the page's foot decides the dock: whatever is told or
+    /// being written, they settle. A card over a long paragraph went back and forth for good.
+    @Test(arguments: ["told", "being written", "told, and the next is thinking"]) func theDockAndThePageSettle(_ last: String) throws {
+        let (screen, question) = (try answered(), "card 0")
+        for tall in stride(from: CGFloat(20), through: 900, by: 1) {
+            state.reading = Reading()
+            state.reading.answered(0, after: 0)
+            state.opened(for: nil)
+            state.told(upTo: screen.view.story.last?.id)
+            state.whole = (question, 400)
+            // Forty points told, and `tall` more told or being written.
+            var spans = [Reading.Span(top: 16, foot: 56), .init(top: 72, foot: 72 + tall)]
+            if last.hasSuffix("thinking") { spans.append(.init(top: 88 + tall, foot: 148 + tall)) }
+            let (writing, end) = (last == "being written", 16 + (spans.last?.foot ?? 0))
+            let told = writing ? 1 : 2
+            let rows = Reading.Rows(told: told, writing: writing, more: spans.count > told) { [spans] in
+                spans.indices.contains($0) ? spans[$0] : nil
+            }
+            var (top, goal, faces) = (CGFloat(0), CGFloat?.none, [DockFace]())
+            for _ in 0..<40 {
+                let face = state.face(screen)
+                if face == .readOn { state.opened(for: nil) }
+                faces.append(face)
+                let height = 760 - (face == .whole(question) ? 400 : 130) - 100 - CGFloat(16)
+                let page = Reading.Page(top: top, foot: top + height, end: max(end, top + height))
+                if let step = state.reading.laid(page, rows) {
+                    goal = if case .row(let row) = step { row == 0 ? 0 : spans[row].top } else { end }
+                }
+                // Half of the way each time: the page is under way for a while.
+                if let goal { top += (max(0, min(goal, end - height)) - top) / 2 }
+            }
+            #expect(Set(faces.suffix(8).map { "\($0)" }).count == 1, "\(tall): \(faces.suffix(8))")
+        }
+    }
+
+    /// The others' votes and the decision stay within reach: whole over nothing unread, one line else.
+    @Test func anAnsweredCardGivesWayToWhatIsToldAndOpensOnATap() throws {
+        let (screen, question) = (try answered(), "card 0")
         lay(screen, tall: 300)
         #expect(state.face(screen) == .whole(question), "it stands as it was until it is measured")
         state.whole = (question, 300)

@@ -43,7 +43,8 @@ struct Reading: Equatable {
         var waits = false
         /// The story's foot is on the page, or on its way there.
         var atFoot = true
-        /// How tall everything since the first unread row is; nil while it is not known.
+        /// How tall everything since the first unread row is, with the words being written; nil while it
+        /// is not known.
         var unread: CGFloat? = 0
     }
 
@@ -102,8 +103,11 @@ struct Reading: Equatable {
     }
 
     private func unread(_ rows: Rows) -> CGFloat? {
-        guard from < told else { return 0 }
-        guard let first = rows.span(from), let last = rows.span(told - 1) else { return nil }
+        // The words being written count too: a dock that opened over them would have to give way at once,
+        // and open again.
+        let end = rows.writing ? told : told - 1
+        guard from <= end else { return 0 }
+        guard let first = rows.span(from), let last = rows.span(end) else { return nil }
         return last.foot - first.top
     }
 
