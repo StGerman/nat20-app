@@ -23,24 +23,32 @@ import Testing
 
     @Test func theYardsFoesStandByTheirPlaces() throws {
         let fight = try #require(try opened("yard").view.fights.first)
-        #expect(
-            fight.foes == [
-                .init(handles: ["goblin_1", "goblin_2"], names: "Goblin 1, 2", spot: .by("the woodpile")),
-                .init(handles: ["goblin_3", "goblin_4"], names: "Goblin 3, 4", spot: .by("the mill door")),
-                .init(handles: ["wolf_1", "wolf_2", "wolf_3"], names: "Wolf 1, 2, 3", spot: .by("the kennel")),
-            ])
+        #expect(fight.foes.map(\.names) == ["Goblin 1, 2", "Goblin 3, 4", "Wolf 1, 2, 3"])
+        #expect(fight.foes.map(\.spot) == [.by("the woodpile"), .by("the mill door"), .by("the kennel")])
+        #expect(fight.foes.first?.each == [.init(handle: "goblin_1", name: "Goblin 1"), .init(handle: "goblin_2", name: "Goblin 2")])
+        #expect(fight.start == nil, "every one of them was shown before")
         #expect(fight.first == "goblin 4")
         // After the yard's opening line, the last one told.
         #expect(fight.after == 0)
     }
 
-    /// The wolves came with the card: no panel has shown them yet, and the horse is nobody's foe once one does.
-    @Test func foesTheTableHasNotPlacedStandByNameAlone() throws {
-        let fight = try #require(try opened("night-wolves-ru").view.fights.first)
-        #expect(fight.foes.count == 1)
-        #expect(fight.foes.first?.spot == nil)
-        #expect(fight.foes.first?.names.contains("Волк 1, 2") == true)
-        #expect(fight.foes.first?.handles.contains("odda_vell") == false)
+    /// The wolves came with the card, and so did the merchant's horse, who fights on the party's side:
+    /// nobody is called a foe until the table's next panel shows who is who. It reaches the stop too.
+    @Test func whoCameWithTheFightIsNamedOnceTheTableShowsThem() async throws {
+        let (view, at) = try opened("night-wolves-ru")
+        #expect(view.fights.first?.foes.isEmpty == true)
+        #expect(view.fights.first?.first == "лошадь 1")
+        let feed = Feed()
+        await feed.apply(Array(try actions("night-wolves-ru")[...at]))
+        var stop: Screen?
+        for action in try actions("night-wolves-ru")[(at + 1)...].prefix(20) { stop = await feed.apply([action]) }
+        #expect(stop?.fightWaits == true)
+        #expect(stop?.view.story == view.story, "nothing else of what followed")
+        let foes = try #require(stop?.view.fights.first?.foes)
+        #expect(foes.map(\.names).joined(separator: "; ").contains("Волк"))
+        #expect(foes.flatMap(\.each).map(\.handle).sorted() == ["wolf_1", "wolf_2"])
+        #expect(!foes.contains { $0.spot == nil }, "and by what they stand")
+        #expect(await feed.enterFight()?.view.fights.first?.foes == foes)
     }
 
     @Test func aFoeWithinReachIsBesideYouAndOneByNothingIsInTheOpen() throws {
@@ -74,7 +82,12 @@ import Testing
         // The player's own acts are not in the way: the tapes hold them where the fight had already begun.
         let after = actions[(at + 1)...].prefix(60)
         let own = after.firstIndex { if case .message = $0 { false } else { true } } ?? after.endIndex
-        for action in after[..<own] { #expect(await feed.apply([action]) == stop) }
+        // Only the block may still learn who came with the fight.
+        for action in after[..<own] {
+            var now = try #require(await feed.apply([action]))
+            now.view.fights = stop.view.fights
+            #expect(now == stop)
+        }
         let through = after[..<own].reduce(view) { $0.reduce($1) }
         #expect(await feed.enterFight() == Screen(through))
         #expect(await feed.enterFight() == nil)

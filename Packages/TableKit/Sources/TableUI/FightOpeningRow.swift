@@ -18,9 +18,12 @@ struct FightOpeningRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(words.against).font(Typeface.heading).foregroundStyle(read ? Theme.ink2 : Theme.ink)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(fight.foes, id: \.handles) { foes in row(foes) }
+            // No foes yet: the table shows a moment later who came with the fight.
+            if !fight.foes.isEmpty {
+                Text(words.against).font(Typeface.heading).foregroundStyle(read ? Theme.ink2 : Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            ForEach(fight.foes, id: \.each.first?.handle) { foes in row(foes) }
             Text(words.first(fight.first)).font(.subheadline).foregroundStyle(Theme.ink2)
         }
         .padding(.vertical, 16)
@@ -35,16 +38,20 @@ struct FightOpeningRow: View {
 
     /// The faces take the same width in every row, so the names stand in one column.
     private var facesWidth: CGFloat {
-        let most = min(Self.faces, fight.foes.map(\.handles.count).max() ?? 1)
+        let most = min(Self.faces, fight.foes.map(\.each.count).max() ?? 1)
         return Self.face + CGFloat(most - 1) * Self.step
+    }
+
+    /// Each foe under their own name: a face the table has no picture for shows that name's initial.
+    func portraits(_ foes: FightOpening.Foes) -> [Portrait] {
+        foes.each.prefix(Self.faces).map { Portrait(handle: $0.handle, name: $0.name, size: Self.face, art: art) }
     }
 
     private func row(_ foes: FightOpening.Foes) -> some View {
         HStack(spacing: 14) {
             HStack(spacing: Self.step - Self.face) {
-                ForEach(foes.handles.prefix(Self.faces), id: \.self) { handle in
-                    Portrait(handle: handle, name: foes.names, size: Self.face, art: art)
-                        .background { Circle().fill(Theme.ground).padding(-2) }
+                ForEach(portraits(foes), id: \.handle) { face in
+                    face.background { Circle().fill(Theme.ground).padding(-2) }
                 }
             }
             .frame(width: facesWidth, alignment: .leading)
