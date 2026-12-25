@@ -95,7 +95,11 @@ public actor Feed {
         if held != nil {
             switch action {
             case .message(.hello(let hello)) where leaves(hello): held = nil
-            case .message: held?.append(action); return
+            case .message(let message):
+                held?.append(action)
+                // Who came with the fight is part of the stop, not of what follows it.
+                if case .event(let body) = message, view.fights.last?.start != nil { view = view.met(TableEvent(body.event)) }
+                return
             case .replaced: letGo()
             // The player's own: the die on the stage was shown.
             case .answered, .settle: break
