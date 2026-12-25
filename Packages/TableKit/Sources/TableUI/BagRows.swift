@@ -168,7 +168,8 @@ struct GivePanel: View {
         }
         .foregroundStyle(Theme.ink)
         .background(Theme.ground)
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }
 
@@ -225,6 +226,8 @@ struct BagWords: Sendable {
     let give: String
     let giveWhom: String
     let keep: String
+    /// Closes «Лист».
+    let done: String
     /// What VoiceOver says of a row.
     let opened: String
     let closed: String
@@ -232,9 +235,10 @@ struct BagWords: Sendable {
     init(_ language: String) {
         let words =
             language == "ru"
-            ? ["При тебе", "В мешке", "Кошелёк", "Дать…", "Кому отдать?", "Не отдавать", "раскрыто", "свёрнуто"]
-            : ["On you", "In your pack", "Purse", "Give…", "Give it to whom?", "Keep it", "open", "closed"]
+            ? ["При тебе", "В мешке", "Кошелёк", "Дать…", "Кому отдать?", "Не отдавать", "Готово", "раскрыто", "свёрнуто"]
+            : ["On you", "In your pack", "Purse", "Give…", "Give it to whom?", "Keep it", "Done", "open", "closed"]
         (onYou, inPack, purse, give) = (words[0], words[1], words[2], words[3])
-        (giveWhom, keep, opened, closed) = (words[4], words[5], words[6], words[7])
+        (giveWhom, keep, done) = (words[4], words[5], words[6])
+        (opened, closed) = (words[7], words[8])
     }
 }

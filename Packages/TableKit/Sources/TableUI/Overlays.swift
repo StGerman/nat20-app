@@ -36,7 +36,9 @@ struct OverlaySheet: View {
         }
         .foregroundStyle(Theme.ink)
         .background(Theme.ground)
-        .presentationDetents([.medium, .large])
+        // «Лист» stands whole, as the canvas draws it: at half height an opened thing's buttons fall below the fold.
+        .presentationDetents(overlay == .hero ? [.large] : [.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     /// "Roll no. 11", what was rolled and by whom, in the engine's fine print.
@@ -73,9 +75,23 @@ struct HeroSheet: View {
     let words: BagWords
     let art: ArtCache?
     let say: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        if let title = sheet.title { Text(title).font(Typeface.place) }
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            if let title = sheet.title { Text(title).font(Typeface.place) }
+            Spacer(minLength: 0)
+            Button {
+                dismiss()
+            } label: {
+                Text(words.done).font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 36)
+                    .background(Theme.fill, in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("sheet.done")
+        }
         if let sub = sheet.sub { Text(sub).font(.subheadline).foregroundStyle(Theme.ink2) }
         if sheet.later { Text(later).font(.footnote).foregroundStyle(Theme.ink2) }
         rows(sheet.stats)

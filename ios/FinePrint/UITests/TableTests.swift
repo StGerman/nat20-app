@@ -64,6 +64,7 @@ final class TableTests: XCTestCase {
         keep(app, "the bag")
         app.buttons["Плащ-оберег"].tap()
         XCTAssertTrue(app.buttons["Надеть"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["bag.give"].isHittable, "an opened thing shows its buttons with no scrolling")
         keep(app, "the cloak open")
         app.buttons["bag.give"].tap()
         XCTAssertTrue(app.buttons["give.torva"].waitForExistence(timeout: 5))
