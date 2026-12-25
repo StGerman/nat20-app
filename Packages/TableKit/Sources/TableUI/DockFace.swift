@@ -10,13 +10,15 @@ enum DockFace: Equatable {
     case yourTurn(String)
     /// The question has just come, and what it would cover is not measured yet.
     case measuring(String)
+    /// A card the player has answered would cover something unread: one line of it, and a tap opens it.
+    case card(String)
     case waiting(WaitingScreen)
     case folded
 
-    /// The question whose dock must be measured before it may open.
+    /// The question or the card whose whole dock must be measured before it may open.
     var asked: String? {
         switch self {
-        case .yourTurn(let question), .measuring(let question): question
+        case .yourTurn(let question), .measuring(let question), .card(let question): question
         default: nil
         }
     }
@@ -29,7 +31,7 @@ extension TableViewState {
         // A card stays whole after the vote too, read-only, so the others' votes and the decision show.
         let asks = (dock.open || dock.card != nil) && page == .story && !held
         let question = Self.question(screen)
-        if asks, dock.open, openedFor == question { return .whole(question) }
+        if asks, openedFor == question, dock.open || !stand.waits { return .whole(question) }
         if stand.waits { return .readOn }
         if heldFrom != nil { return .turnPage }
         if screen.fightWaits { return .intoFight }
@@ -38,7 +40,7 @@ extension TableViewState {
             switch cover(question, screen) {
             case .nothing: return .whole(question)
             case .unknown: return dock.open ? .measuring(question) : .whole(question)
-            case .unread: if dock.open { return .yourTurn(question) }
+            case .unread: return dock.open ? .yourTurn(question) : .card(question)
             }
         }
         if let waiting = screen.waiting { return .waiting(waiting) }
@@ -56,8 +58,16 @@ extension TableViewState {
     }
 
     private func cover(_ question: String, _ screen: Screen) -> Cover {
-        guard let whole, whole.question == question, laidOut == screen.view.story.last?.id else { return .unknown }
-        guard let unread = stand.unread else { return .unread }
-        return unread <= dockBottom - whole.height - topBarBottom - 16 ? .nothing : .unread
+        guard let whole, whole.question == question else { return .unknown }
+        guard let unread = stand.unread, unread <= dockBottom - whole.height - topBarBottom - 16 else { return .unread }
+        return laidOut == screen.view.story.last?.id ? .nothing : .unknown
+    }
+}
+
+extension DockChrome.Card {
+    /// The card in one line: what the table decided, or else what the player said to it.
+    var line: String? {
+        let choice = choices.first { $0.id == decided } ?? choices.first { $0.votes.contains(where: \.mine) }
+        return choice?.text ?? own
     }
 }

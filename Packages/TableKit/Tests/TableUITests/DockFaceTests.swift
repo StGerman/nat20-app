@@ -78,6 +78,32 @@ import Testing
         #expect(state.face(asked) == .turnPage)
     }
 
+    /// The others' votes and the decision stay within reach: whole over nothing unread, one line else.
+    @Test func anAnsweredCardGivesWayToWhatIsToldAndOpensOnATap() throws {
+        var view = try screen().view
+        let card = #"{"text":"Wolves.","choices":[{"id":"stand","text":"Stand."},{"id":"fire","text":"Build up the fire."}]}"#
+        view.card = CardView(
+            card: try JSONDecoder().decode(JSONValue.self, from: Data(card.utf8)),
+            votes: [.init(who: "bren", name: "Bren", choice: "fire")])
+        let (screen, question) = (Screen(view), "card 0")
+        lay(screen, tall: 300)
+        #expect(state.face(screen) == .whole(question), "it stands as it was until it is measured")
+        state.whole = (question, 300)
+        #expect(state.face(screen) == .whole(question))
+        state.whole = (question, 400)
+        #expect(state.face(screen) == .card(question))
+        #expect(screen.chrome.dock.card?.line == "Build up the fire.")
+        state.open(for: question)
+        #expect(state.face(screen) == .whole(question))
+        // What is told next comes first, and the card does not come back over it.
+        let second = Reading.Rows(told: 2) { [.init(top: 16, foot: 316), .init(top: 332, foot: 632)][$0] }
+        _ = state.reading.laid(.init(top: 0, foot: 300, end: 648), second)
+        #expect(state.face(screen) == .readOn)
+        state.opened(for: nil)
+        _ = state.reading.laid(.init(top: 332, foot: 872, end: 872), second)
+        #expect(state.face(screen) == .card(question))
+    }
+
     @Test func aTapTurnsThePageOnTheStoryAndLeadsToItFromElsewhere() {
         state.page = .map
         state.readOn()

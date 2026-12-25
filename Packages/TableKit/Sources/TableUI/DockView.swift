@@ -37,9 +37,11 @@ struct DockView: View {
                 state.dockBottom = $0
             }
             .padding(.horizontal, 12)
-            // Opened by itself, it stays open for its question, whatever is told meanwhile.
+            // Opened by itself, it stays open for its question, whatever is told meanwhile; a card already
+            // answered gives way to what is.
             .onChange(of: face, initial: true) { _, face in
                 if case .whole(let question) = face, dock.open { state.opened(for: question) }
+                if face == .readOn, !dock.open { state.opened(for: nil) }
             }
     }
 
@@ -67,6 +69,9 @@ struct DockView: View {
             quiet("chevron.down", words.readOn, Theme.ink, state.readOn).accessibilityIdentifier("dock.readOn")
         case .yourTurn(let question):
             quiet("chevron.up", words.yourTurn, Theme.accent) { state.open(for: question) }.accessibilityIdentifier("dock.yourTurn")
+        case .card(let question):
+            quiet("chevron.up", dock.card?.line ?? dock.placeholder, Theme.ink) { state.open(for: question) }
+                .accessibilityIdentifier("dock.card")
         case .measuring:
             Color.clear.frame(height: Self.lineHeight)
         case .turnPage:
@@ -118,8 +123,9 @@ struct DockView: View {
         Button(action: go) {
             HStack(spacing: 8) {
                 Image(systemName: arrow).font(.subheadline.weight(.semibold))
-                Text(word).font(.body.weight(.semibold))
+                Text(word).font(.body.weight(.semibold)).lineLimit(1)
             }
+            .padding(.horizontal, 14)
             .foregroundStyle(colour)
             .frame(maxWidth: .infinity, minHeight: Self.lineHeight)
             .background(Theme.fill, in: Capsule())

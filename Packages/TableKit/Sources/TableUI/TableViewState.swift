@@ -130,7 +130,7 @@ public final class TableViewState {
         toFoot()
     }
 
-    func opened(for question: String) {
+    func opened(for question: String?) {
         if openedFor != question { openedFor = question }
     }
 
