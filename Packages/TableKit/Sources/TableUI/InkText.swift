@@ -41,7 +41,7 @@ public struct SpeedSample: View {
 
     public var body: some View {
         InkText(text: text, ink: ink)
-            .font(Theme.narration)
+            .font(Typeface.narration)
             .onChange(of: speed, initial: true) {
                 var ink = Ink(text, at: speed)
                 ink.write(.now)
