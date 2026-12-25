@@ -14,20 +14,35 @@ public struct FightOpening: Equatable, Sendable, Encodable {
         case open
     }
 
+    public struct Foe: Equatable, Sendable, Encodable {
+        public var handle: String
+        public var name: String
+    }
+
     /// The foes at one place.
     public struct Foes: Equatable, Sendable, Encodable {
-        public var handles: [String]
-        /// "Goblin 1, 2": the names, one word for those who differ only by number.
-        public var names: String
+        public var each: [Foe]
         /// Nil when the table has not said where they stand.
         public var spot: Spot?
+
+        /// "Goblin 1, 2": the names, one word for those who differ only by number.
+        public var names: String { together(each.map(\.name)) }
+    }
+
+    /// The line that opened the fight, and the panels the table had sent by then.
+    struct Start: Equatable, Sendable, Encodable {
+        var event: TableEvent
+        var panels: [TableEvent]
     }
 
     /// The story row it follows; nil when the fight opens the story.
     public var after: Int?
+    /// Only those the table has shown: whose side a stranger is on is not known before that.
     public var foes: [Foes]
     /// Who goes first, as a name in the middle of a sentence; nil when it is the player.
     public var first: String?
+    /// Someone came with the fight, and no panel has shown them yet.
+    var start: Start?
 }
 
 /// Closer than this two creatures stand next to each other, and a creature is by a landmark (the
@@ -45,39 +60,57 @@ extension PageView {
     /// The story takes the fight's opening when the engine starts one.
     func fought(_ event: TableEvent) -> PageView {
         guard event.body["event"]?["kind"]?.string == "combat_started" else { return self }
-        let order = (event.body["event"]?["participants"]?.array ?? []).compactMap(\.string)
+        // The shown panel, then the one still waiting for its narration: the first knows where they stood
+        // before anybody moved, the second everyone who has come since.
+        let start = FightOpening.Start(event: event, panels: [situation, frame].compactMap(\.self))
+        let strangers = fighters(event).filter { isStranger($0) && side($0, start.panels) == nil }
         var page = self
         page.fights.append(
-            FightOpening(after: story.last?.id, foes: foes(among: order, event), first: order.first.flatMap { goesFirst($0, event) }))
+            FightOpening(
+                after: story.last?.id, foes: foes(start) { $0 == "hostile" },
+                first: fighters(event).first.flatMap { goesFirst($0, event) }, start: strangers.isEmpty ? nil : start))
         return page
     }
 
-    /// The foes grouped by where they stand, the nearest group first.
-    private func foes(among order: [String], _ event: TableEvent) -> [FightOpening.Foes] {
-        let standing = order.filter(isFoe).map(standing).sorted { ($0.apart, $0.handle) < ($1.apart, $1.handle) }
+    /// The first panel after a fight opened shows who came with it, and where: a card's wolves, and the
+    /// merchant's horse, who is nobody's foe. One it does not show either is a foe with no place.
+    func met(_ panel: TableEvent) -> PageView {
+        guard panel.body["situation"]?.truthy == true, let last = fights.indices.last, var start = fights[last].start else { return self }
+        start.panels.append(panel)
+        var page = self
+        page.fights[last].foes = foes(start) { $0 == nil || $0 == "hostile" }
+        page.fights[last].start = nil
+        return page
+    }
+
+    private func fighters(_ event: TableEvent) -> [String] {
+        (event.body["event"]?["participants"]?.array ?? []).compactMap(\.string)
+    }
+
+    /// The foes by their side, grouped by where they stand, the nearest group first.
+    private func foes(_ start: FightOpening.Start, against: (String?) -> Bool) -> [FightOpening.Foes] {
+        let standing = fighters(start.event).filter { isStranger($0) && against(side($0, start.panels)) }
+            .map { standing($0, start.panels) }.sorted { ($0.apart, $0.handle) < ($1.apart, $1.handle) }
         var spots: [FightOpening.Spot?] = []
         for foe in standing where !spots.contains(foe.spot) { spots.append(foe.spot) }
         return spots.map { spot in
             let handles = standing.filter { $0.spot == spot }.map(\.handle).sorted()
-            return FightOpening.Foes(handles: handles, names: together(handles.map { fighter($0, event) }), spot: spot)
+            return FightOpening.Foes(each: handles.map { .init(handle: $0, name: fighter($0, start.event)) }, spot: spot)
         }
     }
 
-    /// The shown panel, then the one still waiting for its narration: the first knows where they stood
-    /// before anybody moved, the second everyone who has come since.
-    private var frames: [TableEvent] { [situation, frame].compactMap(\.self) }
+    /// Neither the player nor one of the party.
+    private func isStranger(_ handle: String) -> Bool { handle != me && hello?.hello.names?[handle] == nil }
 
-    /// Hostile by either panel. One the table has not shown yet came with the fight: a foe too.
-    private func isFoe(_ handle: String) -> Bool {
-        guard handle != me, hello?.hello.names?[handle] == nil else { return false }
-        let sides = frames.compactMap { frame in
-            frame.body["situation"]?["creatures"]?.array?.first { $0["handle"]?.string == handle }?["side"]?.string
-        }
-        return sides.last.map { $0 == "hostile" } ?? true
+    /// Their side by the last panel that shows them; nil while none does.
+    private func side(_ handle: String, _ panels: [TableEvent]) -> String? {
+        panels.compactMap { panel in
+            panel.body["situation"]?["creatures"]?.array?.first { $0["handle"]?.string == handle }?["side"]?.string
+        }.last
     }
 
-    private func standing(_ handle: String) -> Standing {
-        guard let positions = frames.compactMap({ $0.body["positions"] }).first(where: { $0["creatures"]?[handle] != nil }) else {
+    private func standing(_ handle: String, _ panels: [TableEvent]) -> Standing {
+        guard let positions = panels.compactMap({ $0.body["positions"] }).first(where: { $0["creatures"]?[handle] != nil }) else {
             return Standing(handle: handle)
         }
         let at = Feet(positions["creatures"]?[handle])

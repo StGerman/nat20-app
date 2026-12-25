@@ -17,7 +17,7 @@ extension PageView {
             // The panel frame waits for the narration of the step before it, or for the next decision.
             if page.endsTurn(event) { page.options = nil }
             page.frame = page.frame.flatMap { carryingMap(from: $0, to: event) } ?? event
-            return page
+            return page.met(event)
         case .options:
             page.spent = spentMoves(page.options, event)
             page.options = event

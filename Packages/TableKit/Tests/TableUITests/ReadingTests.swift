@@ -169,6 +169,7 @@ import Testing
         (story.after, story.writing) = (120, true)
         story.lay()
         #expect(story.reading.stand.waits)
+        #expect(story.reading.stand.unread == 622, "and the dock counts them before it opens")
         story.readOn()
         #expect(story.top == story.span(3)?.top || story.top == story.end - 500)
     }

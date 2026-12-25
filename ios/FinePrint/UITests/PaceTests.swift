@@ -33,7 +33,8 @@ final class PaceTests: XCTestCase {
         sleep(1)
         XCTAssertEqual(own.frame.minY, stood, accuracy: 1, "and nothing told after moves it")
         // The tap brings the first line that was not whole on the page to its top.
-        let dock = readOn.frame.minY
+        // The page ends 8 over the dock, and the health line stands 12 under the dock's edge.
+        let dock = app.buttons["dock.hero"].frame.minY - 20
         let next = try XCTUnwrap((15...26).first { !line($0, in: app).exists || line($0, in: app).frame.maxY > dock })
         XCTAssertGreaterThan(next, 15)
         readOn.tap()
