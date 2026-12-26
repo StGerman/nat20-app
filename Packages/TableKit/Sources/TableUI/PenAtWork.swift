@@ -35,5 +35,8 @@ struct PenAtWork: ViewModifier {
             }
     }
 
-    private func tell() { state.hear(screen) }
+    private func tell() {
+        Probe.hit("hear")
+        state.hear(screen)
+    }
 }
