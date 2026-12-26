@@ -32,6 +32,10 @@ public final class PhoneLine: Sendable {
         let asking: Asking
     }
 
+    /// Where the agents are kept, so they go on after the system took the app away. Only the library
+    /// writes there, and no token; the system may clear it.
+    private static let keep = URL.cachesDirectory.appending(path: "table-agents", directoryHint: .isDirectory)
+
     private let line: Table
 
     /// Nil for a link with no way from another network, or with one that is no address.
@@ -40,7 +44,8 @@ public final class PhoneLine: Sendable {
         let parts = LinkParts(
             peer: away.peer.intoRustString(), via: away.via.intoRustString(), pass: away.pass.intoRustString(),
             host: link.host.intoRustString(), port: port, table: table.intoRustString(),
-            seat: link.seatToken.intoRustString(), agents: (link.relayToken ?? "").intoRustString())
+            seat: link.seatToken.intoRustString(), agents: (link.relayToken ?? "").intoRustString(),
+            keep: Self.keep.path(percentEncoded: false).intoRustString())
         let leaving = Ear(onEnd: { onLeft($0 == RelayWire.closeReplaced ? .replaced : .outdated) })
         guard let made = app_table(parts, leaving) else { return nil }
         line = Table(table: made)
