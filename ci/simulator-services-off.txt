@@ -1,0 +1,145 @@
+# The services of iOS that a simulator runs without in CI (ci/lean-simulator.sh). Neither the app nor
+# its UI tests use any of them; each was running on the runner on 2026-12-26 (iOS 27.2). Groups after simslim, https://github.com/mobai-app/simslim (MIT, (c) 2026 Interlap),
+# which also says what must stay: gamed, assistantd, sharingd.
+
+# Widgets & Wallpaper
+com.apple.PosterBoard
+com.apple.chronod
+com.apple.liveactivitiesd
+com.apple.navd
+com.apple.linkd
+
+# Siri & Intelligence
+com.apple.assistant_cdmd
+com.apple.assistant_service
+com.apple.siriactionsd
+com.apple.siriinferenced
+com.apple.siriknowledged
+com.apple.sirittsd
+com.apple.corespeechd
+com.apple.voicebankingd
+com.apple.intelligenceplatformd
+com.apple.intelligencecontextd
+com.apple.intelligenceflowd
+com.apple.generativeexperiencesd
+com.apple.naturallanguaged
+com.apple.textunderstandingd
+com.apple.modelcatalogd
+com.apple.modelmanagerd
+com.apple.suggestd
+com.apple.parsecd
+com.apple.parsec-fbf
+
+# Spotlight & Search
+com.apple.searchd
+com.apple.spotlightknowledged.updater
+
+# iCloud & Apple Account
+com.apple.appleaccountd
+com.apple.akd
+com.apple.amsaccountsd
+com.apple.amsengagementd
+com.apple.cloudd
+com.apple.bird
+com.apple.syncdefaultsd
+com.apple.cdpd
+com.apple.protectedcloudstorage.protectedcloudkeysyncing
+com.apple.icloudmailagent
+com.apple.communicationtrustd
+
+# App Store, Push & Media
+com.apple.appstored
+com.apple.apsd
+com.apple.itunescloudd
+com.apple.itunesstored
+com.apple.storekitd
+com.apple.passd
+com.apple.financed
+com.apple.videosubscriptionsd
+com.apple.assetsubscriptiond
+
+# Mail, Calendar & Contacts
+com.apple.email.maild
+com.apple.dataaccess.dataaccessd
+com.apple.calaccessd
+com.apple.remindd
+com.apple.contactsd
+com.apple.peopled
+
+# Safari Sync & Web Services
+com.apple.SafariBookmarksSyncAgent
+com.apple.Safari.passwordbreachd
+com.apple.WebBookmarks.webbookmarksd
+com.apple.swcd
+
+# Family & Screen Time
+com.apple.familycircled
+com.apple.FamilyControlsAgent
+com.apple.ScreenTimeAgent
+com.apple.ScreenTimeSettingsAgent
+com.apple.UsageTrackingAgent
+
+# Health, Home & Fitness
+com.apple.healthd
+com.apple.healthappd
+com.apple.healthcontentd
+com.apple.finhealthd
+com.apple.homed
+com.apple.homeeventsd
+com.apple.fitcore
+com.apple.fitnesscoachingd
+com.apple.fitnessintelligenced
+com.apple.activityawardsd
+com.apple.activitysharingd
+
+# Photos & Media Analysis
+com.apple.photoanalysisd
+com.apple.mediaanalysisd
+com.apple.medialibraryd
+com.apple.assetsd
+
+# News, Weather, Maps & Games
+com.apple.weatherd
+com.apple.Maps.mapssyncd
+com.apple.MapKit.SnapshotService
+com.apple.jetpackassetd
+com.apple.GameController.gamecontrollerd
+
+# Messaging & FaceTime
+com.apple.identityservicesd
+com.apple.ids_simd
+com.apple.telephonyutilities.callservicesd
+
+# Sharing & Device Connectivity
+com.apple.rapportd
+com.apple.carkitd
+com.apple.wcd
+com.apple.tvremoted
+com.apple.avatarsd
+com.apple.sociallayerd
+com.apple.findmy.findmylocated
+
+# Ads, Diagnostics & Telemetry
+com.apple.ap.adprivacyd
+com.apple.ap.promotedcontentd
+com.apple.diagnosticextensionsd
+com.apple.geoanalyticsd
+com.apple.triald
+com.apple.followupd
+com.apple.purplebuddy.budd
+com.apple.devicecheckd
+
+# Device Management
+com.apple.remotemanagementd
+com.apple.managedassetsd
+
+# Other Background Services
+com.apple.coreidvd
+com.apple.businessservicesd
+com.apple.deviceaccessd
+com.apple.replicatord
+com.apple.ind
+com.apple.countryd
+com.apple.mobileassetd
+com.apple.accessibility.axassetsd
+com.apple.ClipServices.clipserviced
