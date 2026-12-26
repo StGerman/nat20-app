@@ -13,10 +13,6 @@ extension PageView {
         guard var row = row(event) else { return self }
         row.rolls = rolls
         if speaker == self.speaker { row.cont = true }
-        // The first line a person other than the player speaks is where the reader meets them.
-        if row.beat == .speech, let person = row.person, person != me, !story.contains(where: { $0.person == person }) {
-            row.meets = true
-        }
         var next = printed([row])
         next.speaker = speaker
         return next

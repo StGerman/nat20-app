@@ -5,7 +5,7 @@ import Testing
 @testable import Seat
 
 /// Swift's own opener fields (system design §6.3) on the table's AGT-159 tape (`place-pictures-ru`): a place opens with its
-/// picture and `look`, and a person's first line is where the reader meets them.
+/// picture and `look`.
 @Suite struct OpenerTests {
     private func screen(_ name: String) throws -> PageView {
         let tape = try Goldens.lines("\(name).tape.jsonl").reduce(into: Data()) { $0 += $1 + [10] }
@@ -41,19 +41,6 @@ import Testing
         }
         #expect(pages[4] == ["road", "The road.", "We go round.", "You go round the snare."])
         #expect(pages[5] == ["road", "The road.", "We go round.", "You go round the snare.", "yard", "The yard."])
-    }
-
-    @Test func aPersonIsMetOnTheirFirstLineOnly() {
-        var view = PageView().reduce(
-            .message(.hello(.init(handle: "bren", hash: Wire.hash, language: .en, run: "r", title: "t", wire: Wire.version))))
-        for seq in 1...3 {
-            let json = try? JSONValue(
-                parsing: Data(#"{"kind":"speech","speaker":"\#(seq == 2 ? "bren" : "osric")","text":"Hi \#(seq)"}"#.utf8))
-            if let json, let event = try? Wire.TableEvent(json: json) {
-                view = view.reduce(.message(.event(.init(event: event, seq: seq))))
-            }
-        }
-        #expect(view.story.map(\.meets) == [true, false, false])
     }
 }
 
