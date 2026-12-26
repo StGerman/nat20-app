@@ -2,8 +2,9 @@ import Foundation
 import Seat
 import TableUI
 
-/// Every line the app shows before and around the table, in Russian or English by the phone's
-/// language. Each one goes to Vera before Stas (brief §6); the table's own lines come from the table.
+/// Every line the app shows before and around the table, in Russian or English: by the phone's
+/// language before a table, by the table's own at one. Each one goes to Vera before Stas (brief §6);
+/// the table's own lines come from the table.
 struct Words {
     let appName: String
     /// Under the name on Sign in: who plays the others, and on whose plan (spec S4).
@@ -36,6 +37,12 @@ struct Words {
     /// bundles, so `Locale.current` would always be English.
     static let current: Words = isRussian ? .russian : .english
     static let isRussian = Locale.preferredLanguages.first?.hasPrefix("ru") == true
+
+    /// At a table, the words of the language it plays in; the phone's until the table has said it.
+    static func at(_ table: String?) -> Words {
+        guard let table else { return current }
+        return table == "ru" ? .russian : .english
+    }
 
     static let russian = Words(
         appName: "Мелкий шрифт",

@@ -14,7 +14,6 @@ struct TableScreen: View {
     @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
     @AppStorage(Preferences.textSpeed) private var speed = TextSpeed.usual
     @Environment(\.scenePhase) private var phase
-    private let words = Words.current
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -31,7 +30,7 @@ struct TableScreen: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .safeAreaInset(edge: .top) { leaveOnly }
             }
-            NoticeView(notice: store.notice, account: account, words: words)
+            NoticeView(notice: store.notice, account: account, words: store.words)
                 .padding(.horizontal, 16)
                 .padding(.top, 64)
         }
@@ -71,7 +70,7 @@ struct TableScreen: View {
                 Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
             }
             .tableGlass(in: Circle())
-            .accessibilityLabel(words.leave)
+            .accessibilityLabel(store.words.leave)
             .accessibilityIdentifier("table.leave")
             Spacer()
         }

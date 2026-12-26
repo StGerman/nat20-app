@@ -54,6 +54,9 @@ final class TableStore {
         }
     }
 
+    /// The app's own lines over this table, in the table's language.
+    var words: Words { .at(screen?.chrome.language) }
+
     var notice: Notice? {
         if fault != nil || screen?.view.refused != nil || carrier.state == .refused { return .version }
         if seatState == .replaced || carrier.state == .replaced { return .replaced }
@@ -142,7 +145,7 @@ final class TableStore {
             seatState = state
             if state == .online { seatDown = false }
             if state == .offline { seatDown = true }
-            if state == .replaced { show(await feed.apply([.replaced(Words.current.otherPhone)])) }
+            if state == .replaced { show(await feed.apply([.replaced(words.otherPhone)])) }
             watchOffline()
         }
     }
