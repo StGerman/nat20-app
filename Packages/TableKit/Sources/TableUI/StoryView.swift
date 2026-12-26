@@ -83,8 +83,8 @@ struct StoryView: View {
                 layout.place = place
                 read(items, reader)
             }
-            .onScrollPhaseChange { was, phase in
-                Probe.note("phase \(was) -> \(phase), y \(Int(layout.place.offset)) of \(Int(layout.place.content))")
+            .onScrollPhaseChange { was, phase, scroll in
+                Probe.note("phase \(was) -> \(phase), y \(Int(layout.place.offset)) and \(Int(scroll.geometry.contentOffset.y)) of \(Int(layout.place.content))")
                 switch phase {
                 case .interacting:
                     state.reading.taken()

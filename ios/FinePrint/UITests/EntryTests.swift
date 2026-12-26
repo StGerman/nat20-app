@@ -3,7 +3,7 @@ import XCTest
 /// Where the app opens and how a player gets to a table (spec §5.1 to §5.3, §6): the entry states, the
 /// scanner fed a table's code and another code, a deep link from outside, the camera refused.
 @MainActor
-final class EntryTests: XCTestCase {
+final class EntryTests: AppTestCase {
     private let link = "fineprint://table?host=stas-air.local&port=4000&token=0123456789abcdef0123456789abcdef"
 
     func testSignedOutOpensOnSignInAndNeverOnTheLink() {

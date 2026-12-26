@@ -3,7 +3,7 @@ import XCTest
 /// The arrivals book's field is the dock's own (`WordsField`): the arrow inside it, many lines, and the
 /// words back in it when the table refuses them.
 @MainActor
-final class BookFieldTests: XCTestCase {
+final class BookFieldTests: AppTestCase {
     func testTheBooksFieldKeepsRefusedWords() throws {
         let page =
             #"{"asking":"name","closed":false,"description":[],"observations":[],"#

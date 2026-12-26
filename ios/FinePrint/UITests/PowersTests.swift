@@ -2,7 +2,7 @@ import XCTest
 
 /// What each power does, on «Лист» and at the moves (table CHR-33).
 @MainActor
-final class PowersTests: XCTestCase {
+final class PowersTests: AppTestCase {
     /// Kit's spells and features stand under his things, each opening in place to what it does.
     func testASpellOnTheSheetOpensToWhatItDoes() throws {
         let table = try FakeTable(tape: "powers-ru", upTo: 5)

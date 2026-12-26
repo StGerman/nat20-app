@@ -3,7 +3,7 @@ import XCTest
 /// At the table (spec F2, F4): leave and return by Last table, and the dock folded with no question
 /// open and whole when one opens, against a fake table playing a recorded tape.
 @MainActor
-final class TableTests: XCTestCase {
+final class TableTests: AppTestCase {
     func testTheDockFoldsWithNoQuestionOpen() throws {
         let table = try FakeTable(tape: "green", upTo: 5)
         defer { table.stop() }

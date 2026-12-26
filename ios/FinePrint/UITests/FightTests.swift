@@ -2,7 +2,7 @@ import XCTest
 
 /// A fight at the table, against a fake table playing the Mill's yard.
 @MainActor
-final class FightTests: XCTestCase {
+final class FightTests: AppTestCase {
     /// Decision 42: the story stops as the fight opens, whatever the table has sent since, on every page,
     /// and goes on from the reader's tap.
     func testAFightWaitsUntilTheReaderGoesIn() throws {

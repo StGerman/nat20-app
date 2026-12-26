@@ -3,7 +3,7 @@ import XCTest
 /// The story at the reader's pace (decision 41): the page waits at the first line not read, and the
 /// player's turn never covers one.
 @MainActor
-final class PaceTests: XCTestCase {
+final class PaceTests: AppTestCase {
     /// The story is written out a paragraph at a time, a tap finishes one, and his turn opens after the last
     /// word (decision 46).
     func testTheStoryIsWrittenOut() throws {
@@ -246,15 +246,7 @@ final class PaceTests: XCTestCase {
         app.buttons["bar.users"].tap()
         table.play((15...24).map(Tale.telling))
         app.buttons["bar.book-open"].tap()
-        let came = line(15, in: app).waitForExistence(timeout: 12)
-        if !came {
-            keep(app, "LOST")
-            print("LOST TREE\n\(app.debugDescription)\nEND TREE")
-            app.swipeUp(velocity: .slow)
-            print("LOST AFTER A SWIPE", line(15, in: app).exists, (15...24).filter { line($0, in: app).exists })
-            keep(app, "LOST, after a swipe")
-        }
-        XCTAssertTrue(came, "the first line told meanwhile")
+        XCTAssertTrue(hittable(line(15, in: app)), "the first line told meanwhile")
         XCTAssertTrue(app.buttons["dock.readOn"].waitForExistence(timeout: patience))
         XCTAssertFalse(inView(line(24, in: app)))
         keep(app, "back from People")

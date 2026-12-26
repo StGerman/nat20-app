@@ -3,7 +3,7 @@ import XCTest
 /// A table reached from any network: the app dials it through its relay while in front, lets it go in the
 /// background, and dials again when the player is back. The table itself never answers here.
 @MainActor
-final class AwayTests: XCTestCase {
+final class AwayTests: AppTestCase {
     func testTheLineIsLetGoInTheBackgroundAndDialledAgain() throws {
         let relay = try FakeRelay()
         defer { relay.stop() }

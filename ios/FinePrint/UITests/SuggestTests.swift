@@ -2,7 +2,7 @@ import XCTest
 
 /// The suggested moves in the dock (design §7.1, decisions 49 and 53).
 @MainActor
-final class SuggestTests: XCTestCase {
+final class SuggestTests: AppTestCase {
     func testASuggestedLineFillsTheField() throws {
         let table = try FakeTable(party: Tale.party, Tale.told + [Tale.ask, #"{"message":{"type":"suggest","state":"waiting"}}"#])
         defer { table.stop() }

@@ -1,8 +1,14 @@
 import XCTest
 
 /// How long a test waits for what must come. A wait that is met ends at once, so only a failing test takes
-/// this long; the runner's whole machine has been seen to stand still for half a minute.
-let patience: TimeInterval = 60
+/// this long; on the runner one look at the screen has taken 18 seconds.
+let patience: TimeInterval = 30
+
+/// A UI test ends at its first failure: all it waits for after that comes no more.
+@MainActor
+class AppTestCase: XCTestCase {
+    override func setUp() async throws { continueAfterFailure = false }
+}
 
 /// Whether this comes to be, asked again until it does: a slow machine draws it late. On one that stands
 /// still a look can outlast the whole wait, so the last look, after it, is the one that tells.
