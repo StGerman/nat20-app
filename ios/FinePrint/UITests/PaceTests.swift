@@ -36,6 +36,24 @@ final class PaceTests: XCTestCase {
         keep(app, "all of it is written")
     }
 
+    /// Paragraphs that come all at once are written one after another with nobody touching the page, down to
+    /// the last one and his turn.
+    func testTheStoryNeverStopsShort() throws {
+        let table = try FakeTable(party: Tale.party, Tale.told)
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), speed: 480)
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: 10))
+        table.play((15...19).map(Tale.telling) + [Tale.ask])
+        // Three seconds each; the fifth does not fit under the first and waits for him.
+        XCTAssertTrue(app.buttons["dock.readOn"].waitForExistence(timeout: 30), "four are written, and the fifth waits")
+        XCTAssertTrue(line(18, in: app).isHittable)
+        app.buttons["dock.readOn"].tap()
+        XCTAssertTrue(readToTheMoves(app), "his turn, after the last word")
+        XCTAssertTrue(hittable(line(19, in: app)))
+        keep(app, "written to the end")
+    }
+
     func testTheTextSpeedIsChosenInSettings() throws {
         let table = try FakeTable(party: Tale.party, [Tale.saying(1, "I knock.")])
         defer { table.stop() }

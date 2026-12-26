@@ -64,7 +64,7 @@ struct Reading: Equatable {
     /// How much was read when the player's hand took the page; nil with no hand on it.
     private var hand: Int?
     /// Where the page is going, so the same way is not started twice.
-    private var going: CGFloat?
+    private(set) var going: CGFloat?
 
     /// A page turned by a tap keeps this much of a row taller than the page: two lines of narration.
     private static let kept: CGFloat = 56
@@ -140,6 +140,16 @@ struct Reading: Equatable {
         (away, going, stand) = (false, nil, Stand())
     }
 
+    /// The page was sent to `to` and is not there: the next `laid` may send it again.
+    mutating func gaveUp(_ to: CGFloat) -> Bool {
+        guard going == to, hand == nil else { return false }
+        going = nil
+        return true
+    }
+
+    /// The player's hand is on the page.
+    var held: Bool { hand != nil }
+
     /// The story comes back on the screen: at the first unread row, or at its foot.
     mutating func opened() {
         if read == told { from = told }
@@ -154,7 +164,9 @@ struct Reading: Equatable {
     /// The page stands, and no hand is on it. Scrolled on past what was unread, the player turned the
     /// page as "Read on" does; it stays where they left it.
     mutating func released() {
-        if let hand, hand < read { from = max(from, hand) }
-        (hand, going) = (nil, nil)
+        // The end of a glide, or of one that another took over: the page is still on its way.
+        guard let hand else { return }
+        if hand < read { from = max(from, hand) }
+        (self.hand, going) = (nil, nil)
     }
 }

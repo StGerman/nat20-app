@@ -23,6 +23,9 @@ struct StoryView: View {
     var bars: (top: CGFloat, dock: CGFloat) = (0, 0)
     @State private var frame: CGRect = .zero
     @State private var layout = StoryLayout()
+    @State private var position = ScrollPosition()
+    /// Counts the ways the page did not arrive by.
+    @State private var lost = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The text's own space, so a row's place in it does not change as the page moves.
@@ -45,7 +48,7 @@ struct StoryView: View {
                                 let place = $0.frame(in: .named(Self.space))
                                 return Reading.Span(top: place.minY, foot: place.maxY)
                             } action: {
-                                layout.spans[item.id] = $0
+                                layout.put($0, at: item.id)
                                 read(items, reader)
                             }
                     }
@@ -54,13 +57,17 @@ struct StoryView: View {
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: items.map(\.id))
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
+                .modifier(
+                    StandsOnDock(page: max(0, frame.height - margins.top - margins.bottom)) {
+                        layout.fresh || reduceMotion ? nil : Self.glide
+                    }
+                )
                 .contentShape(Rectangle())
                 .simultaneousGesture(TapGesture().onEnded { state.hurry() })
                 .coordinateSpace(.named(Self.space))
             }
-            // A short story stands on the dock; a long one opens where `read` puts it, and rows that
-            // come below leave the page where it is.
-            .defaultScrollAnchor(.bottom, for: .alignment)
+            .scrollPosition($position)
+            // A long story opens where `read` puts it, and rows that come below leave the page where it is.
             .defaultScrollAnchor(.top, for: .initialOffset)
             .defaultScrollAnchor(.top, for: .sizeChanges)
             .onGeometryChange(for: CGRect.self) {
@@ -91,6 +98,8 @@ struct StoryView: View {
             }
             .onChange(of: state.footAsked) { _, _ in read(items, reader) }
             .onChange(of: state.pen.stage) { _, _ in read(items, reader) }
+            .onChange(of: lost) { _, _ in read(items, reader) }
+            .onChange(of: screen.view.seq) { _, _ in layout.stirred = .now }
             // The page of a new chapter has gone: the words under it may come.
             .onChange(of: state.opening == nil) { _, _ in read(items, reader) }
             .onChange(of: state.turnAsked) { _, _ in
@@ -114,8 +123,7 @@ struct StoryView: View {
         // Until the bars are measured and their room is in the page, rows under the dock would count as read.
         guard layout.place.holds(margins) else { return }
         if layout.opened == nil { state.reading.opened() }
-        let opened = layout.opened ?? .now
-        if !items.isEmpty { layout.opened = opened }
+        if !items.isEmpty, layout.opened == nil { layout.opened = .now }
         // A row counts as told once it is written: until then it can't have been read.
         let writing = state.pen.stage != .still
         let told = items.count { $0.told && !(writing && $0.id == state.pen.last) }
@@ -127,18 +135,50 @@ struct StoryView: View {
         if told == 0 || rows.span(told - 1) != nil || state.stand.waits { state.told(upTo: screen.view.story.last?.id) }
         if state.pen.stage == .awaits, state.opening == nil, let row = rows.span(told), page.shows(row) { state.write() }
         // The story opens at its place, and does not run there while the table tells it from the start.
-        if let step { go(step, items, reader, gliding: opened.duration(to: .now) >= .seconds(1)) }
+        if let step { go(step, items, reader, gliding: !layout.fresh) }
     }
 
-    /// The page glides, slow at both ends, and a new way joins the one it is on (decision 46).
+    /// Slow at both ends, and a new way joins the one the page is on (decision 46).
+    private static let glide = Animation.smooth(duration: 0.45)
+
+    /// The page sets off once the table has said its say and the rows have their place: a glide that begins
+    /// as the story is laid out anew is lost, or ends in a jump.
     private func go(_ step: Reading.Step, _ items: [StoryItem], _ reader: ScrollViewProxy, gliding: Bool = true) {
-        guard let last = items.last?.id else { return }
-        withAnimation(gliding && !reduceMotion ? .smooth(duration: 0.45) : nil) {
-            switch step {
-            case .row(let index): reader.scrollTo(items.indices.contains(index) ? items[index].id : last, anchor: .top)
-            case .part(let index, let part): reader.scrollTo(items[index].id, anchor: UnitPoint(x: 0.5, y: part))
-            case .foot: reader.scrollTo(last, anchor: .bottom)
+        guard gliding else { return move(step, items, reader, nil) }
+        defer { layout.next = (step, items, state.reading.going != nil) }
+        guard layout.next == nil else { return }
+        Task {
+            // Lines that never stop do not hold it for long.
+            for _ in 0..<15 {
+                try? await Task.sleep(for: .milliseconds(20))
+                if layout.stirred.duration(to: .now) > .milliseconds(60) { break }
             }
+            guard let next = layout.next else { return }
+            layout.next = nil
+            // Meanwhile the player's hand took the page, or it stands there already.
+            guard !state.reading.held, next.placed == (state.reading.going != nil) else { return }
+            move(next.step, next.items, reader, reduceMotion ? nil : Self.glide)
+        }
+    }
+
+    /// To its exact place: near the story's foot the system's own way to a row overshoots by the dock's
+    /// room, and lands in a jump. Only a row not laid out yet is found by its name.
+    private func move(_ step: Reading.Step, _ items: [StoryItem], _ reader: ScrollViewProxy, _ animation: Animation?) {
+        guard let last = items.last?.id else { return }
+        guard let to = state.reading.going else {
+            return withAnimation(animation) {
+                switch step {
+                case .row(let index): reader.scrollTo(items.indices.contains(index) ? items[index].id : last, anchor: .top)
+                case .part(let index, let part): reader.scrollTo(items[index].id, anchor: UnitPoint(x: 0.5, y: part))
+                case .foot: reader.scrollTo(last, anchor: .bottom)
+                }
+            }
+        }
+        withAnimation(animation) { position.scrollTo(y: to) }
+        // A way the system dropped would hold the pen for good.
+        Task {
+            try? await Task.sleep(for: .seconds(0.8))
+            if state.reading.gaveUp(to) { lost += 1 }
         }
     }
 
@@ -163,34 +203,31 @@ struct StoryView: View {
     }
 }
 
-/// Where the rows and the page stand, as they were last laid out. Drawing never reads it, so a scroll
-/// redraws nothing.
-@MainActor
-final class StoryLayout {
-    /// The scroll as the system tells it: the bars' room is part of the insets, and so is the empty room
-    /// over a story shorter than the page.
-    struct Place: Equatable {
-        var offset: CGFloat = 0
-        var content: CGFloat = 0
-        var top: CGFloat = 0
-        var bottom: CGFloat = 0
+/// A story shorter than the page stands on the dock, and rises for a new row as a longer one glides.
+private struct StandsOnDock: ViewModifier {
+    let page: CGFloat
+    let glide: () -> Animation?
+    @State private var height: CGFloat?
+    /// The empty room over the story.
+    @State private var over: CGFloat?
 
-        /// `height` is the whole scroll view's: the system's `containerSize` leaves the insets out.
-        func page(in height: CGFloat) -> Reading.Page { .init(top: offset + top, foot: offset + height - bottom, end: content) }
-
-        /// The bars' room is measured, and the system has it.
-        func holds(_ margins: (top: CGFloat, bottom: CGFloat)) -> Bool {
-            margins.bottom > 0 && top > margins.top - 1 && bottom > margins.bottom - 1
-        }
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                height = $0
+                stand()
+            }
+            // Moved as it is drawn: laid out anew in every frame, the text drops some of them.
+            .offset(y: over ?? page)
+            .frame(minHeight: page, alignment: .top)
+            .onChange(of: page) { _, _ in stand() }
     }
 
-    var spans: [StoryItem.Key: Reading.Span] = [:]
-    var place = Place()
-    /// When the first rows were put at their place.
-    var opened: ContinuousClock.Instant?
-
-    func span(_ items: [StoryItem], _ index: Int) -> Reading.Span? {
-        items.indices.contains(index) ? spans[items[index].id] : nil
+    private func stand() {
+        guard let height else { return }
+        withAnimation(over == nil ? nil : glide()) { over = max(0, page - height) }
     }
 }
 

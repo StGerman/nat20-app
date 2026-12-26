@@ -21,6 +21,9 @@ final class TableStore {
     let carrier: Carrier
     let view: TableViewState
     private(set) var screen: Screen?
+    /// The newest screen, while the one before it is being drawn.
+    private var coming: Screen?
+    private var drawing = false
     private(set) var seatState: SeatClient.State = .connecting
     /// A known message that did not decode: the screen stopped there (spec R3).
     private(set) var fault: SeatClient.Fault?
@@ -142,8 +145,24 @@ final class TableStore {
         }
     }
 
+    /// One screen a frame, the newest: of several in one frame the views hear only the first change, and
+    /// the pen would never learn of the last lines.
     private func show(_ screen: Screen?) {
         guard let screen else { return }
+        coming = screen
+        guard !drawing else { return }
+        drawing = true
+        Task {
+            while let next = coming {
+                coming = nil
+                put(next)
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            drawing = false
+        }
+    }
+
+    private func put(_ screen: Screen) {
         if self.screen == nil, let run = screen.view.hello?.hello.run { view.mapSeen = MapSeen.contains(run) }
         self.screen = screen
         if view.mapSeen, let run = screen.view.hello?.hello.run { MapSeen.add(run) }

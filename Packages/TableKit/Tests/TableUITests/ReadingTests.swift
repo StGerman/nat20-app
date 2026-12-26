@@ -198,4 +198,39 @@ import Testing
         story.lay()
         #expect(story.top == story.end - 500)
     }
+
+    @Test func aPlaceToldPastTheStorysEndShowsNoRowUnderTheDock() {
+        // The system's own words after a scroll to the foot: 208, the dock's room, past where the screen stands.
+        let place = StoryLayout.Place(offset: 991, content: 1_451, top: 116, bottom: 206)
+        let page = place.page(in: 874)
+        #expect(page == .init(top: 899, foot: 1_451, end: 1_451))
+        #expect(!page.shows(.init(top: 1_467, foot: 1_555)), "the next row is not there to be written")
+        // A story shorter than the page stands as it is told.
+        #expect(StoryLayout.Place(offset: -116, content: 300, top: 116, bottom: 206).page(in: 874) == .init(top: 0, foot: 552, end: 300))
+    }
+
+    @Test func aWayThatWasLostIsGoneAgain() {
+        var reading = Reading()
+        reading.answered(0, after: 0)
+        let rows = Reading.Rows(told: 3) { .init(top: CGFloat($0) * 300, foot: CGFloat($0) * 300 + 284) }
+        let page = Reading.Page(top: 0, foot: 500, end: 884)
+        reading.answered(1, after: 1)
+        let step1 = reading.laid(page, rows)
+        #expect(step1 == .row(1))
+        #expect(reading.going == 300)
+        // The end of the glide before it does not send the page twice.
+        reading.released()
+        let step2 = reading.laid(page, rows)
+        #expect(step2 == nil)
+        let (other, lost) = (reading.gaveUp(200), reading.gaveUp(300))
+        #expect(!other, "another way took over")
+        #expect(lost)
+        let step3 = reading.laid(page, rows)
+        #expect(step3 == .row(1))
+        // The page is there: nothing is lost.
+        let step4 = reading.laid(.init(top: 300, foot: 800, end: 884), rows)
+        #expect(step4 == nil)
+        let again = reading.gaveUp(300)
+        #expect(!again)
+    }
 }
