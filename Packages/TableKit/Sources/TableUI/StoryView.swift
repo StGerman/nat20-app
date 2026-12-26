@@ -93,7 +93,9 @@ struct StoryView: View {
             }
             // The player answered: what they said, and what comes of it, is what they read next.
             .onChange(of: screen.view.fresh, initial: true) { _, fresh in
-                state.reading.answered(fresh, after: items.firstIndex { ($0.line ?? -1) >= fresh } ?? items.count { $0.told })
+                // Of all that is told: the pen may not have heard of it yet.
+                let told = StoryItem.all(screen, heldFrom: heldFrom)
+                state.reading.answered(fresh, after: told.firstIndex { ($0.line ?? -1) >= fresh } ?? told.count { $0.told })
                 read(items, reader)
             }
             .onChange(of: state.footAsked) { _, _ in read(items, reader) }
