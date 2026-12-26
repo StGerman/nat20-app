@@ -83,7 +83,7 @@ What stands in the dock while it is whole, from one pure function of the screen,
 ```swift
 struct DockParts: Equatable {
     var health: Bool
-    var lines: Lines        // none, suggested, moves, card, reaction, pick
+    var lines: Lines        // none, suggested, fight, card, reaction, pick
     var field: Field?       // alone or under lines, with its placeholder; nil when the list alone answers
     var corner: Corner      // hero or send
 }
@@ -91,7 +91,23 @@ struct DockParts: Equatable {
 
 `DockView` draws the parts and decides nothing. `DockFace` stays as it is, one level up: it says whether the dock is whole at all.
 
-### 4.3 What stays in the views
+### 4.3 A fight and a quiet scene
+
+It is one dock already: `DockView`, `DockLines` and the field are the same in both. What differs is what stands above the field and what a tap on it does.
+
+| | Quiet scene | Fight turn |
+|---|---|---|
+| Lines | three suggested ones (decision 49) | the engine's moves, each with a mark, its cost and its target |
+| A tap on a line | fills the field; the arrow sends | acts at once, or asks whom or where first |
+| Under the lines | "What else", when the table offers a move | "What else" and "End turn" |
+| After the main move | – | one told line, and only what is still worth offering |
+| Health line | while the hero is hurt | always |
+| Field, draft, corner, folding while typing | the same | the same |
+
+- **The two taps differ on purpose.** A fight's move is a rule with a price the engine knows. A suggested line is a sentence in the player's mouth, so they get to change it. The two never stand in one dock: out of a fight the table's own moves are in "What else".
+- **One place asks "is this a fight?".** Today `DockLines` asks whether there is a `budget`, `Chrome` whether the form is `moves` and the prompt `combatTurn`, and the health rule would ask `chrome.fight`. They are not the same question: on another's turn in a fight there is no budget. `DockParts` asks once and hands the views `lines: .fight`.
+
+### 4.4 What stays in the views
 
 `@FocusState` can live only in a view, so the view keeps it and passes its value in. `keyboardUp` stays too: it moves the bar and the story, and with a hardware keyboard it differs from focus.
 
