@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 import Testing
 
 @testable import TableUI
@@ -60,11 +60,11 @@ import Testing
             lay()
         }
 
-        mutating func drag(to place: CGFloat) {
-            reading.taken()
+        mutating func drag(to place: CGFloat, through phases: [ScrollPhase] = [.interacting, .decelerating]) {
+            for phase in phases { reading.scrolled(phase) }
             top = place
             lay()
-            reading.released()
+            reading.scrolled(.idle)
             lay()
         }
 
@@ -143,6 +143,17 @@ import Testing
         #expect(story.top == story.end - 500)
     }
 
+    /// The phone stood still for a moment, and the finger came and went between two frames.
+    @Test func aFlickNobodySawBeginIsTheReadersToo() {
+        var story = Story([200, 200])
+        story.answer()
+        story.tell(200, 100)
+        story.drag(to: 0, through: [.decelerating])
+        #expect(story.top == 0)
+        story.tell(100)
+        #expect(story.top == 0)
+    }
+
     @Test func scrollingOnByHandTurnsThePage() {
         var story = Story([200, 200, 200, 200])
         #expect(story.reading.stand.waits)
@@ -219,7 +230,7 @@ import Testing
         #expect(step1 == .row(1))
         #expect(reading.going == 300)
         // The end of the glide before it does not send the page twice.
-        reading.released()
+        reading.scrolled(.idle)
         let step2 = reading.laid(page, rows)
         #expect(step2 == nil)
         let (other, lost) = (reading.gaveUp(200), reading.gaveUp(300))
