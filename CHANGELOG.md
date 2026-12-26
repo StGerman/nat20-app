@@ -4,6 +4,23 @@ Fine Print, the iPhone app. Semver, 0.x until v1; how and when a version changes
 Each release lists the PRs merged since the one before. Settings, Version, shows `0.X.Y (build)`, where
 the build is the commit count of the build's commit.
 
+## 0.3.0 (2026-12-26)
+
+At the table:
+
+- A table from any network, when the server runs with `--remote`; the AI players and the Narrator think on the phone (#132)
+- Three suggested moves in the dock, and bars while they are late (#129)
+- Credits show the licences of the phone's library (#134)
+
+Fine Print Table, the Mac's menu bar:
+
+- The table's code is round, with your hero in the middle (#130)
+
+Under the hood:
+
+- What the phone library calls back is public, so a Release build keeps it (#137)
+- Goldens from nat20-table (#131, #135)
+
 ## 0.2.0 (2026-12-26)
 
 At the table:
