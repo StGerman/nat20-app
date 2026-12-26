@@ -85,8 +85,8 @@ struct StoryRow: View {
         if line.cont == true {
             Color.clear.frame(width: 28, height: 1)
         } else {
-            // The line where the reader meets this person starts with their face, larger (design §7.2).
-            Portrait(handle: line.person, name: line.who ?? "", size: line.meets ? 44 : 28, art: art).padding(.top, 2)
+            // One size for everyone, so every name and every line starts at one edge (decision 47).
+            Portrait(handle: line.person, name: line.who ?? "", size: 28, art: art).padding(.top, 2)
                 .accessibilityHidden(true)
         }
     }
