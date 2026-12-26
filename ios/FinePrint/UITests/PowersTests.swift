@@ -2,7 +2,7 @@ import XCTest
 
 /// What each power does, on «Лист» and at the moves (table CHR-33).
 @MainActor
-final class PowersTests: XCTestCase {
+final class PowersTests: AppTestCase {
     /// Kit's spells and features stand under his things, each opening in place to what it does.
     func testASpellOnTheSheetOpensToWhatItDoes() throws {
         let table = try FakeTable(tape: "powers-ru", upTo: 5)
@@ -12,14 +12,14 @@ final class PowersTests: XCTestCase {
         XCTAssertTrue(readToTheMoves(app))
         app.buttons["dock.portrait"].tap()
         let sheet = app.scrollViews["overlay.hero"]
-        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        XCTAssertTrue(sheet.waitForExistence(timeout: patience))
         let bless = sheet.buttons.matching(identifier: "sheet.power").matching(NSPredicate(format: "label BEGINSWITH %@", "Благословение"))
             .firstMatch
-        for _ in 0..<6 where !(bless.exists && bless.isHittable) { sheet.swipeUp(velocity: .slow) }
+        for _ in 0..<6 where !inView(bless) { sheet.swipeUp(velocity: .slow) }
         XCTAssertEqual(sheet.buttons.matching(identifier: "sheet.power").count, 15)
         bless.tap()
         let line = sheet.staticTexts["До трёх союзников бьют вернее и легче стряхивают чужие чары, пока идёт бой."]
-        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        XCTAssertTrue(line.waitForExistence(timeout: patience))
         keep(app, "a spell open on the sheet")
     }
 
@@ -30,16 +30,14 @@ final class PowersTests: XCTestCase {
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
         app.buttons["link.last"].tap()
         let enter = app.buttons["dock.enterFight"]
-        for _ in 0..<12 where !enter.waitForExistence(timeout: 1) {
-            if app.buttons["dock.readOn"].exists { app.buttons["dock.readOn"].tap() }
-        }
+        XCTAssertTrue(reads(app, to: enter))
         enter.tap()
         XCTAssertTrue(readToTheMoves(app))
         app.buttons["What else"].tap()
-        XCTAssertTrue(app.scrollViews["overlay.moves"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.scrollViews["overlay.moves"].waitForExistence(timeout: patience))
         let dodge = app.scrollViews["overlay.moves"].buttons.matching(
             NSPredicate(format: "label CONTAINS %@", "attacks against you have Disadvantage"))
-        XCTAssertTrue(dodge.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(dodge.firstMatch.waitForExistence(timeout: patience))
         keep(app, "all moves, each with what it does")
     }
 }
