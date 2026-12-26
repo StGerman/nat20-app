@@ -72,10 +72,10 @@ struct Draft: Equatable {
 | A suggested line is tapped | `suggested` | the new line replaces it | nothing: own words are never overwritten |
 | The arrow | nothing | sends with `edited: false`; `none`, kept in `sent` | sends, with `edited: true` if it came from a line; `none`, kept in `sent` |
 | Not sent, or `refused` by the table | `sent` comes back | stays, `sent` is dropped | stays, `sent` is dropped |
-| The next question opens | `sent` is dropped | becomes `own`, from no line | stays |
+| The next question opens | `sent` is dropped | becomes `own`, from no line | the words stay, `from` is cleared |
 
 - Blank text counts as empty, in one place.
-- A suggested line left in the field becomes the player's own at the next question, because its number means nothing there.
+- Words left in the field, untouched or changed, are the player's own at the next question: a line's number means nothing there, and `suggestion {n}` sent with it would name another question's line in the log (§6). `tapped` starts empty again for the same reason.
 - What stands at the field's right is not stored. It is the arrow, inside the field, when there are words, and the hero's portrait, beside it, when there are none, so the two can never both be there to tap. The motion between them (decision 52) hangs on that one value and on nothing else, so a second letter moves nothing.
 - The suggested lines stay in `Screen`, where the reducer already puts them and clears them at each question. The draft copies only the one that was tapped.
 
