@@ -137,7 +137,9 @@
             guard tools == nil else { return }
             if toolsToken.isEmpty { loadToken() }
             guard !toolsToken.isEmpty else { return }
-            let server = ToolServer(launcher: launcher, version: MenuApp.version) { QRCode.png($0) }
+            let server = ToolServer(launcher: launcher, version: MenuApp.version) { link, doodle in
+                QRCode.png(link, doodle: doodle.flatMap(QRCode.picture))
+            }
             guard let listener = ToolListener(gate: ToolGate(server: server, token: toolsToken, port: Int(ToolListener.port))) else {
                 toolsRefusal = "Port \(ToolListener.port) is taken: the tools are not listening."
                 return

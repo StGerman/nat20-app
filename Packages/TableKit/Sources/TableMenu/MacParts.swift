@@ -1,28 +1,9 @@
 #if os(macOS)
     import AppKit
-    import CoreImage
     import Foundation
     import IOKit.pwr_mgt
     import Launcher
     import ServiceManagement
-
-    /// The code the iPhone scans (design §3.4): Core Image's QR from the link as the server gives it,
-    /// dark squares on light paper whatever the theme, scaled without smoothing.
-    public enum QRCode {
-        public static func image(_ link: String, scale: CGFloat = 8) -> CGImage? {
-            guard let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
-            filter.setValue(Data(link.utf8), forKey: "inputMessage")
-            filter.setValue("M", forKey: "inputCorrectionLevel")
-            guard let code = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: scale, y: scale)) else { return nil }
-            return CIContext(options: [.useSoftwareRenderer: true]).createCGImage(code, from: code.extent)
-        }
-
-        /// The same code as a PNG, for Claude's `open_table` and `table_code`.
-        public static func png(_ link: String) -> Data? {
-            guard let image = image(link) else { return nil }
-            return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
-        }
-    }
 
     /// The Mac stays awake while a table is open (rule 5); a closed lid still sleeps.
     @MainActor

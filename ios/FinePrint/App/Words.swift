@@ -48,7 +48,7 @@ struct Words {
         appName: "Мелкий шрифт",
         signInLine: "Рассказчика и твоих спутников играет ChatGPT, на твоём собственном плане ChatGPT Plus или Pro. "
             + "Сама игра больше ничего не стоит.",
-        scanLine: "Запусти игру на Mac и отсканируй квадратный код, который она покажет.",
+        scanLine: "Запусти игру на Mac и отсканируй круглый код, который она покажет.",
         scan: "Отсканировать код",
         pointCamera: "Наведи камеру на экран своего Mac.",
         cameraNeeded: "«Мелкому шрифту» нужна камера, чтобы прочитать код на твоём Mac.",
@@ -77,7 +77,7 @@ struct Words {
         appName: "Fine Print",
         signInLine: "The storyteller and your companions are played by ChatGPT, on your own ChatGPT Plus or Pro plan. "
             + "The game itself costs nothing more.",
-        scanLine: "Start the game on your Mac and scan the square code it shows.",
+        scanLine: "Start the game on your Mac and scan the round code it shows.",
         scan: "Scan the code",
         pointCamera: "Point the camera at your Mac's screen.",
         cameraNeeded: "Fine Print needs the camera to read the code on your Mac.",

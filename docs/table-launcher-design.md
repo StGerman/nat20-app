@@ -65,7 +65,7 @@ The foot of every screen is two lines of small print: the branch and commit of t
 
 ### 3.4 The code
 
-The table's title, its id in small print, "Waiting for a phone", and the code on a paper card with the command line's own words under it: "Point the iPhone's camera at this code." The code is dark squares on light paper in both themes, because a reversed code scans poorly. Under it: "Copy the link" (for the app's Developer, Paste a link) and "Stop the table". The small print names the address the link carries: "The link names 192.168.1.20. The phone must be on this Wi-Fi."
+The table's title, its id in small print, "Waiting for a phone", and the code with the command line's own words under it: "Point the iPhone's camera at this code." The code is round (Stas, 2026-12-26), 308 pt across: dark dots on its own light paper in both themes, because a reversed code scans poorly, with an accent rim. In the middle is the drawn head of the hero at the human's seat (`GET /admin/heroes/{id}/doodle`), or the app's F while there is none: at the arrivals book, for a hero nobody drew, on a table from before that route. The middle covers about a sixth of the code, so the code carries error correction H, which reads with nearly a third gone. The dots outside its square only fill the circle. The picture Claude's tools give is the same one. Under it: "Copy the link" (for the app's Developer, Paste a link) and "Stop the table". The small print names the address the link carries: "The link names 192.168.1.20. The phone must be on this Wi-Fi."
 
 ### 3.5 A phone is at the table
 

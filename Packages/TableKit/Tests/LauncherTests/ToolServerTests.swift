@@ -60,14 +60,14 @@ struct ToolServerTests {
 
     @Test func openTableAnswersWithTheLinkAndTheCode() async throws {
         let bench = try Bench()
-        let server = ToolServer(launcher: bench.launcher, version: "0.1.0") { _ in Data([0x89, 0x50]) }
+        let server = ToolServer(launcher: bench.launcher, version: "0.1.0") { _, doodle in Data([0x89, 0x50]) + (doodle ?? Data()) }
         let result = try await call(server, "open_table", #"{"what":"the_silent_mill","hero":"korney"}"#)
         #expect(result["isError"] == .bool(false))
         #expect(text(result).contains("fineprint://table?table=t1"))
         let image = try #require(result["content"]?.array?.last)
         #expect(image["type"]?.string == "image")
         #expect(image["mimeType"]?.string == "image/png")
-        #expect(image["data"]?.string == Data([0x89, 0x50]).base64EncodedString())
+        #expect(image["data"]?.string == (Data([0x89, 0x50]) + Data("korney".utf8)).base64EncodedString())
         #expect(bench.admin.opened.read { $0 } == [.adventure(.init(adventure: "the_silent_mill", hero: "korney"))])
         let again = try await call(server, "table_code")
         #expect(text(again).hasPrefix("The Silent Mill (t1), waiting."))

@@ -4,7 +4,7 @@ import Seat
 /// What each tool does: the launcher's own calls, and their answers as MCP content.
 struct ToolCalls: Sendable {
     let launcher: Launcher
-    let picture: @Sendable (String) -> Data?
+    let picture: @Sendable (String, Data?) -> Data?
 
     func run(_ name: String, _ arguments: JSONValue) async throws -> JSONValue {
         switch name {
@@ -45,18 +45,18 @@ struct ToolCalls: Sendable {
         let consent = Consent(
             stopGame: arguments["stop_game"] == .bool(true), stopOutsideServer: arguments["stop_outside_server"] == .bool(true))
         let opened = try await launcher.open(choice, consent: consent, byClaude: true)
-        return withCode(opened, lead: "Opened \(opened.table.title) (\(opened.table.id)). Point the iPhone's camera at the code.")
+        return await withCode(opened, lead: "Opened \(opened.table.title) (\(opened.table.id)). Point the iPhone's camera at the code.")
     }
 
     private func code() async throws -> JSONValue {
         await launcher.refresh()
         guard let opened = await launcher.table else { throw LauncherFailure.noTable }
-        return withCode(opened, lead: "\(opened.table.title) (\(opened.table.id)), \(opened.table.state.rawValue).")
+        return await withCode(opened, lead: "\(opened.table.title) (\(opened.table.id)), \(opened.table.state.rawValue).")
     }
 
-    private func withCode(_ opened: Admin.TableOpened, lead: String) -> JSONValue {
+    private func withCode(_ opened: Admin.TableOpened, lead: String) async -> JSONValue {
         var content: [JSONValue] = [Self.text("\(lead)\n\(opened.link)")]
-        if let png = picture(opened.link) {
+        if let png = picture(opened.link, await launcher.seatedDoodle()) {
             content.append(
                 .object(["type": .string("image"), "data": .string(png.base64EncodedString()), "mimeType": .string("image/png")]))
         }

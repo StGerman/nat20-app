@@ -157,6 +157,19 @@ struct LauncherTests {
         #expect(!freshAfter)
     }
 
+    @Test func theDoodleIsTheHeroesAtTheHumansSeat() async throws {
+        let bench = try Bench()
+        #expect(await bench.launcher.seatedDoodle() == nil)
+        try await bench.launcher.open(.adventure("the_silent_mill", hero: nil))
+        #expect(await bench.launcher.seatedDoodle() == Data("bren".utf8))
+        try await bench.launcher.open(.adventure("the_silent_mill", hero: "korney"))
+        #expect(await bench.launcher.seatedDoodle() == Data("korney".utf8))
+        try await bench.launcher.open(.arrivals(.en))
+        #expect(await bench.launcher.seatedDoodle() == nil)
+        try await bench.launcher.stop()
+        #expect(await bench.launcher.seatedDoodle() == nil)
+    }
+
     @Test func itsOwnServerIsRestartedOverOtherTablesOnlyWithConsent() async throws {
         let bench = try Bench(rebuilds: true)
         try await bench.launcher.open(mill)

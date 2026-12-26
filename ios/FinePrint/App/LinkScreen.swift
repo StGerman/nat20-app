@@ -4,7 +4,7 @@ import TableLink
 import TableUI
 import UIKit
 
-/// Table link (design §7.6, spec §5.3): one button to scan the square code the Mac shows, and Last
+/// Table link (design §7.6, spec §5.3): one button to scan the round code the Mac shows, and Last
 /// table when there was one. No field: a link is never typed or pasted here (L6).
 struct LinkScreen: View {
     let lastTable: TableLink?
