@@ -81,7 +81,7 @@ jobs:
           xcodebuild -project FinePrint.xcodeproj -scheme FinePrint -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-device \
             CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build 2>&1 | tee build-device.log \
-            | grep -E 'error:|warning:|BUILD (SUCCEEDED|FAILED)' || true
+            | grep -E 'error:|warning:|Undefined symbols|referenced from|BUILD (SUCCEEDED|FAILED)' || true
           grep -q 'BUILD SUCCEEDED' build-device.log
       - name: UI tests on the simulator
         run: |
