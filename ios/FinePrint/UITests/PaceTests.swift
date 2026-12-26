@@ -67,7 +67,8 @@ final class PaceTests: XCTestCase {
         for _ in 0..<3 where !(slider.exists && slider.isHittable) { app.swipeUp() }
         // The middle comes last: it is the speed the app starts with.
         for (place, speed) in [(0, "120 words a minute"), (1, "at once"), (0.5, "360 words a minute")] {
-            slider.adjust(toNormalizedSliderPosition: place)
+            // The drag is a best effort, and falls short on a slow machine: the test is of what each stop says.
+            for _ in 0..<3 where slider.value as? String != speed { slider.adjust(toNormalizedSliderPosition: place) }
             XCTAssertEqual(slider.value as? String, speed)
         }
         keep(app, "settings text speed")
