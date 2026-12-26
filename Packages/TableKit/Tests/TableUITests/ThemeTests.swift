@@ -102,18 +102,6 @@ func aMoveHasTheMarkOfItsKind(_ kind: String, _ mark: TableUI.Mark) {
     #expect(TableUI.Mark.move(kind, heals: kind.contains("potion") || kind.contains("second_wind")) == mark)
 }
 
-/// While the player types the moves fold away, but a card's choices and a reaction's answers stay.
-@Test func theMovesFoldWhileTypingButACardOrReactionStays() throws {
-    let plain = DockChrome(form: "moves", placeholder: "", open: true, spent: [], chips: [])
-    #expect(foldsWhileTyping(plain))
-    var reaction = plain
-    reaction.sheet = .init(forced: true, reaction: .init(yes: "yes", no: "no"))
-    #expect(!foldsWhileTyping(reaction))
-    var card = plain
-    card.card = .init(asked: true, choices: [])
-    #expect(!foldsWhileTyping(card))
-}
-
 /// A new place holds the page until its pictures are in, never under half a second, never over one and a half.
 @Test func theOpeningHoldsWithinItsBounds() {
     #expect(OpeningHold.hold(ready: .milliseconds(100)) == .milliseconds(500))

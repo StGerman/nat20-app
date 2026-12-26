@@ -99,19 +99,19 @@ final class TableTests: XCTestCase {
         // On Who's where the moves leave the yard in view: the open question is one line there.
         app.buttons["bar.land-plot"].tap()
         XCTAssertTrue(app.buttons["dock.folded"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["dock.hero"].exists)
+        XCTAssertFalse(app.buttons["dock.hero"].exists, "whole and out of a fight: no health line")
         keep(app, "where, dock folded")
         // On Map the open question stays one line, and a tap on it returns to Story.
         app.buttons["bar.map"].tap()
         XCTAssertTrue(app.buttons["dock.folded"].waitForExistence(timeout: 5))
         app.buttons["dock.folded"].tap()
         XCTAssertTrue(app.otherElements["dock.whole"].waitForExistence(timeout: 5))
-        // The hero's health is the dock's first line on every page, and the way to the sheet. Last: the
+        // The hero's portrait beside the empty field is the way to the sheet. Last: the
         // sheet asks the table for a fresh one, which spends the open question, and the fake table never
         // asks again.
-        app.buttons["dock.hero"].tap()
+        app.buttons["dock.portrait"].tap()
         XCTAssertTrue(app.scrollViews["overlay.hero"].waitForExistence(timeout: 5))
-        keep(app, "sheet from the health line")
+        keep(app, "sheet from the portrait")
         app.buttons["sheet.done"].tap()
         XCTAssertTrue(app.scrollViews["overlay.hero"].waitForNonExistence(timeout: 5))
     }

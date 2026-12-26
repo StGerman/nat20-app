@@ -8,6 +8,7 @@ import SwiftUI
 /// "What else" last and quieter when the table has more than the lines show.
 struct DockLines: View {
     let screen: Screen
+    let lines: DockParts.Lines
     @Bindable var state: TableViewState
     let words: TableWords
     let art: ArtCache?
@@ -19,7 +20,7 @@ struct DockLines: View {
         VStack(alignment: .leading, spacing: 6) {
             if let refusal = dock.refusal { Text(refusal).font(.footnote).foregroundStyle(Theme.ink2) }
             // A fight turn lists no closed move: they wait in "What else" with their reasons (decision 32).
-            if dock.budget == nil { ForEach(dock.spent, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.ink2) } }
+            if lines != .fight { ForEach(dock.spent, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.ink2) } }
             if let text = screen.view.card?.card["text"]?.string { Text(text).font(Typeface.narration) }
             if isPick {
                 // A pick (whom to strike, where to go) can be left without choosing.
@@ -42,39 +43,45 @@ struct DockLines: View {
     }
 
     private var lineCount: Int {
-        dock.sheet?.forced == true ? (dock.sheet?.groups.flatMap(\.moves).count ?? 0) : dock.chips.count
+        lines == .pick ? (dock.sheet?.groups.flatMap(\.moves).count ?? 0) : dock.chips.count
     }
 
     private var isPick: Bool { screen.view.ask?.prompt == .pick }
 
     @ViewBuilder private var moves: some View {
-        if let reaction = dock.sheet?.reaction {
-            reactionLines(reaction)
-        } else if let card = dock.card {
-            ForEach(card.choices, id: \.id) { choice in
-                MoveLine(text: choice.text, votes: choice.votes, style: choice.id == card.decided ? .accent : .plain) {
-                    choice.number.map { actions.send(.option(.init(number: $0))) }
-                }
-                .disabled(choice.number == nil || !card.asked || !dock.open)
-            }
-            if let own = card.own { Text(own).font(.footnote).foregroundStyle(Theme.ink2) }
-            // The line that fell once the card was decided (the table's words).
-            if let fell = card.fell { Text(fell).font(Typeface.narration).foregroundStyle(Theme.ink) }
-        } else if dock.sheet?.forced == true {
-            ForEach(dock.sheet?.groups.flatMap(\.moves) ?? [], id: \.number) { move in
-                if let going = move.going {
-                    GoLine(move: move, going: going, art: art) { actions.send(.option(.init(number: move.number))) }
-                } else {
-                    MoveLine(text: move.label, side: move.side, style: .plain) { actions.send(.option(.init(number: move.number))) }
-                }
-            }
-        } else if dock.budget != nil {
-            tiles
-        } else {
+        switch lines {
+        case .none: EmptyView()
+        case .reaction: if let reaction = dock.sheet?.reaction { reactionLines(reaction) }
+        case .card: if let card = dock.card { cardLines(card) }
+        case .pick: pickLines
+        case .fight: tiles
+        case .moves:
             ForEach(dock.chips, id: \.number) { move in
                 MoveLine(text: move.label, style: .plain) { actions.send(.option(.init(number: move.number))) }
             }
             if let more = dock.more { MoveLine(text: more, style: .quiet) { state.overlay = .moves } }
+        }
+    }
+
+    @ViewBuilder private func cardLines(_ card: DockChrome.Card) -> some View {
+        ForEach(card.choices, id: \.id) { choice in
+            MoveLine(text: choice.text, votes: choice.votes, style: choice.id == card.decided ? .accent : .plain) {
+                choice.number.map { actions.send(.option(.init(number: $0))) }
+            }
+            .disabled(choice.number == nil || !card.asked || !dock.open)
+        }
+        if let own = card.own { Text(own).font(.footnote).foregroundStyle(Theme.ink2) }
+        // The line that fell once the card was decided (the table's words).
+        if let fell = card.fell { Text(fell).font(Typeface.narration).foregroundStyle(Theme.ink) }
+    }
+
+    private var pickLines: some View {
+        ForEach(dock.sheet?.groups.flatMap(\.moves) ?? [], id: \.number) { move in
+            if let going = move.going {
+                GoLine(move: move, going: going, art: art) { actions.send(.option(.init(number: move.number))) }
+            } else {
+                MoveLine(text: move.label, side: move.side, style: .plain) { actions.send(.option(.init(number: move.number))) }
+            }
         }
     }
 

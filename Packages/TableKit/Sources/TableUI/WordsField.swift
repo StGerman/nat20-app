@@ -14,11 +14,14 @@ struct WordsField: View {
     /// The field's own name for the UI tests; the arrow's is this and `.send`.
     let id: String
     let submit: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         // The same views either way, only their measures change: another view here would drop the keyboard.
         TextField(placeholder, text: $draft.text, axis: .vertical)
             .lineLimit(1...4)
+            // The ground travels beside the hero; the words never move with it.
+            .transaction(value: draft.hasWords) { $0.animation = nil }
             .padding(.leading, alone ? 18 : 14)
             .padding(.trailing, draft.hasWords ? height + 4 : 14)
             .padding(.vertical, alone ? 13 : 11)
@@ -26,22 +29,31 @@ struct WordsField: View {
             .background(alone ? .clear : Theme.fill, in: RoundedRectangle(cornerRadius: 22))
             .focused(typing)
             .accessibilityIdentifier("\(id).field")
-            .overlay(alignment: .bottomTrailing) {
-                if draft.hasWords { arrow }
-            }
+            .overlay(alignment: .bottomTrailing) { arrow }
     }
 
     /// One line of the field, and the side of the arrow's square: never under the 44 a finger needs.
     private var height: CGFloat { alone ? 48 : 44 }
 
+    /// It grows out of a blurred dot in the field's corner (decision 52), and takes a tap from its first
+    /// frame: only the picture grows. Under Reduce Motion it fades.
     private var arrow: some View {
         Button(action: submit) {
             Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.onAccent)
                 .frame(width: 36, height: 36).background(Theme.accent, in: Circle())
+                // Its place is the field's edge's to move: at once under Reduce Motion.
+                .animation(still ? .fieldFade : .fieldSpring) {
+                    $0.scaleEffect(draft.hasWords || still ? 1 : 0.1)
+                        .blur(radius: draft.hasWords || still ? 0 : 5)
+                        .opacity(draft.hasWords ? 1 : 0)
+                }
                 .frame(width: height, height: height).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(send)
-        .accessibilityIdentifier("\(id).send")
+        // No name either while it is off: the UI tests find a hidden view by it, a reader does not.
+        .accessibilityIdentifier(draft.hasWords ? "\(id).send" : "")
+        .accessibilityHidden(!draft.hasWords)
+        .allowsHitTesting(draft.hasWords)
     }
 }

@@ -7,7 +7,7 @@ import SwiftUI
 /// table's moves leading and the player's own words under them; with none it shows who at the table is
 /// thinking, and on Who's where, Map and People an open question is one line. While text the player has
 /// not read waits under it, it is one line too (`DockFace`). Everything it offers comes from `Chrome`,
-/// never from its own rules.
+/// never from its own rules, and what of it stands is `DockParts`' to say.
 struct DockView: View {
     let screen: Screen
     @Bindable var state: TableViewState
@@ -17,26 +17,33 @@ struct DockView: View {
     /// "Turn the page" was tapped: the held place shows (decision 34).
     var turnPage: () -> Void = {}
     @FocusState private var typing: Bool
+    @State private var health = HealthStand()
 
     private var dock: DockChrome { screen.chrome.dock }
     private var ended: Bool { dock.form == "ended" }
 
     var body: some View {
         let face = state.face(screen)
+        let alone = fieldAlone(face)
+        let shape = RoundedRectangle(cornerRadius: alone ? 24 : 30)
         panel(face)
+            // The portrait beside the field leaves past this edge.
+            .clipShape(shape)
             // The whole dock is measured behind the one line before it opens: it never covers unread text.
             .background(alignment: .bottom) {
                 if let question = face.asked {
                     panel(.whole(question)).fixedSize(horizontal: false, vertical: true).hidden().disabled(true).accessibilityHidden(true)
                 }
             }
-            .tableGlass(in: RoundedRectangle(cornerRadius: fieldAlone(face) ? 24 : 30))
+            .tableGlass(in: shape)
+            .modifier(HeroBeside(hero: alone ? hero : nil, gone: parts.side == .send, glass: true))
             .onGeometryChange(for: CGFloat.self) {
                 $0.frame(in: .global).maxY
             } action: {
                 state.dockBottom = $0
             }
             .padding(.horizontal, 12)
+            .onChange(of: HealthStand.Moment(screen), initial: true) { health.see($1) }
             // Opened by itself, it stays open for its question, whatever is told meanwhile; a card already
             // answered gives way to what is.
             .onChange(of: face, initial: true) { _, face in
@@ -45,18 +52,24 @@ struct DockView: View {
             }
     }
 
-    /// While the player types, the health line and the table's moves fold away; a card or a reaction stays,
-    /// and the line with it (design §7.1).
-    private var folds: Bool { typing && foldsWhileTyping(dock) }
+    private var parts: DockParts {
+        DockParts(screen, draft: state.draft, typing: typing, healthStands: health.stands(at: .init(screen)))
+    }
 
     /// Nothing is left in the dock but the field: the glass itself is the field then.
     private func fieldAlone(_ face: DockFace) -> Bool {
-        if case .whole = face { folds && dock.open && fieldOpen } else { false }
+        if case .whole = face { parts.field?.alone == true } else { false }
+    }
+
+    private var hero: DockHero? {
+        screen.chrome.me.map { me in
+            DockHero(handle: screen.view.me, name: me.name, hint: words.opensSheet, art: art) { state.overlay = .hero }
+        }
     }
 
     private func panel(_ face: DockFace) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if !folds, let hero = screen.chrome.me {
+            if parts.health, let hero = screen.chrome.me {
                 HealthLine(hero: hero, hint: words.opensSheet) { state.overlay = .hero }
             }
             line(face)
@@ -98,16 +111,10 @@ struct DockView: View {
             leaveLine
         case .whole:
             VStack(alignment: .leading, spacing: 8) {
-                if hasLines(screen), !folds {
-                    DockLines(screen: screen, state: state, words: words, art: art, actions: actions)
+                if parts.lines != .none {
+                    DockLines(screen: screen, lines: parts.lines, state: state, words: words, art: art, actions: actions)
                 }
-                if dock.open, fieldOpen {
-                    WordsField(
-                        draft: $state.draft, placeholder: placeholder, send: words.send, alone: folds, typing: $typing, id: "dock",
-                        submit: sendTyped
-                    )
-                    .onSubmit(sendTyped)
-                }
+                if let field = parts.field { wordsField(field) }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("dock.whole")
@@ -201,35 +208,25 @@ struct DockView: View {
         return dock.placeholder
     }
 
-    /// A pick, a level-up and the road are chosen from the list only (design §7.1).
-    private var fieldOpen: Bool {
-        let prompt = screen.view.ask?.prompt
-        return prompt != .pick && prompt != .levelUp && prompt != .road
+    private func wordsField(_ field: DockParts.Field) -> some View {
+        WordsField(
+            draft: $state.draft, placeholder: placeholder(field), send: words.send, alone: field.alone, typing: $typing, id: "dock",
+            submit: sendTyped
+        )
+        .onSubmit(sendTyped)
+        .modifier(HeroBeside(hero: field.alone ? nil : hero, gone: parts.side == .send))
     }
 
-    private var placeholder: String {
+    private func placeholder(_ field: DockParts.Field) -> String {
         if dock.form == "answer" { return dock.placeholder }
-        return dock.chips.isEmpty && dock.card == nil ? words.typeHere : words.orWrite
+        return field.orOwn ? words.orWrite : words.typeHere
     }
 
+    /// With no motion of its own: the field gives way to the waiting line at once, and an edge still on its
+    /// way to the hero's place would carry the whole dock past the screen.
     private func sendTyped() {
-        if let intent = state.draft.send() { actions.send(intent) }
+        var still = Transaction()
+        still.disablesAnimations = true
+        if let intent = withTransaction(still, { state.draft.send() }) { actions.send(intent) }
     }
-}
-
-/// The moves fold away while the player types, for every question with moves; a card's choices and a
-/// reaction's answers stay, since they are the question being answered (design §7.1, Stas 2026-12-05).
-func foldsWhileTyping(_ dock: DockChrome) -> Bool {
-    dock.card == nil && dock.sheet?.reaction == nil
-}
-
-/// Whether `DockLines` has anything to draw. With nothing, the dock is the field alone: an empty stack
-/// would still take the gap above the field and push it off the glass's middle.
-func hasLines(_ screen: Screen) -> Bool {
-    let dock = screen.chrome.dock
-    return dock.refusal != nil || dock.budget != nil || !dock.spent.isEmpty || dock.card != nil
-        || screen.view.card?.card["text"]?.string != nil
-        || (dock.sheet?.lead ?? dock.sheet?.question) != nil
-        || dock.sheet?.reaction != nil || dock.sheet?.forced == true
-        || !dock.chips.isEmpty || dock.more != nil || dock.search != nil
 }

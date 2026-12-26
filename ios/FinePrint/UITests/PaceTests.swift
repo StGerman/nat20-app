@@ -165,6 +165,34 @@ final class PaceTests: XCTestCase {
         XCTAssertTrue(send.waitForNonExistence(timeout: 5), "sent, and the field is empty")
     }
 
+    /// The hero's portrait stands beside the empty field, and the first letter sends it off (decision 50).
+    func testTheHeroStandsBesideTheEmptyField() throws {
+        let table = try FakeTable(party: Tale.party, Tale.told + [Tale.ask])
+        defer { table.stop() }
+        let app = try sit(at: table)
+        XCTAssertTrue(readToTheMoves(app))
+        let field = app.descendants(matching: .any)["dock.field"]
+        let (portrait, health) = (app.buttons["dock.portrait"], app.buttons["dock.hero"])
+        for typing in [false, true] {
+            if typing { field.tap() }
+            // 17 of 20: the health line stands, and folds while he types.
+            XCTAssertTrue(typing ? health.waitForNonExistence(timeout: 5) : health.exists)
+            XCTAssertTrue(portrait.exists)
+            XCTAssertGreaterThanOrEqual(min(portrait.frame.width, portrait.frame.height), 44)
+            XCTAssertGreaterThanOrEqual(portrait.frame.minX, field.frame.maxX, "beside the field, never in it")
+            XCTAssertLessThanOrEqual(portrait.frame.maxX, app.frame.maxX - 12)
+            keep(app, typing ? "the empty field, typing" : "the empty field")
+        }
+        field.typeText("I")
+        XCTAssertTrue(app.buttons["dock.send"].waitForExistence(timeout: 5))
+        XCTAssertFalse(portrait.exists, "one or the other, never both")
+        field.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertTrue(portrait.waitForExistence(timeout: 5), "and the hero is back")
+        portrait.tap()
+        XCTAssertTrue(app.scrollViews["overlay.hero"].waitForExistence(timeout: 5))
+        keep(app, "sheet from the portrait, typing")
+    }
+
     /// Words the table would not take are in the field again, to change or to send.
     func testRefusedWordsComeBack() throws {
         let table = try FakeTable(party: Tale.party, Tale.told + [Tale.ask])
