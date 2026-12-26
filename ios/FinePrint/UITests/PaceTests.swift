@@ -165,6 +165,23 @@ final class PaceTests: XCTestCase {
         XCTAssertTrue(send.waitForNonExistence(timeout: 5), "sent, and the field is empty")
     }
 
+    /// Words the table would not take are in the field again, to change or to send.
+    func testRefusedWordsComeBack() throws {
+        let table = try FakeTable(party: Tale.party, Tale.told + [Tale.ask])
+        defer { table.stop() }
+        let app = try sit(at: table)
+        XCTAssertTrue(readToTheMoves(app))
+        let field = app.descendants(matching: .any)["dock.field"]
+        field.tap()
+        field.typeText("I knock twice")
+        app.buttons["dock.send"].tap()
+        XCTAssertTrue(app.buttons["dock.send"].waitForNonExistence(timeout: 5), "sent")
+        table.play([#"{"message":{"type":"refused","why":"Not now."}}"#])
+        XCTAssertTrue(app.buttons["dock.send"].waitForExistence(timeout: 5), "there are words to send")
+        XCTAssertEqual(field.value as? String, "I knock twice")
+        keep(app, "refused, the words are back")
+    }
+
     /// The arrow's square is as high as one line of the dock, 44 to 50, its middle on the last line's, and its
     /// right side is the dock's, 12 from the page's edge.
     private func standsAtTheLastLine(_ send: XCUIElement, of field: XCUIElement, line: CGFloat, in app: XCUIApplication) {

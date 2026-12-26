@@ -234,33 +234,14 @@ public struct BookPage: View {
     /// The question's answers came as rows: what the table offers beside them is the quieter line.
     private var asksRows: Bool { book.answers.contains(where: \.row) }
 
-    /// Own words: one field, a new line for the description's second line, and send.
+    /// Own words: the dock's field, with a new line for the description's second line.
     private func field(_ ownWords: BookScreen.Answer) -> some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            TextField(prompt(ownWords.label), text: $state.typed, axis: .vertical)
-                .lineLimit(1...4).focused($typing)
-                .padding(.horizontal, 16).padding(.vertical, 11)
-                .background(Theme.fill, in: RoundedRectangle(cornerRadius: 22))
-                .overlay { RoundedRectangle(cornerRadius: 22).stroke(Theme.rule) }
-                .accessibilityIdentifier("book.ownWords")
-            if !said.isEmpty {
-                Button {
-                    // As the dock does: the field empties, and a send the table can't take puts it back.
-                    let text = said
-                    state.typed = ""
-                    typing = false
-                    actions.send(.text(.init(text: text)))
-                } label: {
-                    Image(systemName: "arrow.up").font(.body.weight(.bold)).foregroundStyle(Theme.onAccent)
-                        .frame(width: 44, height: 44).background(Theme.accent, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(words.send)
-            }
+        WordsField(draft: $state.draft, placeholder: prompt(ownWords.label), send: words.send, typing: $typing, id: "book") {
+            typing = false
+            if let intent = state.draft.send() { actions.send(intent) }
         }
+        .overlay { RoundedRectangle(cornerRadius: 22).stroke(Theme.rule).allowsHitTesting(false) }
     }
-
-    private var said: String { state.typed.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// The offer's words as the field's prompt, without the full stop.
     private func prompt(_ label: String) -> String {
