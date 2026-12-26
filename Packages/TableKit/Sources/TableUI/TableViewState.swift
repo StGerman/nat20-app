@@ -182,6 +182,13 @@ public final class TableViewState {
         }
     }
 
+    /// What the player did with the suggested moves, for the answer to a question that had them (the wire's
+    /// `suggestions`); nil at any other. The clerk's rows are answers, not suggestions.
+    public func met(_ screen: Screen) -> Wire.SuggestionsMet? {
+        guard let ask = screen.view.ask, ask.prompt == .explore, screen.view.suggest != nil else { return nil }
+        return draft.met(at: ask.id)
+    }
+
     /// A new question is open: a dot on Story when the player is elsewhere. True when it is new.
     @discardableResult
     public func asked(_ id: String?) -> Bool {

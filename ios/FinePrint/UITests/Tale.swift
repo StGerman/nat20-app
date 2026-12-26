@@ -40,6 +40,15 @@ enum Tale {
     }
 }
 
+/// Sits at a table that has told `Tale.told`.
+@MainActor
+func sit(at table: FakeTable) throws -> XCUIApplication {
+    let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+    app.buttons["link.last"].tap()
+    XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: 10))
+    return app
+}
+
 /// Reads to the story's end and opens the moves, in as many taps as this phone's page needs.
 @MainActor
 func readToTheMoves(_ app: XCUIApplication) -> Bool {

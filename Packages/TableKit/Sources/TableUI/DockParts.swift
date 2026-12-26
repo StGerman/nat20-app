@@ -9,6 +9,11 @@ struct DockParts: Equatable {
         case none
         /// The table's moves out of a fight, and what it says before them.
         case moves
+        /// Three lines suggested for the hero, or nil while they are late and bars hold their places
+        /// (decisions 49 and 53). The table's own moves wait in "What else" then.
+        case suggested([String]?)
+        /// The suggested lines are gone for now, or none came: "What else" keeps its place.
+        case elsewhere
         case fight, card, reaction
         /// Chosen from the list only: whom to strike, where to go, a level-up.
         case pick
@@ -38,24 +43,32 @@ struct DockParts: Equatable {
         // since they are the question being answered (design §7.1, Stas 2026-12-05).
         let folds = typing && dock.card == nil && dock.sheet?.reaction == nil
         let prompt = screen.view.ask?.prompt
+        let suggest = dock.open && prompt == .explore ? screen.view.suggest : nil
         let writes = dock.open && prompt != .pick && prompt != .levelUp && prompt != .road
         health = healthStands && !folds && screen.chrome.me != nil
-        lines = folds ? .none : Self.lines(screen)
-        field = writes ? Field(alone: folds, orOwn: !dock.chips.isEmpty || dock.card != nil) : nil
+        lines = folds ? .none : Self.lines(screen, suggest, own: draft.isOwn)
+        let offers = suggest.map { $0.state == .waiting || $0.state == .rows } ?? !dock.chips.isEmpty
+        field = writes ? Field(alone: folds, orOwn: offers || dock.card != nil) : nil
         side = draft.hasWords ? .send : .hero
     }
 
     /// With nothing to draw it is `none`: an empty stack would still take the gap above the field and push
     /// it off the glass's middle.
-    private static func lines(_ screen: Screen) -> Lines {
+    private static func lines(_ screen: Screen, _ suggest: Suggestions?, own: Bool) -> Lines {
         let dock = screen.chrome.dock
         if dock.sheet?.reaction != nil { return .reaction }
         if dock.card != nil { return .card }
         if dock.sheet?.forced == true { return .pick }
         if dock.budget != nil { return .fight }
+        // The player's own words are never overwritten: with some in the field there is nothing to tap.
+        if let suggest, !own {
+            if suggest.state == .waiting { return .suggested(nil) }
+            if suggest.state == .rows, let rows = suggest.rows, !rows.isEmpty { return .suggested(rows) }
+        }
         let says =
             dock.refusal != nil || !dock.spent.isEmpty || screen.view.card?.card["text"]?.string != nil
             || (dock.sheet?.lead ?? dock.sheet?.question) != nil || dock.search != nil
+        if suggest != nil { return says || dock.more != nil ? .elsewhere : .none }
         return says || !dock.chips.isEmpty || dock.more != nil ? .moves : .none
     }
 }

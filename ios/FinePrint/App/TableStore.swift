@@ -96,9 +96,10 @@ final class TableStore {
             view.draft.comeBack()
             return
         }
+        let suggestions = screen.flatMap(view.met)
         Task {
             show(await feed.apply([.answered]))
-            await seat.send(intent)
+            await seat.send(intent, suggestions: suggestions)
         }
     }
 
