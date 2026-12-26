@@ -7,7 +7,7 @@ public struct Draft: Equatable, Sendable {
     enum Words: Equatable {
         case none
         /// One of the table's suggested lines, untouched.
-        case suggested(n: Int, text: String)
+        case suggested(line: Int, text: String)
         /// The player's own; `from` is the suggested line they changed, if any.
         case own(String, from: Int?)
     }
@@ -36,7 +36,7 @@ public struct Draft: Equatable, Sendable {
     /// A suggested line is tapped: it takes the field, but never from the player's own words.
     mutating func take(_ text: String, line: Int) {
         if case .own = words, hasWords { return }
-        words = .suggested(n: line, text: text)
+        words = .suggested(line: line, text: text)
     }
 
     /// The arrow: what goes to the table, and the field is empty. Nothing with no words.

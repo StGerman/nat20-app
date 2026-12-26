@@ -26,7 +26,7 @@ import Testing
         #expect(own("I knock").words == .own("I knock", from: nil))
         var draft = suggested()
         draft.text = "Ask Bertil"
-        #expect(draft.words == .suggested(n: 2, text: "Ask Bertil"), "the field wrote back what it was given")
+        #expect(draft.words == .suggested(line: 2, text: "Ask Bertil"), "the field wrote back what it was given")
         draft.text = "Ask Bertil again"
         draft.text = "Ask Bertil twice"
         #expect(draft.words == .own("Ask Bertil twice", from: 2))
@@ -47,10 +47,10 @@ import Testing
         #expect(draft.words == .own("I knock", from: nil))
         draft = suggested()
         draft.take("Go to the mill", line: 3)
-        #expect(draft.words == .suggested(n: 3, text: "Go to the mill"))
+        #expect(draft.words == .suggested(line: 3, text: "Go to the mill"))
         draft = own(" \n")
         draft.take("Ask Bertil", line: 1)
-        #expect(draft.words == .suggested(n: 1, text: "Ask Bertil"), "blank text is no words")
+        #expect(draft.words == .suggested(line: 1, text: "Ask Bertil"), "blank text is no words")
     }
 
     @Test func theArrowSendsAndEmptiesTheField() {
