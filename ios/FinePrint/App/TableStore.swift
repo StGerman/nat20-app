@@ -1,4 +1,5 @@
 import ArtCache
+import PhoneLine
 import Relay
 import Screen
 import Seat
@@ -32,8 +33,11 @@ final class TableStore {
     /// The seat dropped and has not been back online since: its retries keep it down.
     private var seatDown = false
     private let seat: SeatClient
+    /// The way to a table reached from any network; nil for one on the home network only.
+    private let line: PhoneLine?
     private let feed = Feed()
     private var listening: Task<Void, Never>?
+    private var hearingLeft: Task<Void, Never>?
     private var offlineWait: Task<Void, Never>?
     /// Every start and stop of the seat, one after the other: separate tasks could reach it out of order.
     private var lifecycle: Task<Void, Never>?
@@ -42,15 +46,30 @@ final class TableStore {
 
     init(link: TableLink, account: Account) {
         self.link = link
-        art = ArtCache(token: link.seatToken, address: { link.artURL($0) })
-        carrier = Carrier(link: link, account: account)
+        let (leaving, leave) = AsyncStream<PhoneLine.Left>.makeStream()
+        let line = PhoneLine(link: link, onLeft: { leave.yield($0) })
+        self.line = line
+        art = ArtCache(token: link.seatToken, address: { link.artURL($0) }, carry: line.map(Self.carry))
+        carrier = Carrier(link: link, line: line, account: account)
         view = TableViewState()
         let feed = feed
         seat = SeatClient(
             url: link.seatURL, lastSeq: { await feed.lastSeq },
-            voice: { UserDefaults.standard.string(forKey: Preferences.voice).map(Wire.NarratorVoice.init(rawValue:)) ?? .plain })
+            voice: { UserDefaults.standard.string(forKey: Preferences.voice).map(Wire.NarratorVoice.init(rawValue:)) ?? .plain },
+            connect: { url in line?.seat() ?? WebSocketConnection(url) })
+        hearingLeft = Task { [weak self] in
+            for await why in leaving { self?.carrier.left(why) }
+        }
         listening = Task { [weak self, seat] in
             for await output in seat.output { await self?.take(output) }
+        }
+    }
+
+    /// The table's pictures over the line, as the cache asks for them.
+    private static func carry(_ line: PhoneLine) -> ArtCache.Carry {
+        return { path, etag in
+            let picture = await line.picture(path, etag: etag)
+            return ArtCache.Answer(status: picture.status, etag: picture.etag, data: picture.data)
         }
     }
 
@@ -71,6 +90,7 @@ final class TableStore {
         guard !stopped else { return }
         switch phase {
         case .active:
+            line?.start()
             if carrier.state != .replaced { carrier.phase(phase) }
             if seatState != .replaced { chain { seat in await seat.start() } }
         case .background:
@@ -128,6 +148,7 @@ final class TableStore {
     func stop() {
         stopped = true
         listening?.cancel()
+        hearingLeft?.cancel()
         drawing?.cancel()
         offlineWait?.cancel()
         carrier.stop()

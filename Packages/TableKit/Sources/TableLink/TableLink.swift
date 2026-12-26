@@ -8,19 +8,45 @@ import Foundation
 /// The seat token opens the seat wire and fetches the art; the relay token, when there is one, opens
 /// the relay wire only (docs/system-design.md §4.3). A link read from a QR code is the same link.
 public struct TableLink: Equatable, Sendable {
+    /// How a phone off the home network reaches the table's server (nat20-table decision 0142): by its key,
+    /// through a relay. `pass` opens the relay and no table.
+    public struct Away: Equatable, Sendable {
+        public let peer: String
+        public let via: String
+        public let pass: String
+
+        public init(peer: String, via: String, pass: String) {
+            self.peer = peer
+            self.via = via
+            self.pass = pass
+        }
+
+        /// Nil unless all three are there and read as what they are: a key, an address, a word.
+        init?(_ query: [String: String]) {
+            guard let peer = query["peer"], peer.count == 64, peer.allSatisfy(\.isHexDigit),
+                let via = query["via"], URL(string: via)?.host() != nil,
+                let pass = query["pass"], !pass.isEmpty
+            else { return nil }
+            self.init(peer: peer, via: via, pass: pass)
+        }
+    }
+
     public let host: String
     public let port: Int
     public let seatToken: String
     public let relayToken: String?
     /// The table's id on a server that holds many; nil for a one-table server.
     public let table: String?
+    /// Nil for a table that is played on the home network only.
+    public let away: Away?
 
-    public init(host: String, port: Int, seatToken: String, relayToken: String? = nil, table: String? = nil) {
+    public init(host: String, port: Int, seatToken: String, relayToken: String? = nil, table: String? = nil, away: Away? = nil) {
         self.host = host
         self.port = port
         self.seatToken = seatToken
         self.relayToken = relayToken
         self.table = table
+        self.away = away
     }
 
     /// Reads a pasted or opened link; nil when it is not a table's.
@@ -37,7 +63,7 @@ public struct TableLink: Equatable, Sendable {
         // A table id that is not one would send the phone to the wrong seat: the whole link is refused.
         let table = query["table"]
         if let table, !Self.isTableID(table) { return nil }
-        self.init(host: host, port: port, seatToken: token, relayToken: relay, table: table)
+        self.init(host: host, port: port, seatToken: token, relayToken: relay, table: table, away: Away(query))
     }
 
     /// The seat wire, with the seat token: the one way the game comes in (picture-book system design §5.1).
@@ -84,6 +110,9 @@ public struct TableLink: Equatable, Sendable {
         ]
         if let relayToken { items.append(URLQueryItem(name: "relay", value: relayToken)) }
         if let table { items.append(URLQueryItem(name: "table", value: table)) }
+        if let away {
+            items += [("peer", away.peer), ("via", away.via), ("pass", away.pass)].map { URLQueryItem(name: $0, value: $1) }
+        }
         parts.queryItems = items
         return parts.string ?? ""
     }
