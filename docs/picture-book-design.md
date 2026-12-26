@@ -244,17 +244,32 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
   - While the player types and the moves are folded, the glass is the field: no grey ground, corners of 24, 48 high for one line and 22 more for each line after it, up to four; then the words scroll.
   - With moves, a card or a reaction above it the field keeps its grey ground (`fill`, 44 high, corners of 22), with the arrow in the same corner.
   - The arrow is a circle of 36 in `accent`, at the trailing bottom corner, so it keeps to the last line as the field grows. Its touch area is the whole corner, 48 by 48 (44 by 44 in the grey field). It shows only when there are words. VoiceOver reads it as "Send" («Отправить»).
-- **The hero's portrait stands in the empty field** (Stas, 2026-12-26, decision 50), a circle of 36 in the arrow's corner, with the arrow's touch area. The first letter turns it into the arrow and an emptied field brings it back, so the corner always holds exactly one of the two. A tap opens «Лист», and the question is still open when the sheet closes.
-  - Decision 39 took the portrait out of the dock because it stood at the left of the field at all times. Here it takes room that is empty anyway.
-  - It stands in every open field: in a fight, on a card and on a reaction too. With no question open there is no field and no portrait, because a face in that row means "thinking" (decision 38).
+- **The hero's portrait stands beside the empty field** (Stas, 2026-12-26, decision 50): a circle of 40 at its right, 10 from it, level with its last line, its touch area 44. The first letter sends it off and brings the arrow; an emptied field brings it back. A tap opens «Лист», and the question is still open when the sheet closes. With the moves folded and nothing typed yet it is its own circle of glass, 48, beside the glass that is the field.
+  - He first had it in the arrow's own corner. Drawn moving, side by side, he took the portrait beside: two things that mean different things do not melt into each other in one spot. It costs the empty field 50 points of width, and a field with words nothing.
+  - Decision 39 took the portrait out of the dock because it stood beside the field at all times. Now it is there only while nothing is written.
+  - It stands by every open field: in a fight, on a card and on a reaction too. With no question open there is no field and no portrait, because a face in that row means "thinking" (decision 38).
   - So a hero who is whole, out of a fight and waiting for the others has no door to the sheet until the next question opens. While the hero is hurt or in a fight the health line is that door.
   - With no portrait file it shows the initial, as every face in the app does, because it is still the way to the sheet. VoiceOver reads the hero's name, with the health line's hint that it opens the sheet.
+- **How the portrait gives way to the arrow** (Stas, 2026-12-26, decision 52; from his recording of Telegram's field on the iPhone, read frame by frame, and tried on a [moving prototype](https://claude.ai/artifact/TvREbarXrB1ovF9QAkfrDg)).
+  - **The words never wait.** The letter, or a whole suggested line, stands in the field at once and the placeholder goes at once. Only what is at the right moves.
+  - **The field's right edge travels** into the portrait's place and pushes the portrait off past the dock's edge. The portrait keeps its size and never fades: it leaves, and comes back from where it went.
+  - **The arrow grows out of a blurred dot** in the field's corner and rides with that edge: scale from about 0.1, blur from 5 and opacity from 0 to 1, sharp by about 0.17 s. Emptied, the field plays it all backwards at the same speed.
+  - **One spring for all of it:** response 0.33, damping 0.9, which fits the recording to 1.5% (half the way in 0.1 s, nine tenths in 0.18 s, no bounce to be seen). It starts when the field turns from empty to not empty or back, never on each letter, and it can turn round halfway. The arrow takes a tap from its first frame, and the portrait takes none once it is leaving.
+  - **Not copied:** Telegram's plane flies into its button from the corner, and its sticker mark turns into a face. Those are its own.
+  - **Reduce Motion:** the field changes its width at once; the arrow and the portrait fade.
 - **Three suggested lines out of a fight** (Stas, 2026-12-26, decision 49). They return from the terminal table, where AGT-49 had them and the Rust table did not take them over. Drawn on the same day beside two others: on request behind a word in the field, and over the keyboard while the field is empty.
   - **What they are:** three different moves for this hero at this moment: something to do, something to say to someone present, and another way at it. Each is a whole line like the table's moves, and never longer than 60 characters. They are written by a model call that reads only what an AI player in this hero's seat would read (Rule 3) and has no tools (Rule 4).
-  - **A tap never sends.** It puts the line into the field, the arrow takes the portrait's corner, and the keyboard stays down. The arrow sends it. A tap on the field opens the keyboard to change the words. A tap on another line replaces a suggestion that was not changed.
+  - **A tap never sends.** It puts the line into the field, the arrow takes the portrait's place, and the keyboard stays down. The arrow sends it. A tap on the field opens the keyboard to change the words. A tap on another line replaces a suggestion that was not changed.
   - **The player's own words are never overwritten.** Once the field holds a word of theirs the three lines are gone, keyboard up or down, and they return when the field is empty.
-  - **They never hold up the question.** The field is open at once and the lines come when they are ready. A call that fails or takes more than 5 seconds shows nothing and says nothing, and an answer that comes after the player has sent their words is dropped.
-  - **They never cover unread text.** Lines that would are held until the reader has it behind them (decision 41's measure, taken with the lines in).
+  - **They never hold up the question.** The field is open at once and the lines come when they are ready. A call that fails or takes more than 5 seconds says nothing, and an answer that comes after the player has sent their words is dropped.
+  - **The wait is hidden first, and shown only when it is left over** (Stas, 2026-12-26, decision 53). The table asks for the lines as soon as the last text before the question is whole, while the phone is still writing it out at the reader's speed. Lines that are ready when the dock opens are simply there: no bars, no fade.
+    - **Late: three bars hold their places.** The dock opens at once with three rows of 44 on the lines' own ground, each with a grey bar where the words will stand (74%, 86% and 62% of the width). They take no tap, and VoiceOver passes over them.
+    - **A glare crosses each bar three times,** 1.5 s a time, each row 0.11 s after the one above, and then stands still. It never runs past 5 seconds beside text that is being read.
+    - **The words come up in the same rows,** from the top, 0.07 s apart, over 0.24 s, while the bars fade. A line that needs two rows of text grows by 20 with the spring above. The dock is fixed at its foot, so the field never moves.
+    - **None by 5 seconds, or a failed call:** the rows close with the same spring and nothing is said.
+    - **The player taps the field first:** the bars fold as the lines do. Lines that come meanwhile wait behind the keyboard.
+    - **Reduce Motion:** the bars stand still, the words fade in with no travel, and the rows close at once.
+  - **They never cover unread text.** Lines or bars that would are held until the reader has it behind them (decision 41's measure, taken with three rows in).
   - **Only at an open question out of a fight.** On a fight turn, a card, a reaction, a pick and an answer to the Narrator the dock is as it was. The few moves the table offers out of a fight (a healing spell, a potion) wait in "What else", so no line changes places under a finger when the suggestions come.
   - **What it costs:** the dock stands 250 high for a hero who is whole, where the field alone is 68, and one more model call on the player's own plan at each such question. nat20-table's agent harness design (§3.3) has side agents off by default for that reason; suggestions become the exception there, on at a table with a human, in the PR that builds them. If the three lines make a scene read as a menu, the fallback is the drawing with a word in the field.
 
@@ -608,10 +623,16 @@ The same day, once the arrow was in the field:
 | # | Question | Decided | Recommended was |
 |---|---|---|---|
 | 49 | How suggested moves come back (AGT-49 on the terminal table) | Always in sight, three lines above the field at an open question out of a fight; a tap fills the field and only the arrow sends (§7.1) | On request, behind a word in the field |
-| 50 | What stands in the field's corner while it is empty | The hero's portrait, which opens «Лист» (§7.1); his own idea | The same |
+| 50 | What stands at the field's right while it is empty | The hero's portrait, which opens «Лист», beside the field (§7.1); his own idea, first in the arrow's corner, moved beside the same day | The same |
 | 51 | When the health line stands | In a fight, and out of one while the hero is hurt; his own idea. Narrows decision 39 | The same |
+| 52 | How the portrait gives way to the arrow | As Telegram's microphone does: the field pushes it off, the arrow grows from a dot (§7.1) | The same |
+| 53 | What stands there while the suggested lines are late | Three bars with a glare, and the words fade in in their places (§7.1); beside it were drawn nothing and then a slide, and three dots | The same |
 
 What decision 49 rests on: Apple lists "The input field is empty" among the circumstances in which it suggests a reply, and the chosen one goes into the field ([Smart Reply](https://developer.apple.com/documentation/uikit/adopting-smart-reply-in-your-messaging-or-email-app)). Against it: a study of 131 people writing with a model's suggestions found "a moderate decrease in text ownership" ([Dhillon et al. 2024](https://arxiv.org/abs/2402.11723)), which is why a tap fills the field and does not send.
+
+What decision 52 rests on: his recording, and Apple's [Motion](https://developer.apple.com/design/human-interface-guidelines/motion): "don't make people wait for an animation to complete before they can do anything, especially if they have to experience the animation more than once". Against it, the same page: "In apps, generally avoid adding motion to UI interactions that occur frequently." This one plays twice a message, so it is short and holds up nothing.
+
+What decision 53 rests on: room taken at once keeps the page from jumping ([web.dev](https://web.dev/articles/cls)), and motion that starts by itself beside other content and lasts more than five seconds needs a way to stop it ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide)), hence three passes. Against it: in a test with 136 people a page of grey bars felt slower (2.82 s) than a spinner (2.41 s) and than a blank page (2.29 s) ([Viget 2017](https://viget.com/articles/a-bone-to-pick-with-skeleton-screens)). So the bars are there to hold the place, not to make the wait feel short, and the first answer to the wait is to ask early.
 
 ## 16. Read by
 
@@ -734,7 +755,7 @@ Kept: "Into the fight" for a tap that decides nothing, since the fight has begun
 
 - She expected a tapped line to be sent at once: "For a second I would wait for Bertil to speak. Then I see the orange arrow, know it from messages on my phone, and understand that it is not sent yet." Kept: the second is the price of being able to change the words.
 - Close to a passenger at the first tap: "I chose 'Ask Bertil when he last saw the girl' not because I had a thought about the girl, but because I did not know who anyone was and the line knew more than I did." The girl was in my line and not in the story I gave her, so a suggestion may name only what the story has told this player; it joins the prompt's rules and the build's checks.
-- The portrait: "I think it opens something about Bren [...] I would not tap it in the middle of a sentence, for fear of losing what I wrote." It is there only while nothing is written.
+- The portrait: "I think it opens something about Bren [...] I would not tap it in the middle of a sentence, for fear of losing what I wrote." It is there only while nothing is written. She read it in the arrow's corner; it stands beside the field since (decision 50).
 - With the keyboard up the lines are gone: "if I had wanted to reread one of them, I would wonder how to get them back." Kept: they come back when the keyboard goes, as the table's moves do (decision 18).
 - "What else" read as half a sentence again ("I read the two as one broken sentence"), as on 2026-12-04. The word is the table's and waits for Stas.
 
