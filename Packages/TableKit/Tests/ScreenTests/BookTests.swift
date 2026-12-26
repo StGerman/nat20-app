@@ -79,12 +79,11 @@ enum ArrivalsVisit {
         let whole = try book("a5")
         #expect(whole.answers.count == 13)
         #expect(whole.answers.allSatisfy { $0.row })
-        // The trade: rows alone. The table lists nothing beside them, and what it offered at the page
+        // The trade: four rows, and "None of these." opens the other eight. What the table offered at the page
         // before (the answers to his "but") is gone.
         let trade = try #require(screens.values.compactMap(\.book).first { $0.rows.contains { $0.asked && $0.field == "trade" } })
-        #expect(trade.answers.count == 4)
-        #expect(trade.answers.allSatisfy { $0.row })
-        #expect(trade.answers.map(\.number) == [1, 2, 3, 4])
+        #expect(trade.answers.filter(\.row).map(\.number) == [1, 2, 3, 4])
+        #expect(trade.answers.filter { !$0.row } == [.init(number: 1, label: "None of these.")])
         #expect(trade.ownWords == nil)
     }
 
