@@ -83,7 +83,9 @@ struct StoryView: View {
             }
             .onScrollPhaseChange { _, phase in
                 switch phase {
-                case .interacting:
+                // On a phone that stood still for a moment a whole flick lands between two frames: SwiftUI
+                // never says `.interacting` then. The app's own moves are `.animating`.
+                case .interacting, .decelerating:
                     state.reading.taken()
                 case .idle:
                     state.reading.released()
