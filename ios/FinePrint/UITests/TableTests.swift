@@ -41,15 +41,14 @@ final class TableTests: XCTestCase {
         XCTAssertTrue(row.isHittable)
     }
 
-    /// Decisions 44, 45: the player's own words stand at the right with their face, everyone else's at the left.
+    /// Decisions 44, 45, 47: the player's own words stand at the right with their face, everyone else's at one edge at the left.
     func testThePlayersOwnWordsStandAtTheRight() throws {
         let long = "She came through the water meadow with a red kerchief on, and she did not look at the mill once."
         let table = try FakeTable(
             party: Tale.party,
             Tale.told + [
                 Tale.speech(15, "kit", "Then she passed you on the road, Sergeant?"), Tale.saying(16, long),
-                // His second line: the first one, where the reader meets him, has the larger face and starts further in.
-                Tale.speech(17, "kit", "It is two days from here."),
+                Tale.speech(17, "ilsa", "It is two days from here."), Tale.speech(18, "kit", "Two and a half."),
             ])
         defer { table.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
@@ -63,6 +62,9 @@ final class TableTests: XCTestCase {
         XCTAssertEqual(short.frame.maxX, mine.frame.maxX, accuracy: 24, "both end by the face")
         XCTAssertGreaterThan(mine.frame.minX, theirs.frame.minX + 8, "a long line still stands off the left")
         XCTAssertLessThan(theirs.frame.minX, app.frame.width / 4)
+        let again = app.staticTexts["Two and a half."]
+        XCTAssertTrue(again.waitForExistence(timeout: 5))
+        XCTAssertEqual(theirs.frame.minX, again.frame.minX, accuracy: 0.5, "a first line starts where a later one does")
         keep(app, "own words at the right")
     }
 
