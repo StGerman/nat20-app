@@ -1349,17 +1349,17 @@ extension Optional where Wrapped == Bool {
     }
 }
 @_cdecl("__swift_bridge__$Ear$heard")
-func __swift_bridge__Ear_heard (_ this: UnsafeMutableRawPointer, _ text: UnsafeMutableRawPointer) {
+public func __swift_bridge__Ear_heard (_ this: UnsafeMutableRawPointer, _ text: UnsafeMutableRawPointer) {
     Unmanaged<Ear>.fromOpaque(this).takeUnretainedValue().heard(text: RustString(ptr: text))
 }
 
 @_cdecl("__swift_bridge__$Ear$ended")
-func __swift_bridge__Ear_ended (_ this: UnsafeMutableRawPointer, _ code: Int32) {
+public func __swift_bridge__Ear_ended (_ this: UnsafeMutableRawPointer, _ code: Int32) {
     Unmanaged<Ear>.fromOpaque(this).takeUnretainedValue().ended(code: code)
 }
 
 @_cdecl("__swift_bridge__$Basket$came")
-func __swift_bridge__Basket_came (_ this: UnsafeMutableRawPointer, _ status: UInt16, _ etag: UnsafeMutableRawPointer, _ body: UnsafeMutableRawPointer) {
+public func __swift_bridge__Basket_came (_ this: UnsafeMutableRawPointer, _ status: UInt16, _ etag: UnsafeMutableRawPointer, _ body: UnsafeMutableRawPointer) {
     Unmanaged<Basket>.fromOpaque(this).takeUnretainedValue().came(status: status, etag: RustString(ptr: etag), body: RustVec(ptr: body))
 }
 
@@ -1419,13 +1419,13 @@ extension __swift_bridge__$Option$LinkParts {
 }
 
 @_cdecl("__swift_bridge__$Basket$_free")
-func __swift_bridge__Basket__free (ptr: UnsafeMutableRawPointer) {
+public func __swift_bridge__Basket__free (ptr: UnsafeMutableRawPointer) {
     let _ = Unmanaged<Basket>.fromOpaque(ptr).takeRetainedValue()
 }
 
 
 @_cdecl("__swift_bridge__$Ear$_free")
-func __swift_bridge__Ear__free (ptr: UnsafeMutableRawPointer) {
+public func __swift_bridge__Ear__free (ptr: UnsafeMutableRawPointer) {
     let _ = Unmanaged<Ear>.fromOpaque(ptr).takeRetainedValue()
 }
 
