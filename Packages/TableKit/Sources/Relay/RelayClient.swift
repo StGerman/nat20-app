@@ -85,6 +85,16 @@ public actor RelayClient {
         while !Task.isCancelled, let running = calls.values.first { await running.task.value }
     }
 
+    /// The app leaves the screen: the calls in hand finish, the socket goes, and then `last` lets go of what
+    /// is under it. Once the waiting task is cancelled (the app came back), nothing more is let go.
+    @MainActor public func leave(then last: () -> Void) async {
+        await drain()
+        guard !Task.isCancelled else { return }
+        await stop()
+        guard !Task.isCancelled else { return }
+        last()
+    }
+
     private func run(_ current: Int) async {
         var delay: Duration = .seconds(1)
         while current == generation {

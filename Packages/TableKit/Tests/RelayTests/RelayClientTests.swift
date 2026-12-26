@@ -169,6 +169,43 @@ extension UsesFakeResponses {
             await client.stop()
         }
 
+        /// A client with one call at the model, which answers when `answered` is signalled.
+        private func atWork(_ table: ScriptedTable, until answered: DispatchSemaphore) async -> RelayClient {
+            FakeResponses.answer = { _, _ in
+                answered.wait()
+                return (200, "data: x\n\n")
+            }
+            let client = makeClient(States()) { table }
+            await client.start()
+            await until { !table.heard.isEmpty }
+            table.give(#"{"type":"welcome"}"#)
+            table.give(#"{"type":"call","id":"c1","body":{}}"#)
+            await until { !FakeResponses.heard.isEmpty }
+            return client
+        }
+
+        @Test(.timeLimit(.minutes(1))) @MainActor func theCallInHandIsAnsweredBeforeTheLineUnderItGoes() async {
+            let (table, answered) = (ScriptedTable(), DispatchSemaphore(value: 0))
+            let client = await atWork(table, until: answered)
+            var heardFirst: [String]?
+            let leaving = Task { await client.leave { heardFirst = table.heard } }
+            answered.signal()
+            await leaving.value
+            #expect(heardFirst?.last == DeviceMessage.done(id: "c1", status: 200, code: nil).frame)
+        }
+
+        @Test(.timeLimit(.minutes(1))) @MainActor func backOnTheScreenBeforeTheCallEndedTheLineStays() async {
+            let (table, answered) = (ScriptedTable(), DispatchSemaphore(value: 0))
+            let client = await atWork(table, until: answered)
+            var gone = false
+            let leaving = Task { await client.leave { gone = true } }
+            leaving.cancel()
+            answered.signal()
+            await leaving.value
+            #expect(!gone)
+            await client.stop()
+        }
+
         @Test func aDrainCancelledBeforeItBeganLeavesTheClientTakingCalls() async {
             FakeResponses.answer = { _, _ in (200, "data: x\n\n") }
             let table = ScriptedTable()
