@@ -90,7 +90,7 @@ final class TableStore {
     func answer(_ intent: Wire.PlayerIntent) {
         // Under any notice (a stopped screen, another phone, signed out, no connection) nothing is sent.
         guard seatState == .online, notice == nil else {
-            if case .text(let said) = intent { view.typed = said.text }
+            view.draft.comeBack()
             return
         }
         Task {
@@ -133,6 +133,7 @@ final class TableStore {
     private func take(_ output: SeatClient.Output) async {
         switch output {
         case .message(let message):
+            view.heard(message)
             show(await feed.apply([.message(message)]))
         case .fault(let fault):
             await feed.stop(fault.why)

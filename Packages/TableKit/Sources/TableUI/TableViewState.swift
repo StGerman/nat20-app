@@ -71,7 +71,8 @@ public final class TableViewState {
     private(set) var openedFor: String?
     /// How tall the whole dock is, and for which question.
     var whole: (question: String, height: CGFloat)?
-    public var typed = ""
+    /// The words written and not sent.
+    public var draft = Draft()
     public var overlay: Overlay?
     /// A question opened while the player was on another page (spec F3).
     /// A new place holding the page before its scene shows (scene opening J), and the last opener seen.
@@ -172,11 +173,21 @@ public final class TableViewState {
         if laidOut != line { laidOut = line }
     }
 
+    /// What the table says of the words sent: refused, or asked again because they never reached it.
+    public func heard(_ message: Wire.HostMessage) {
+        switch message {
+        case .refused: draft.comeBack()
+        case .ask(let ask) where ask.id == seenAsk: draft.comeBack()
+        default: break
+        }
+    }
+
     /// A new question is open: a dot on Story when the player is elsewhere. True when it is new.
     @discardableResult
     public func asked(_ id: String?) -> Bool {
         guard let id, id != seenAsk else { return false }
         seenAsk = id
+        draft.nextQuestion()
         questions += 1
         if page != .story { storyDot = true }
         return true

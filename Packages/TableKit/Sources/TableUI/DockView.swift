@@ -102,8 +102,11 @@ struct DockView: View {
                     DockLines(screen: screen, state: state, words: words, art: art, actions: actions)
                 }
                 if dock.open, fieldOpen {
-                    DockField(
-                        text: $state.typed, placeholder: placeholder, send: words.send, alone: folds, typing: $typing, submit: sendTyped)
+                    WordsField(
+                        draft: $state.draft, placeholder: placeholder, send: words.send, alone: folds, typing: $typing, id: "dock",
+                        submit: sendTyped
+                    )
+                    .onSubmit(sendTyped)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -210,10 +213,7 @@ struct DockView: View {
     }
 
     private func sendTyped() {
-        let text = state.typed.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        state.typed = ""
-        actions.send(.text(.init(text: text)))
+        if let intent = state.draft.send() { actions.send(intent) }
     }
 }
 
