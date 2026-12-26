@@ -36,16 +36,16 @@ func inView(_ element: XCUIElement) -> Bool {
 
 @MainActor private let screen = XCUIApplication().frame
 
-/// Where this stands once nothing moves it: the same in two looks.
+/// Where this stands once nothing moves it: the same in two looks with a breath between them.
 @MainActor
-func resting(_ element: XCUIElement) -> CGRect {
-    var place = element.frame
-    _ = settles {
+func resting(_ element: XCUIElement) throws -> CGRect {
+    var place: CGRect?
+    let still = settles {
         let before = place
         place = element.frame
         return place == before
     }
-    return place
+    return try XCTUnwrap(still ? place : nil, "it never stands still")
 }
 
 /// Reads on until this is in the dock, in as many taps as this phone's page needs.

@@ -89,7 +89,7 @@ final class PaceTests: AppTestCase {
         let bar = app.buttons["table.leave"].frame.maxY
         XCTAssertTrue(settles { (bar..<bar + 60).contains(own.frame.minY) }, "at the top: \(own.frame), the bar ends at \(bar)")
         keep(app, "the page waits")
-        let stood = resting(own).minY
+        let stood = try resting(own).minY
         table.play((25...26).map(Tale.telling))
         sleep(1)
         XCTAssertEqual(own.frame.minY, stood, accuracy: 1, "and nothing told after moves it")
@@ -221,7 +221,7 @@ final class PaceTests: AppTestCase {
         let app = try sit(at: table)
         XCTAssertTrue(scrollsBack(app, off: app.staticTexts["I knock."]))
         let reading = try XCTUnwrap((1...12).map { line($0, in: app) }.first(where: inView))
-        let (words, stood) = (reading.label, resting(reading).minY)
+        let (words, stood) = try (reading.label, resting(reading).minY)
         table.play((15...17).map(Tale.telling))
         let readOn = app.buttons["dock.readOn"]
         XCTAssertTrue(readOn.waitForExistence(timeout: patience))
