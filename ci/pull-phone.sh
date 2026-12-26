@@ -19,7 +19,14 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 curl -fsSL -o "$work/lib.zip" "$url"
 checksum="$(shasum -a 256 "$work/lib.zip" | cut -d' ' -f1)"
-gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/generated/phone/Nat20Phone.generated.swift?ref=$commit" > "$work/glue"
+gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/generated/phone/Nat20Phone.generated.swift?ref=$commit" > "$work/table-glue"
+# What the library calls back is public: nothing in Swift calls it, so a Release build drops it
+# otherwise and the app does not link.
+sed '/^@_cdecl/{n;s/^func /public func /;}' "$work/table-glue" > "$work/glue"
+if grep -A1 '^@_cdecl' "$work/glue" | grep -q '^func '; then
+  echo "a callback of the library is not public" >&2
+  exit 1
+fi
 
 python3 - "$package" "$url" "$checksum" <<'PY'
 import re, sys
