@@ -149,6 +149,8 @@ struct MoveLine: View {
 
     let text: String
     var side: String?
+    /// What the move does, under its name.
+    var under: String?
     var votes: [DockChrome.Card.Vote] = []
     let style: Style
     let action: () -> Void
@@ -156,7 +158,11 @@ struct MoveLine: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Text(text).font(.body.weight(style == .quiet ? .regular : .semibold)).multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(text).font(.body.weight(style == .quiet ? .regular : .semibold))
+                    if let under { Text(under).font(.footnote).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true) }
+                }
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
                 if let side { Text(side).font(.footnote).foregroundStyle(Theme.ink2) }
                 ForEach(votes, id: \.who) { vote in
@@ -167,6 +173,7 @@ struct MoveLine: View {
             }
             .foregroundStyle(style == .accent ? Theme.onAccent : style == .quiet ? Theme.ink2 : Theme.ink)
             .padding(.horizontal, 14)
+            .padding(.vertical, under == nil ? 0 : 10)
             .frame(minHeight: 44)
             .background(background, in: RoundedRectangle(cornerRadius: 18))
             .contentShape(Rectangle())

@@ -57,7 +57,7 @@ struct OverlaySheet: View {
         ForEach(Array((sheet?.groups ?? []).enumerated()), id: \.offset) { _, group in
             if let title = group.title { Text(title.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink3) }
             ForEach(group.moves, id: \.number) { move in
-                MoveLine(text: move.label, side: move.side, style: .plain) { choose(move.number) }
+                MoveLine(text: move.label, side: move.side, under: group.told(move), style: .plain) { choose(move.number) }
             }
         }
         if let closed = sheet?.closed {
@@ -97,6 +97,7 @@ struct HeroSheet: View {
         if sheet.later { Text(later).font(.footnote).foregroundStyle(Theme.ink2) }
         rows(sheet.stats)
         if let bag = sheet.bag { BagRows(bag: bag, words: words, art: art, say: say) }
+        if let powers = sheet.powers { PowerRows(powers: powers, words: words) }
         rows(sheet.rest)
     }
 

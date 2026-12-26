@@ -117,14 +117,13 @@ extension PageView {
 }
 
 extension SheetView {
-    /// The rows under the bag: the text's own equipment and purse lines stay out, since the bag shows them.
+    /// The rows under the bag and the powers: the text's own lines of what those two show stay out.
     public var rest: [Row] {
-        guard let bag else { return rows.filter { !$0.isTiles } }
-        return rows.filter { row in
+        rows.filter { row in
             guard case .parts(let label, let parts) = row else { return false }
-            if let label { return !bagLabels.contains(label) }
+            if let label { return !(bag != nil && bagLabels.contains(label)) && !(powers != nil && powerLabels.contains(label)) }
             // An empty purse is a sentence with no label.
-            return parts.joined(separator: " · ") != bag.purse
+            return bag == nil || parts.joined(separator: " · ") != bag?.purse
         }
     }
 

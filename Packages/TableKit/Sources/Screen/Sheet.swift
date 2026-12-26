@@ -34,6 +34,8 @@ public struct SheetView: Equatable, Sendable, Encodable {
     public var rows: [Row]
     /// Swift's own (CON-59): the hero's things, nil while the table has sent none.
     public var bag: BagView?
+    /// Swift's own: the hero's spells and features, nil while the table says nothing of what they do.
+    public var powers: PowersView?
 }
 
 extension PageView {
@@ -47,6 +49,7 @@ extension PageView {
         var view = SheetView(title: cut?[1] ?? head, sub: cut?[2], later: sheet == nil || old, rows: [])
         guard sheet != nil else { return view }
         view.bag = bagView()
+        view.powers = powersView()
         let words = Words(language)
         let mine = panel?["me"]
         view.rows = lines.dropFirst().map { line in

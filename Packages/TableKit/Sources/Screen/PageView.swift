@@ -205,6 +205,8 @@ public struct SheetMark: Equatable, Sendable, Encodable {
     /// Swift's own (CON-59), not in the goldens' sheet: the things and the purse as the table sent them.
     public var things: [JSONValue]?
     public var purse: String?
+    /// Swift's own: the sheet as data, for its spells and features (`PowersView`).
+    var powers: JSONValue?
 
     private enum CodingKeys: String, CodingKey {
         case number = "n"
