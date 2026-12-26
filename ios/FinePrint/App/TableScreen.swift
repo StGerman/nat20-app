@@ -12,6 +12,7 @@ struct TableScreen: View {
     let settings: () -> Void
     @AppStorage(Preferences.vibrate) private var vibrate = true
     @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
+    @AppStorage(Preferences.textSpeed) private var speed = TextSpeed.usual
     @Environment(\.scenePhase) private var phase
     private let words = Words.current
 
@@ -55,6 +56,7 @@ struct TableScreen: View {
             if now == .signedOut { store.carrier.signedOut() }
         }
         .onChange(of: voice) { _, now in store.choose(now) }
+        .onChange(of: speed, initial: true) { _, now in store.view.speed = now }
         .onChange(of: store.view.mapSeen) { _, _ in store.mapOpened() }
     }
 

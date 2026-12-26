@@ -1,5 +1,6 @@
 import Foundation
 import Seat
+import TableUI
 
 /// Every line the app shows before and around the table, in Russian or English by the phone's
 /// language. Each one goes to Vera before Stas (brief §6); the table's own lines come from the table.
@@ -107,6 +108,12 @@ struct SettingsWords {
     let light: String
     let dark: String
     let vibrate: String
+    let speed: String
+    /// After the number: "360 words a minute".
+    let wordsAMinute: String
+    let noLimit: String
+    /// The line written at the chosen speed.
+    let speedSample: String
     let storyteller: String
     let voice: String
     let voiceChange: String
@@ -120,6 +127,8 @@ struct SettingsWords {
         title: "Настройки", done: "Готово", plan: "Игра идёт на твоём плане ChatGPT.", planLeft: "Сколько осталось на твоём плане",
         reading: "Чтение", appearance: "Оформление", asPhone: "Как на телефоне", light: "Светлое", dark: "Тёмное",
         vibrate: "Вибрация, когда твой ход",
+        speed: "Скорость текста", wordsAMinute: "слов в минуту", noLimit: "сразу",
+        speedSample: "С такой скоростью появляется рассказ. Не хочешь ждать? Коснись текста, и абзац появится целиком.",
         storyteller: "Рассказчик", voice: "Манера",
         voiceChange: "Менять можно в любой момент: история останется той же.",
         voices: .russian, about: "О приложении", version: "Версия", credits: "Авторы и лицензии")
@@ -128,9 +137,13 @@ struct SettingsWords {
         title: "Settings", done: "Done", plan: "Playing on your ChatGPT plan.", planLeft: "How much of your plan is left",
         reading: "Reading", appearance: "Appearance", asPhone: "As on the phone", light: "Light", dark: "Dark",
         vibrate: "Vibrate when it is your turn",
+        speed: "Text speed", wordsAMinute: "words a minute", noLimit: "at once",
+        speedSample: "The story appears at this speed. Don't want to wait? Tap the text and you get the whole paragraph.",
         storyteller: "Storyteller", voice: "Manner",
         voiceChange: "Change it whenever you like: the story stays the same.",
         voices: .english, about: "About", version: "Version", credits: "Credits and licences")
+
+    func speed(_ speed: TextSpeed) -> String { speed == .unlimited ? noLimit : "\(speed.rawValue) \(wordsAMinute)" }
 }
 
 /// The Narrator's five voices: a name, and one line on who is telling the story.

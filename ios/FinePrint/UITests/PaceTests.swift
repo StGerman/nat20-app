@@ -11,6 +11,73 @@ final class PaceTests: XCTestCase {
         return app
     }
 
+    /// The story is written out a paragraph at a time, a tap finishes one, and his turn opens after the last
+    /// word (decision 46).
+    func testTheStoryIsWrittenOut() throws {
+        let table = try FakeTable(party: Tale.party, [Tale.saying(1, "I knock.")])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), speed: 120)
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: 10))
+        // Over twenty seconds each at this speed: neither ends by itself while the test looks at it.
+        table.play([Tale.paragraph(2), Tale.paragraph(3), Tale.ask])
+        let (first, second) = (paragraph(2, in: app), paragraph(3, in: app))
+        XCTAssertTrue(hittable(first))
+        XCTAssertFalse(second.exists, "the next paragraph waits its turn")
+        XCTAssertFalse(app.otherElements["dock.whole"].exists)
+        keep(app, "a paragraph being written")
+        first.tap()
+        XCTAssertTrue(hittable(second), "a tap finishes the paragraph")
+        XCTAssertFalse(app.otherElements["dock.whole"].exists)
+        keep(app, "the next paragraph")
+        second.tap()
+        // The moves may not fit under what is told: then his turn is a line in the dock.
+        XCTAssertTrue(readToTheMoves(app), "his turn, after the last word")
+        keep(app, "all of it is written")
+    }
+
+    /// Paragraphs that come all at once are written one after another with nobody touching the page, down to
+    /// the last one and his turn.
+    func testTheStoryNeverStopsShort() throws {
+        let table = try FakeTable(party: Tale.party, Tale.told)
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), speed: 480)
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: 10))
+        table.play((15...19).map(Tale.telling) + [Tale.ask])
+        // Three seconds each. On a small phone the last waits under the page; on a large one all of them fit.
+        let next = NSPredicate(format: "identifier IN %@", ["dock.readOn", "dock.yourTurn", "dock.whole"])
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(next).firstMatch.waitForExistence(timeout: 30),
+            "the page is written full\n\(app.debugDescription)")
+        XCTAssertTrue(line(18, in: app).isHittable)
+        XCTAssertTrue(readToTheMoves(app), "his turn, after the last word")
+        XCTAssertTrue(hittable(line(19, in: app)))
+        keep(app, "written to the end")
+    }
+
+    func testTheTextSpeedIsChosenInSettings() throws {
+        let table = try FakeTable(party: Tale.party, [Tale.saying(1, "I knock.")])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), speed: nil)
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.buttons["table.settings"].waitForExistence(timeout: 10))
+        app.buttons["table.settings"].tap()
+        let slider = app.sliders["settings.speed"]
+        for _ in 0..<3 where !(slider.exists && slider.isHittable) { app.swipeUp() }
+        // The middle comes last: it is the speed the app starts with.
+        for (place, speed) in [(0, "120 words a minute"), (1, "at once"), (0.5, "360 words a minute")] {
+            slider.adjust(toNormalizedSliderPosition: place)
+            XCTAssertEqual(slider.value as? String, speed)
+        }
+        keep(app, "settings text speed")
+    }
+
+    /// A paragraph by its first line: a query takes no more than 128 letters.
+    private func paragraph(_ number: Int, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", Tale.line(number))).firstMatch
+    }
+
     private func line(_ number: Int, in app: XCUIApplication) -> XCUIElement { app.staticTexts[Tale.line(number)] }
 
     func testThePageWaitsForTheReader() throws {

@@ -1,7 +1,7 @@
 import Screen
 
-/// What stands under the health line in the dock (design §7.1): one thing at a time, and never over
-/// text the player has not read (decision 41).
+/// What stands under the health line in the dock (design §7.1): one thing at a time, never over text the
+/// player has not read (decision 41), and never before it is written out (decision 46).
 enum DockFace: Equatable {
     case readOn, turnPage, intoFight, leave
     /// The question whole, for the question it is open for.
@@ -33,6 +33,8 @@ extension TableViewState {
         let question = Self.question(screen)
         if asks, openedFor == question, dock.open || !stand.waits { return .whole(question) }
         if stand.waits { return .readOn }
+        // Whatever comes next, it comes after the last word (decision 46).
+        if writes(screen), let party = screen.waiting ?? screen.view.party() { return .waiting(party) }
         if heldFrom != nil { return .turnPage }
         if screen.fightWaits { return .intoFight }
         if dock.form == "ended", page == .story { return .leave }

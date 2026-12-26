@@ -77,42 +77,6 @@ struct QuillDisc: View {
     }
 }
 
-/// The narration as it is written: pale until it is told, the quill at the end of its last line.
-struct PreviewText: View {
-    let text: String
-
-    var body: some View {
-        Text(text).font(Typeface.narration).lineSpacing(Typeface.narrationSpacing).foregroundStyle(Theme.ink3)
-            .fixedSize(horizontal: false, vertical: true)
-            .overlayPreferenceValue(Text.LayoutKey.self) { layouts in
-                GeometryReader { space in
-                    if let written = layouts.last, let line = written.layout.last {
-                        let (origin, end) = (space[written.origin], line.typographicBounds.rect)
-                        // After a full line the quill stands in the page's margin, never on the words.
-                        Quill().position(x: min(origin.x + end.maxX + 14, space.size.width + 12), y: origin.y + end.midY)
-                    }
-                }
-            }
-    }
-}
-
-private struct Quill: View {
-    @Environment(\.accessibilityReduceMotion) private var still
-
-    var body: some View {
-        let mark = Mark.feather.image.resizable().frame(width: 20, height: 20).foregroundStyle(Theme.ink2)
-        if still {
-            mark
-        } else {
-            mark.phaseAnimator([false, true]) { quill, up in
-                quill.rotationEffect(.degrees(up ? -8 : 0)).offset(x: up ? 3 : 0, y: up ? -2 : 0)
-            } animation: { _ in
-                .easeInOut(duration: 0.8)
-            }
-        }
-    }
-}
-
 /// The table in the dock while nobody asks the player (design §7.1): the Narrator's quill and every
 /// companion, always in the same places, a ring breathing around each one who is thinking now.
 struct PartyRow: View {

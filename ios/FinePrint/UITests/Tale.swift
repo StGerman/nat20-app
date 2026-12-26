@@ -12,6 +12,12 @@ enum Tale {
         #"{"seq":\#(number),"event":{"kind":"narration","speaker":"dm","text":"\#(line(number))"}}"#
     }
 
+    /// The line twice over, in one paragraph.
+    static func paragraph(_ number: Int) -> String {
+        let text = "\(line(number)) \(line(number))"
+        return #"{"seq":\#(number),"event":{"kind":"narration","speaker":"dm","text":"\#(text)"}}"#
+    }
+
     static func saying(_ number: Int, _ words: String) -> String {
         #"{"seq":\#(number),"event":{"kind":"said","intent":{"kind":"text","text":"\#(words)"},"text":"\#(words)"}}"#
     }

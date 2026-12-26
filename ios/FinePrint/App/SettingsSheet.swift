@@ -41,6 +41,7 @@ struct SettingsSheet: View {
                     }
                     Toggle(words.settings.vibrate, isOn: $vibrate)
                 }
+                SpeedSection(words: words.settings)
                 Section(words.settings.about) { about }
             }
             .navigationTitle(words.settings.title)
@@ -76,6 +77,33 @@ struct SettingsSheet: View {
             }
         NavigationLink(words.settings.credits) { CreditsScreen() }
         if developerMode { Button("Developer", action: developer) }
+    }
+}
+
+/// How fast the story is written out (decision 46), from slow to as it comes, and a line written at that
+/// speed. With Reduce Motion or VoiceOver paragraphs land whole, and there is nothing to choose.
+private struct SpeedSection: View {
+    let words: SettingsWords
+    @AppStorage(Preferences.textSpeed) private var speed = TextSpeed.usual
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    var body: some View {
+        if !reduceMotion, !voiceOver {
+            Section {
+                LabeledContent(words.speed, value: words.speed(speed))
+                Slider(value: stop, in: 0...Double(TextSpeed.allCases.count - 1), step: 1) { Text(words.speed) }
+                    .accessibilityValue(words.speed(speed))
+                    .accessibilityIdentifier("settings.speed")
+                SpeedSample(text: words.speedSample, speed: speed)
+            }
+        }
+    }
+
+    private var stop: Binding<Double> {
+        Binding(
+            get: { Double(TextSpeed.allCases.firstIndex(of: speed) ?? 0) },
+            set: { speed = TextSpeed.allCases[Int($0.rounded())] })
     }
 }
 

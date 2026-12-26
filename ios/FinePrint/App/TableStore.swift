@@ -21,6 +21,9 @@ final class TableStore {
     let carrier: Carrier
     let view: TableViewState
     private(set) var screen: Screen?
+    /// The newest screen, while the one before it is being drawn.
+    private var coming: Screen?
+    private var drawing: Task<Void, Never>?
     private(set) var seatState: SeatClient.State = .connecting
     /// A known message that did not decode: the screen stopped there (spec R3).
     private(set) var fault: SeatClient.Fault?
@@ -121,6 +124,7 @@ final class TableStore {
     func stop() {
         stopped = true
         listening?.cancel()
+        drawing?.cancel()
         offlineWait?.cancel()
         carrier.stop()
         chain { seat in await seat.stop() }
@@ -142,8 +146,25 @@ final class TableStore {
         }
     }
 
+    /// One screen a frame, the newest: of several in one frame the views hear only the first change, and
+    /// the pen would never learn of the last lines.
     private func show(_ screen: Screen?) {
-        guard let screen else { return }
+        guard let screen, !stopped else { return }
+        coming = screen
+        guard drawing == nil else { return }
+        drawing = Task {
+            while !Task.isCancelled, let next = coming {
+                coming = nil
+                put(next)
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            // A frame that took longer than that drops the last change all the same, and no other may follow.
+            if !Task.isCancelled, let screen = self.screen { view.hear(screen) }
+            drawing = nil
+        }
+    }
+
+    private func put(_ screen: Screen) {
         if self.screen == nil, let run = screen.view.hello?.hello.run { view.mapSeen = MapSeen.contains(run) }
         self.screen = screen
         if view.mapSeen, let run = screen.view.hello?.hello.run { MapSeen.add(run) }
