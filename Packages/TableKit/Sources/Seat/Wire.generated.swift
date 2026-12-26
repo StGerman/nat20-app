@@ -7,7 +7,7 @@ import Foundation
 public enum Wire {
     /// A `hello` with another version or hash is refused.
     public static let version = 1
-    public static let hash = "330ff10abb3c53675c396bebd8aa4bd0d1650316769f85fc7cb282ab1d178b45"
+    public static let hash = "f1503b50267a41fcf1f1d092d7b1d3bf13b210bf4b6aa71758f9b17e2fd736c0"
     /// The relay wire's, for the app's own relay messages.
     public static let relayVersion = 1
     public static let relayHash = "c06021f20113973cc3e464399744c951a382660ff0b236ba49f49412524cd503"
@@ -1724,6 +1724,9 @@ public enum Wire {
         case healed(HealedBody)
         /// A creature's Hit Points changed. DM and owner only.
         case hitPoints(HitPointsBody)
+        /// A creature took the shape of a Beast, went from one to another, or is itself again
+        /// (Wild Shape; CON-114). Everyone sees it.
+        case formChanged(FormChangedBody)
         /// A condition started.
         case conditionAdded(ConditionAddedBody)
         /// A condition ended.
@@ -2163,6 +2166,26 @@ public enum Wire {
                 case hpMax = "hp_max"
                 case target
                 case tempHp = "temp_hp"
+            }
+        }
+
+        /// A creature took the shape of a Beast, went from one to another, or is itself again
+        /// (Wild Shape; CON-114). Everyone sees it.
+        public struct FormChangedBody: Equatable, Sendable, Codable {
+            /// Who.
+            public let actor: Handle
+            /// The shape it is in now; absent when it is itself again.
+            public let form: Form?
+            /// Why.
+            public let reason: FormReason
+            /// The shape it was in; absent when it was itself.
+            public let was: Form?
+
+            public init(actor: Handle, form: Form? = nil, reason: FormReason, was: Form? = nil) {
+                self.actor = actor
+                self.form = form
+                self.reason = reason
+                self.was = was
             }
         }
 
@@ -3078,6 +3101,7 @@ public enum Wire {
             case "damage_taken": self = .damageTaken(try DamageTakenBody(from: decoder))
             case "healed": self = .healed(try HealedBody(from: decoder))
             case "hit_points": self = .hitPoints(try HitPointsBody(from: decoder))
+            case "form_changed": self = .formChanged(try FormChangedBody(from: decoder))
             case "condition_added": self = .conditionAdded(try ConditionAddedBody(from: decoder))
             case "condition_removed": self = .conditionRemoved(try ConditionRemovedBody(from: decoder))
             case "condition_immune": self = .conditionImmune(try ConditionImmuneBody(from: decoder))
@@ -3186,6 +3210,9 @@ public enum Wire {
                 try body.encode(to: encoder)
             case .hitPoints(let body):
                 try container.encode("hit_points", forKey: .kind)
+                try body.encode(to: encoder)
+            case .formChanged(let body):
+                try container.encode("form_changed", forKey: .kind)
                 try body.encode(to: encoder)
             case .conditionAdded(let body):
                 try container.encode("condition_added", forKey: .kind)
@@ -3378,6 +3405,65 @@ public enum Wire {
         public init(id: String, name: String) {
             self.id = id
             self.name = name
+        }
+    }
+
+    /// The shape of a Beast a creature is in (Wild Shape). Everyone sees what it looks like; the
+    /// numbers the shape gives are its owner's and the DM's alone.
+    public struct Form: Equatable, Sendable, Codable {
+        /// The Beast's id (`wolf`).
+        public let id: String
+        /// The Beast's name ("Wolf").
+        public let name: String
+
+        public init(id: String, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
+    /// Why a creature's shape changed (SRD 5.2.1, Druid, Wild Shape).
+    public enum FormReason: Hashable, Sendable, Codable {
+        /// It took a Beast's shape.
+        case taken
+        /// It chose to be itself again.
+        case left
+        /// The shape's hours ran out.
+        case expired
+        /// It is Incapacitated or dead, so the shape fell away.
+        case dropped
+        /// A value this build does not know: kept as sent, never made here.
+        case unknown(String)
+
+        /// The value as the wire spells it.
+        public var rawValue: String {
+            switch self {
+            case .taken: "taken"
+            case .left: "left"
+            case .expired: "expired"
+            case .dropped: "dropped"
+            case .unknown(let raw): raw
+            }
+        }
+
+        /// The value from its wire spelling.
+        public init(rawValue: String) {
+            switch rawValue {
+            case "taken": self = .taken
+            case "left": self = .left
+            case "expired": self = .expired
+            case "dropped": self = .dropped
+            default: self = .unknown(rawValue)
+            }
+        }
+
+        public init(from decoder: Decoder) throws {
+            self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(rawValue)
         }
     }
 
@@ -5010,6 +5096,41 @@ public enum Wire {
         }
     }
 
+    /// What one feature has shown a creature of another. A list left out is empty: the creature has
+    /// none of that kind, and its knower knows so.
+    public struct Revealed: Equatable, Sendable, Codable {
+        /// The creature it is about.
+        public let about: Handle
+        /// The feature that shows it, by its id in `features` (`ranger.hunter.hunters_lore`).
+        public let by: String
+        /// The conditions it can't have. Exhaustion, which the wire keeps as a level, is not listed.
+        public let conditionImmunities: [Condition]?
+        /// The damage that does nothing to it.
+        public let immunities: [DamageType]?
+        /// The damage it takes half of.
+        public let resistances: [DamageType]?
+        /// The damage it takes double of.
+        public let vulnerabilities: [DamageType]?
+
+        public init(about: Handle, by: String, conditionImmunities: [Condition]? = nil, immunities: [DamageType]? = nil, resistances: [DamageType]? = nil, vulnerabilities: [DamageType]? = nil) {
+            self.about = about
+            self.by = by
+            self.conditionImmunities = conditionImmunities
+            self.immunities = immunities
+            self.resistances = resistances
+            self.vulnerabilities = vulnerabilities
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case about
+            case by
+            case conditionImmunities = "condition_immunities"
+            case immunities
+            case resistances
+            case vulnerabilities
+        }
+    }
+
     /// A road between two discovered places, as a player sees it.
     public struct RoadKnown: Equatable, Sendable, Codable {
         /// One end, a place id.
@@ -6208,6 +6329,9 @@ public enum Wire {
         /// Feats, then features granted by class, subclass, species and background (as actions,
         /// e.g. Second Wind, or as lasting effects), each once.
         public let features: [FeatureLine]
+        /// The Beast whose shape it is in, if any (CON-114). While it lasts the Armor Class, Speed,
+        /// Strength, Dexterity, Constitution, attacks and gear here are the Beast's.
+        public let form: Form?
         /// Session handle.
         public let handle: Handle
         /// Hit Point Dice by die size, smallest first: one die per class level, spent on a short
@@ -6235,6 +6359,10 @@ public enum Wire {
         /// Limited-use features, e.g. Second Wind, by id. Per-turn action economy (action, bonus
         /// action, reaction) is not listed; `legal_actions` reports it.
         public let resources: [ResourcePool]
+        /// What its features have shown it of other creatures, each entry for as long as the feature
+        /// holds (Hunter's Lore: while its Hunter's Mark is on the quarry). Stat-block data that no
+        /// other view carries (protocol §5). Left out when none.
+        public let revealed: [Revealed]?
         /// Which side it is on.
         public let side: Side
         /// The eighteen skills, in alphabetical order.
@@ -6260,7 +6388,7 @@ public enum Wire {
         /// Experience Points and whether the next level is due. Absent for monsters.
         public let xp: Experience?
 
-        public init(abilities: [AbilityLine], ac: Int, `class`: String? = nil, concentration: SheetConcentration? = nil, conditionSources: [ConditionSource]? = nil, conditions: [Condition], deathSaves: DeathSaves, effects: [EffectLine], equipment: [ItemLine], exhaustion: Int, features: [FeatureLine], handle: Handle, hitDice: [HitDicePool], hp: Int, hpMax: Int, initiativeBonus: Int, level: Int? = nil, lifeState: LifeState, name: String, passivePerception: Int, proficiencyBonus: Int, purse: Purse, resources: [ResourcePool], side: Side, skills: [SkillLine], species: String, speedFt: Int, spellSlots: [SpellSlots], spellcasting: [SpellcastingLine], spells: [SpellLine], subclass: String? = nil, tempHp: Int, tools: [ToolLine]? = nil, xp: Experience? = nil) {
+        public init(abilities: [AbilityLine], ac: Int, `class`: String? = nil, concentration: SheetConcentration? = nil, conditionSources: [ConditionSource]? = nil, conditions: [Condition], deathSaves: DeathSaves, effects: [EffectLine], equipment: [ItemLine], exhaustion: Int, features: [FeatureLine], form: Form? = nil, handle: Handle, hitDice: [HitDicePool], hp: Int, hpMax: Int, initiativeBonus: Int, level: Int? = nil, lifeState: LifeState, name: String, passivePerception: Int, proficiencyBonus: Int, purse: Purse, resources: [ResourcePool], revealed: [Revealed]? = nil, side: Side, skills: [SkillLine], species: String, speedFt: Int, spellSlots: [SpellSlots], spellcasting: [SpellcastingLine], spells: [SpellLine], subclass: String? = nil, tempHp: Int, tools: [ToolLine]? = nil, xp: Experience? = nil) {
             self.abilities = abilities
             self.ac = ac
             self.class = `class`
@@ -6272,6 +6400,7 @@ public enum Wire {
             self.equipment = equipment
             self.exhaustion = exhaustion
             self.features = features
+            self.form = form
             self.handle = handle
             self.hitDice = hitDice
             self.hp = hp
@@ -6284,6 +6413,7 @@ public enum Wire {
             self.proficiencyBonus = proficiencyBonus
             self.purse = purse
             self.resources = resources
+            self.revealed = revealed
             self.side = side
             self.skills = skills
             self.species = species
@@ -6309,6 +6439,7 @@ public enum Wire {
             case equipment
             case exhaustion
             case features
+            case form
             case handle
             case hitDice = "hit_dice"
             case hp
@@ -6321,6 +6452,7 @@ public enum Wire {
             case proficiencyBonus = "proficiency_bonus"
             case purse
             case resources
+            case revealed
             case side
             case skills
             case species
@@ -6450,6 +6582,8 @@ public enum Wire {
         public let conditions: [Condition]
         /// How far it is, in feet.
         public let distanceFt: Double
+        /// The beast whose shape it is in, as the seat names it («волк»); absent when it is itself.
+        public let form: String?
         /// Its handle.
         public let handle: Handle
         /// Its health band.
@@ -6463,9 +6597,10 @@ public enum Wire {
         /// Its side.
         public let side: Side
 
-        public init(conditions: [Condition], distanceFt: Double, handle: Handle, health: HealthBand, inReach: Bool, kind: String? = nil, name: String, side: Side) {
+        public init(conditions: [Condition], distanceFt: Double, form: String? = nil, handle: Handle, health: HealthBand, inReach: Bool, kind: String? = nil, name: String, side: Side) {
             self.conditions = conditions
             self.distanceFt = distanceFt
+            self.form = form
             self.handle = handle
             self.health = health
             self.inReach = inReach
@@ -6477,6 +6612,7 @@ public enum Wire {
         private enum CodingKeys: String, CodingKey {
             case conditions
             case distanceFt = "distance_ft"
+            case form
             case handle
             case health
             case inReach = "in_reach"
@@ -6494,6 +6630,8 @@ public enum Wire {
         public let conditions: [Condition]
         /// The effects on it, by name.
         public let effects: [String]
+        /// The beast whose shape it is in, as the seat names it («волк»); absent when it is itself.
+        public let form: String?
         /// Its handle.
         public let handle: Handle
         /// Hit Points now.
@@ -6509,10 +6647,11 @@ public enum Wire {
         /// Temporary Hit Points.
         public let tempHp: Int
 
-        public init(concentration: String? = nil, conditions: [Condition], effects: [String], handle: Handle, hp: Int, hpMax: Int, kind: String? = nil, lifeState: LifeState, name: String, tempHp: Int) {
+        public init(concentration: String? = nil, conditions: [Condition], effects: [String], form: String? = nil, handle: Handle, hp: Int, hpMax: Int, kind: String? = nil, lifeState: LifeState, name: String, tempHp: Int) {
             self.concentration = concentration
             self.conditions = conditions
             self.effects = effects
+            self.form = form
             self.handle = handle
             self.hp = hp
             self.hpMax = hpMax
@@ -6526,6 +6665,7 @@ public enum Wire {
             case concentration
             case conditions
             case effects
+            case form
             case handle
             case hp
             case hpMax = "hp_max"
