@@ -3,7 +3,8 @@ import Seat
 import TableUI
 
 /// Every line the app shows before and around the table, in Russian or English: by the phone's
-/// language before a table, by the table's own at one. Each one goes to Vera before Stas (brief §6); the table's own lines come from the table.
+/// language before a table, by the table's own at one. Each one goes to Vera before Stas (brief §6);
+/// the table's own lines come from the table.
 struct Words {
     let appName: String
     /// Under the name on Sign in: who plays the others, and on whose plan (spec S4).
