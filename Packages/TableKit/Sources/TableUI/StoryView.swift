@@ -82,14 +82,8 @@ struct StoryView: View {
                 read(items, reader)
             }
             .onScrollPhaseChange { _, phase in
-                switch phase {
-                case .interacting:
-                    state.reading.taken()
-                case .idle:
-                    state.reading.released()
-                    read(items, reader)
-                default: break
-                }
+                state.reading.scrolled(phase)
+                if phase == .idle { read(items, reader) }
             }
             // The player answered: what they said, and what comes of it, is what they read next.
             .onChange(of: screen.view.fresh, initial: true) { _, fresh in

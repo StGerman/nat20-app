@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Diagnosis only, never merged: every UI test three times over on CI's own light simulator (many-*), or one
-# swipe 20 times on an app that keeps standing still, as it is and with ci/fix.patch (frozen, frozen-fixed).
 # ci/lab.sh <way>, from ios/FinePrint.
 set -uo pipefail
 way="$1" here="$(cd "$(dirname "$0")" && pwd)"
@@ -28,7 +27,6 @@ flags=(-project FinePrint.xcodeproj -scheme FinePrint -sdk iphonesimulator -dest
   -derivedDataPath build-sim SWIFT_TREAT_WARNINGS_AS_ERRORS=YES)
 if [[ "$way" == frozen* ]]; then
   (cd "$here/.." && git apply ci/probe.patch)
-  [[ "$way" == *fixed ]] && (cd "$here/.." && git apply ci/fix.patch)
   git -C "$here/.." diff --stat
   xcodebuild "${flags[@]}" build-for-testing >lab/build.log 2>&1
   "$here/freeze.sh" &
