@@ -1,7 +1,7 @@
 import Foundation
 
 /// One licence text of the phone's library and the crates that carry it, for Credits. nat20-table writes
-/// them all when it builds the library (`tools/phone-lib/licences.sh`), with a line of 80 `=` between two.
+/// them all when it builds the library (`cargo run -p xtask -- licences`), with a line of 80 `=` between two.
 public struct LibraryLicence: Equatable, Sendable {
     public let name: String
     /// The crates, one to a line, then the licence itself.
