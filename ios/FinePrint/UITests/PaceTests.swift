@@ -45,10 +45,12 @@ final class PaceTests: XCTestCase {
         app.buttons["link.last"].tap()
         XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: 10))
         table.play((15...19).map(Tale.telling) + [Tale.ask])
-        // Three seconds each; the fifth does not fit under the first and waits for him.
-        XCTAssertTrue(app.buttons["dock.readOn"].waitForExistence(timeout: 30), "four are written, and the fifth waits")
+        // Three seconds each. On a small phone the last waits under the page; on a large one all of them fit.
+        let next = NSPredicate(format: "identifier IN %@", ["dock.readOn", "dock.yourTurn", "dock.whole"])
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(next).firstMatch.waitForExistence(timeout: 30),
+            "the page is written full\n\(app.debugDescription)")
         XCTAssertTrue(line(18, in: app).isHittable)
-        app.buttons["dock.readOn"].tap()
         XCTAssertTrue(readToTheMoves(app), "his turn, after the last word")
         XCTAssertTrue(hittable(line(19, in: app)))
         keep(app, "written to the end")

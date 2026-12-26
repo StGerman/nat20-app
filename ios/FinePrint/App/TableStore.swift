@@ -158,6 +158,8 @@ final class TableStore {
                 put(next)
                 try? await Task.sleep(for: .milliseconds(20))
             }
+            // A frame that took longer than that drops the last change all the same, and no other may follow.
+            if !Task.isCancelled, let screen = self.screen { view.hear(screen) }
             drawing = nil
         }
     }

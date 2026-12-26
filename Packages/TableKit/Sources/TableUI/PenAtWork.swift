@@ -35,5 +35,5 @@ struct PenAtWork: ViewModifier {
             }
     }
 
-    private func tell() { state.tell(StoryItem.all(screen, heldFrom: state.heldFrom)) }
+    private func tell() { state.hear(screen) }
 }

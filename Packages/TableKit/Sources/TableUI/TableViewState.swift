@@ -142,6 +142,9 @@ public final class TableViewState {
         if openedFor != question { openedFor = question }
     }
 
+    /// What the table has told by now, for the pen.
+    public func hear(_ screen: Screen) { tell(StoryItem.all(screen, heldFrom: heldFrom)) }
+
     /// The story as it is told now. The pen writes only under the player's eyes: on another page all of
     /// it lands whole, and waits there as unread text does.
     func tell(_ items: [StoryItem], at now: Date = .now) {
