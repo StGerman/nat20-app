@@ -6,10 +6,10 @@
     import TableUI
 
     /// The code the iPhone scans (design §3.4): Core Image's QR of the link as the server gives it, drawn
-    /// round. The dots are ink on light paper whatever the theme; the hero at the human's seat looks out
-    /// of the middle, or an F while there is no hero.
+    /// round. The dots are ink on light paper whatever the theme; the hero at the human's seat stands in
+    /// the middle, the dots around them, or an F while there is no hero.
     public enum QRCode {
-        /// `doodle` is the hero's drawn head, a square with a transparent ground.
+        /// `doodle` is the hero's pencil figure on a transparent ground.
         public static func image(_ link: String, doodle: CGImage? = nil, pixels: Int = 1200) -> CGImage? {
             guard let modules = Modules(link),
                 let space = CGColorSpace(name: CGColorSpace.sRGB),
@@ -34,7 +34,7 @@
     }
 
     /// The code's dark and light squares. Error correction H, which reads with nearly a third of the code
-    /// gone: the picture in the middle covers about a sixth.
+    /// gone: the middle covers about a sixth.
     struct Modules {
         let side: Int
         private let dark: [Bool]
@@ -94,11 +94,12 @@
             context.scaleBy(x: pixels / across, y: -pixels / across)
             context.translateBy(x: -centre.x, y: -centre.y)
             disc(reach + Self.margin - 0.3, fill: Self.paper, rim: 0.55)
-            let radius = side * (doodle == nil ? 0.19 : 0.215)
-            code(hole: radius + 0.9)
+            let hero = doodle.flatMap { HeroFigure($0, side: modules.side) }
+            let radius = side * 0.19
+            code { x, y in hero?.covers(x, y) ?? (distance(x, y) < radius + 0.9) }
             filling()
             for corner in [CGPoint.zero, CGPoint(x: side - 7, y: 0), CGPoint(x: 0, y: side - 7)] { eye(corner) }
-            if let doodle { head(doodle, radius) } else { letter(radius) }
+            if let hero { figure(hero) } else { letter(radius) }
         }
 
         private func circle(_ radius: CGFloat) -> CGRect {
@@ -123,9 +124,9 @@
             context.addEllipse(in: CGRect(x: CGFloat(x), y: CGFloat(y), width: 1, height: 1).insetBy(dx: inset, dy: inset))
         }
 
-        private func code(hole: CGFloat) {
+        private func code(without hole: (Int, Int) -> Bool) {
             for y in 0..<modules.side {
-                for x in 0..<modules.side where modules.isDark(x, y) && !modules.isEye(x, y) && distance(x, y) >= hole { dot(x, y) }
+                for x in 0..<modules.side where modules.isDark(x, y) && !modules.isEye(x, y) && !hole(x, y) { dot(x, y) }
             }
             context.setFillColor(Self.ink)
             context.fillPath()
@@ -157,17 +158,12 @@
             context.fillPath()
         }
 
-        private func head(_ doodle: CGImage, _ radius: CGFloat) {
-            context.setFillColor(Self.white)
-            context.fillEllipse(in: circle(radius))
+        private func figure(_ hero: HeroFigure) {
             upright {
-                context.addEllipse(in: circle(radius))
-                context.clip()
-                context.draw(doodle, in: circle(radius))
+                context.clip(to: hero.place, mask: hero.pencil)
+                context.setFillColor(Self.ink)
+                context.fill(hero.place)
             }
-            context.setStrokeColor(Self.accent)
-            context.setLineWidth(0.7)
-            context.strokeEllipse(in: circle(radius))
         }
 
         /// The app's keycap mark: a white F and the bump under it.

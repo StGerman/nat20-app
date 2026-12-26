@@ -14,7 +14,7 @@
         /// Whether the lists came from a running server, not the ones kept.
         public private(set) var fresh = false
         public private(set) var faces: [String: CGImage] = [:]
-        /// The head of the hero at the open table's human seat, for the middle of its code.
+        /// The figure of the hero at the open table's human seat, for the middle of its code.
         public private(set) var doodle: CGImage?
         public private(set) var askedByClaude = false
         /// The first run's facts, once looked at; nil until then.
