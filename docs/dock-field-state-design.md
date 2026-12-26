@@ -34,7 +34,7 @@ What follows from it:
 
 | | For | Against |
 |---|---|---|
-| **A. Go on as now**, one more `if` in the view for each decision | Nothing to move | Decisions 48 to 51 add a corner, a source of words and a health rule to the same view; each is tested on the simulator only |
+| **A. Go on as now**, one more `if` in the view for each decision | Nothing to move | Decisions 48 to 53 add an arrow and a portrait, a source of words, a wait and a health rule to the same view; each is tested on the simulator only |
 | **B. Our own value types**, as `Pen` and `Reading` are (recommended) | The pattern is in the code; tests run in milliseconds; no dependency | We keep the transitions honest ourselves |
 | **C. The Composable Architecture** | A known pattern with test tools | An architecture for the whole app, not for one field. `Screen` is already a pure reducer, so the app would have two. The last version seen is 1.26.2, and its notes prepare a 2.0 with deprecations ([releases](https://github.com/pointfreeco/swift-composable-architecture/releases)) |
 | **D. A statechart package** (SwiftXState) | Nested states, a live inspector | Announced in June 2026, 1.0.0 the same month ([forum](https://forums.swift.org/t/announcing-swiftxstate-actor-based-state-management-orchestration-library/87250)); a runtime for three states |
@@ -76,7 +76,7 @@ struct Draft: Equatable {
 
 - Blank text counts as empty, in one place.
 - A suggested line left in the field becomes the player's own at the next question, because its number means nothing there.
-- The corner is not stored. It is the arrow when there are words and the hero's portrait when there are none, so both can never show.
+- What stands at the field's right is not stored. It is the arrow, inside the field, when there are words, and the hero's portrait, beside it, when there are none, so the two can never both be there to tap. The motion between them (decision 52) hangs on that one value and on nothing else, so a second letter moves nothing.
 - The suggested lines stay in `Screen`, where the reducer already puts them and clears them at each question. The draft copies only the one that was tapped.
 
 ### 4.2 `DockParts`
@@ -86,9 +86,9 @@ What stands in the dock while it is whole, from one pure function of the screen,
 ```swift
 struct DockParts: Equatable {
     var health: Bool
-    var lines: Lines        // none, suggested, fight, card, reaction, pick
+    var lines: Lines        // none, waiting, suggested, fight, card, reaction, pick
     var field: Field?       // alone or under lines, with its placeholder; nil when the list alone answers
-    var corner: Corner      // hero or send
+    var side: Side          // hero (beside the field) or send (inside it)
 }
 ```
 
@@ -105,7 +105,7 @@ It is one dock already: `DockView`, `DockLines` and the field are the same in bo
 | Under the lines | "What else", when the table offers a move | "What else" and "End turn" |
 | After the main move | – | one told line, and only what is still worth offering |
 | Health line | while the hero is hurt | always |
-| Field, draft, corner, folding while typing | the same | the same |
+| Field, draft, arrow and portrait, folding while typing | the same | the same |
 
 - **The two taps differ on purpose.** A fight's move is a rule with a price the engine knows. A suggested line is a sentence in the player's mouth, so they get to change it. The two never stand in one dock: out of a fight the table's own moves are in "What else".
 - **One place asks "is this a fight?".** Today `DockLines` asks whether there is a `budget`, `Chrome` whether the form is `moves` and the prompt `combatTurn`, and the health rule would ask `chrome.fight`. They are not the same question: on another's turn in a fight there is no budget. `DockParts` asks once and hands the views `lines: .fight`.
@@ -124,7 +124,7 @@ It is one dock already: `DockView`, `DockLines` and the field are the same in bo
 | Settings, developer: a table's link | One link, by a developer | Nothing |
 | The Mac's menu bar | Nothing | Nothing |
 
-- **`WordsField`** is the `DockField` of #121 under a name both can use: the text, the arrow, what the corner holds when it is empty, and whether the glass is the field. The book has no hero to show yet, so its corner is empty.
+- **`WordsField`** is the `DockField` of #121 under a name both can use: the text, the arrow with its motion, who stands beside the field when it is empty, and whether the glass is the field. The book has no hero to show yet, so nobody stands there and the arrow grows where the field already ends.
 - **No general form layer.** With two uses that differ in what stands above the field, a shared "form" would be a guess about a third.
 - **In the book a tapped answer still sends at once.** It answers the clerk's question; a suggested move in a scene is a draft of the player's own words.
 
@@ -155,7 +155,7 @@ So the two halves are written, but nothing joins them. The terminal table only c
 ```
 
 - **`none`** says why there were no rows: `timeout`, `error`, `unusable` (not three lines, or too long) or `late` (the player had answered).
-- **`seen` and `tapped` come from the phone**, on the answer it sends anyway: an optional `suggestions {seen, tapped}` on the seat wire's `intent`. `seen` is true once the lines stood in the open dock. Without it, a player who never saw the lines would count as one who turned them down. `Draft` keeps `tapped`.
+- **`seen` and `tapped` come from the phone**, on the answer it sends anyway: an optional `suggestions {seen, tapped}` on the seat wire's `intent`. `seen` is true once the lines, and not only the bars that wait for them, stood in the open dock. Without it, a player who never saw the lines would count as one who turned them down. `Draft` keeps `tapped`.
 - **`sent`** holds whatever closed the question: words, or an option or a command with no text.
 - **The suggester's input** goes to `inputs.jsonl` like every agent's, under its own seat name and the same `ask`. The leak scan then covers it (Rule 3), and a question can be asked again later with another prompt.
 - **A log that cannot be written never stops the game**, as with the seat's tape.
@@ -202,7 +202,7 @@ So the two halves are written, but nothing joins them. The terminal table only c
 | Every cell of §4.1's table | test, no model (`TableUITests`) |
 | The parts for each prompt, typing and not, whole and hurt, in a fight and out | test, no model |
 | Words come back after `refused` and with no connection | test, no model |
-| The keyboard stays up from the first letter to the second, when the corner changes | UI test on the simulator (#121 has it) |
+| The keyboard stays up from the first letter to the second, when the arrow comes and the portrait leaves | UI test on the simulator (#121 has it) |
 | Each way a question can close gives one right line in `suggestions.jsonl`; no suggestion mark reaches an agent's input | test, no model (nat20-table) |
 | The phone's `seen` and `tapped`, for lines held back, shown, tapped twice, never tapped | test, no model |
 | One Mill scene with suggestions on: a line for every question, and it reads true against the tape | a live run smaller than the exit run |
@@ -211,9 +211,9 @@ So the two halves are written, but nothing joins them. The terminal table only c
 ## 8. PRs, after acceptance
 
 1. `Draft` and `WordsField`, used by the dock and the book; words come back after `refused`. After #121.
-2. `DockParts`, with the hero's portrait and the health rule (decisions 50 and 51).
+2. `DockParts`, with the hero's portrait, its motion and the health rule (decisions 50 to 52).
 3. nat20-table (AGT-181): the suggester, `prompts/suggest.md`, `suggestions.jsonl` with `intent.suggestions` on the seat wire (contract first, a fixture, the app's hash moves with it), and `nat20-dev suggestions`.
-4. The three suggested lines in the dock (decision 49), with `seen` and `tapped`.
+4. The three suggested lines in the dock and the bars that hold their places (decisions 49 and 53), with `seen` and `tapped`.
 
 The log lands with the first suggestion a player sees, not after it.
 
