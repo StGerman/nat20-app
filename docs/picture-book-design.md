@@ -53,7 +53,7 @@ What it reverses, so that it is not done quietly: the one-time swipe hint and th
 | Never colour alone: every state has a word | Engine lines in mono, kept English → the engine's fine print in the serif, in the table's language |
 | The screen never knows more than the player | "No dice animation" → the die shows the engine's roll and nothing else |
 | One component per kind of line, switched over an enum, so a new kind without a view fails the build | Mac first → iPhone first (Stas, 11-28) |
-| Composer states per kind of prompt (§7.1 keeps the table) | Three tabs «Стол / Персонаж / Журнал» → the four pages; the sheet opens from the hero's health line in the dock (§7.1) |
+| Composer states per kind of prompt (§7.1 keeps the table) | Three tabs «Стол / Персонаж / Журнал» → the four pages; the sheet opens from the dock, by the hero's portrait or the health line (§7.1) |
 | System Liquid Glass (`glassEffect`, `GlassEffectContainer`) for bars and the composer | Speech in chat bubbles → book rows with a face and a name |
 | Accessibility rules: Dynamic Type, speaker first in VoiceOver, new lines not read over the player's choice | Ember and parchment → the Fine Print tokens |
 | The sheet must arrive as data, not text | Views switched straight over `TableEvent` → views draw a `Screen` that a Swift reducer builds from the events (§4) |
@@ -169,7 +169,7 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
 
 | Prompt | Field | Extra |
 |---|---|---|
-| explore | open, "Or say your own" | the moves as lines, "What else" |
+| explore | open, "Or say your own" | three suggested lines (decision 49, below); the moves the table offers wait in "What else" |
 | combat turn | open | the moves as lines, each with a mark for its kind, what it costs and whom it is aimed at; under them "What else" and "End turn" |
 | pick | closed | the pick list, back |
 | reaction | open, "Or say your own", as the page has it | one reaction offered: yes or no; several offered: each as a numbered button, and no |
@@ -217,14 +217,15 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
   - **Where the build differs from the boards** (2026-12-24): "Leave the yard" is "To a way out" and places read in their dictionary form («рядом поленница»), because the place records hold one Russian form of each name; landmarks go under "Somewhere else", since nobody stands behind a fork in the road; and the two lines after Vera's second reading, "walk up to another one" and "Next to you already".
   - The map as the menu (variant C on the canvas: tap a face or a place on Who's where, with a walking and a running ring) is kept for later: Who's where does not yet draw every place reliably (faces and names scale with the plan, so a small room gets huge faces and clipped names), and that is fixed first.
 - **The hero's health is the dock's first line** (Stas, 2026-12-25, decisions 39 and 40; picked from five drawn on the canvas's Thinking page: a fifth item in the bottom bar, a capsule under the top, a capsule on the dock's corner, an upright bar in the story's right margin, and this one, drawn by Apple's guidelines at his asking). The hero's portrait is gone from the dock: he found it one thing too many beside the field, and while a companion thought it stood where the thinker's face should have been.
-  - **What it is:** the hero's name, a heart, the bar, "17 of 20" and a row's arrow, in one line 28 high at the top of the dock, on every page and in every state but one (typing, below). The name is the system font, semibold, `ink`; the number `ink-2`. The bar is SwiftUI's own `Gauge` in its linear capacity style, tinted, and nothing drawn by hand.
+  - **What it is:** the hero's name, a heart, the bar, "17 of 20" and a row's arrow, in one line 28 high at the top of the dock, on every page, in a fight and whenever the hero is hurt (decision 51, below), and never while the player types. The name is the system font, semibold, `ink`; the number `ink-2`. The bar is SwiftUI's own `Gauge` in its linear capacity style, tinted, and nothing drawn by hand.
   - **The name, not the word "Health"** (Stas: «А почему там Health а не Bren?»). The heart says what is measured. The name says whose it is and whose sheet opens, and with the portrait gone it is the one place on the screen that always says whom you play.
   - **It opens «Лист».** The portrait was the sheet's only door, so the whole line takes it over. The line is 28 high, the least Apple allows for a control on the iPhone; its touch area is 44, with the dock's padding above it and the gap under it, never the row below.
   - **One colour at a time, and it turns at half** (decision 40). The heart and the whole filled part are `heal` above half of the hero's Hit Points and `harm` at half or fewer. Half is the rule's own line: the table calls the hero "bloodied" («в ранах») from there, and from there the dock offers healing (decision 33), so the bar, the word and the offer turn together. The build of 2026-12-05 turned at a quarter. At 0 the bar is empty and the heart stays `harm`. The colour is never alone: the number stands beside it.
   - **Not segments, not three colours at once.** Both are drawn in Apple's macOS section on gauges, and Stas asked about both. With segments one segment is one unit ("The number of segments matches the total capacity"), which is 20 slivers for this hero and more at every level. Bands of three colours in one bar show red to a hero who is whole.
   - **VoiceOver:** one button, "Bren, health: 17 of 20", with the hint that it opens the sheet.
   - **While the player types** the line folds away with the moves, so the keyboard leaves the story the room it has today. It stays with a card or a reaction, as their lines do. This state is not drawn on the canvas.
-  - **What it costs:** 34 points of the story, a little over one line, always.
+  - **Only when it says something** (Stas, 2026-12-26, decision 51: «строка здоровья нужна только в бою или когда она не полная»). The line stands through every fight, and out of one while the hero has fewer Hit Points than their most. A hero who is whole and not in a fight has no line, and wherever this section says "under the health line" the rest of the dock moves up. A healing that fills the bar shows it full until the next question opens, so the player sees what the healing did.
+  - **What it costs:** 34 points of the story, a little over one line, while it stands.
   - **From Apple's guidelines** (read 2026-12-25): "Write succinct labels that describe the current value and both endpoints of the range." (Gauges); "When status feedback is available near the items it describes, people get important information without having to take action or leave their current context." (Feedback); "Avoid relying solely on color" (Color); "Use a tab bar to support navigation, not to provide actions." (Tab bars), which is why health is not a fifth item in the bar. The dock stands where the system puts a tab bar's bottom accessory; the bar itself stays ours, as built, because the pages under it are swiped.
 - **Who the table waits on** (Stas, 2026-12-25, decision 38; picked from three drawn on the canvas's Thinking page: the thinker's face in the dock, the line opening in the story, the whole party in the dock; he took the second, and then the third with it, once it was plain that several think at once). On his phone the dock had shown his own face beside the grey words «Торва думает», and nothing moved while a companion took four to sixteen seconds. The story shows whose line is coming (§7.2). The dock shows the table:
   - **The row,** with no question open, under the health line: the Narrator's quill (`feather` in a `fill-2` disc) and then every companion's face, 28 each, in the party's order, never changing places; then "Not your turn yet" («Пока не твой ход») in `ink-3`. An empty line read to Vera as something that had not loaded, and "Listening" («Ты слушаешь») as a question to a child who has drifted off.
@@ -243,6 +244,19 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
   - While the player types and the moves are folded, the glass is the field: no grey ground, corners of 24, 48 high for one line and 22 more for each line after it, up to four; then the words scroll.
   - With moves, a card or a reaction above it the field keeps its grey ground (`fill`, 44 high, corners of 22), with the arrow in the same corner.
   - The arrow is a circle of 36 in `accent`, at the trailing bottom corner, so it keeps to the last line as the field grows. Its touch area is the whole corner, 48 by 48 (44 by 44 in the grey field). It shows only when there are words. VoiceOver reads it as "Send" («Отправить»).
+- **The hero's portrait stands in the empty field** (Stas, 2026-12-26, decision 50), a circle of 36 in the arrow's corner, with the arrow's touch area. The first letter turns it into the arrow and an emptied field brings it back, so the corner always holds exactly one of the two. A tap opens «Лист», and the keyboard and the question are as they were when the sheet closes.
+  - Decision 39 took the portrait out of the dock because it stood at the left of the field at all times. Here it takes room that is empty anyway.
+  - It stands in every open field: in a fight, on a card and on a reaction too. With no question open there is no field and no portrait, because a face in that row means "thinking" (decision 38).
+  - So a hero who is whole, out of a fight and waiting for the others has no door to the sheet until the next question opens. While the hero is hurt or in a fight the health line is that door.
+  - With no portrait file the corner stays empty, never an initial. VoiceOver reads the hero's name, with the health line's hint that it opens the sheet.
+- **Three suggested lines out of a fight** (Stas, 2026-12-26, decision 49). They return from the terminal table, where AGT-49 had them and the Rust table did not take them over. Drawn on the same day beside two others: on request behind a word in the field, and over the keyboard while the field is empty.
+  - **What they are:** three different moves for this hero at this moment: something to do, something to say to someone present, and another way at it. Each is a whole line like the table's moves, and never longer than 60 characters. They are written by a model call that reads only what an AI player in this hero's seat would read (Rule 3) and has no tools (Rule 4).
+  - **A tap never sends.** It puts the line into the field, the arrow takes the portrait's corner, and the keyboard stays down. The arrow sends it. A tap on the field opens the keyboard to change the words. A tap on another line replaces a suggestion that was not changed.
+  - **The player's own words are never overwritten.** Once the field holds a word of theirs the three lines are gone, keyboard up or down, and they return when the field is empty.
+  - **They never hold up the question.** The field is open at once and the lines come when they are ready. A call that fails or takes more than 5 seconds shows nothing and says nothing, and an answer that comes after the player has sent their words is dropped.
+  - **They never cover unread text.** Lines that would are held until the reader has it behind them (decision 41's measure, taken with the lines in).
+  - **Only at an open question out of a fight.** On a fight turn, a card, a reaction, a pick and an answer to the Narrator the dock is as it was. The few moves the table offers out of a fight (a healing spell, a potion) wait in "What else", so no line changes places under a finger when the suggestions come.
+  - **What it costs:** the dock stands 250 high for a hero who is whole, where the field alone is 68, and one more model call on the player's own plan at each such question. nat20-table's agent harness design (§3.3) has side agents off by default for that reason; suggestions become the exception there, on at a table with a human, in the PR that builds them. If the three lines make a scene read as a menu, the fallback is the drawing with a word in the field.
 
 ### 7.2 Story
 
@@ -333,7 +347,7 @@ Exactly MAP-40's PR 4, riding as the `map` part: a zooming scroll view (`UIScrol
 - A grid of portrait tiles (3 across, radius 14), grouped under the words the table already has: "With you", "You have met", "No longer alive", "Only heard of".
 - **A face only once met.** A person the company has only heard of gets an initial in a dashed ring, never a portrait: the picture is knowledge, and Rule 3 holds for faces as it does for numbers. The table decides: its people data carries no portrait for a person only heard of, and the art route refuses the file (§5). This is a change: today a heard-of person gets the same portrait medal as anyone, and the registries design §6.2 keeps the dashed ring for nothing else. Vera read the ring as "someone people only talk about".
 - **Person card** (sheet, medium and large detents): the portrait large, the name in Literata, `look`, the state line (here, elsewhere, last seen), and "Remembers" with what the table recorded. The picture's `shows` line is the VoiceOver label.
-- **«Лист»** is the same sheet for the hero, opened from the hero's health line in the dock (§7.1), drawn from the `sheet` part as grouped rows.
+- **«Лист»** is the same sheet for the hero, opened from the dock by the hero's portrait or the health line (§7.1), drawn from the `sheet` part as grouped rows.
 
 ### 7.6 Before the table: sign-in, the link, settings, the developer screen
 
@@ -589,6 +603,16 @@ On 2026-12-26, from a photo of his own screen («кнопка отправить
 
 What decision 48 rests on: Apple asks for a touch area of at least 44 by 44 and allows a mark or a word ([Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)); it has no rule on the place. Telegram's iPhone app keeps a send button of 40 inside the field at the bottom right corner ([source](https://github.com/TelegramMessenger/Telegram-iOS/blob/master/submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode/Sources/ChatTextInputPanelNode.swift)); Signal and Element X keep theirs beside the field, at its bottom edge. WhatsApp's beta of 2026-12-18 made the whole bar one glass field and put its buttons on a row under the words ([WABetaInfo](https://wabetainfo.com/whatsapp-is-rolling-out-a-redesigned-chat-bar-on-ios/)), which a dock with one button does not need. Against a mark with no word: people read 45% of unlabelled phone icons right and 78% of labelled ones ([Leung 2011](https://www.cs.ubc.ca/labs/edapt/papers/leung2011.pdf)); that study names no send arrow, and the arrivals book already has one.
 
+The same day, once the arrow was in the field:
+
+| # | Question | Decided | Recommended was |
+|---|---|---|---|
+| 49 | How suggested moves come back (AGT-49 on the terminal table) | Always in sight, three lines above the field at an open question out of a fight; a tap fills the field and only the arrow sends (§7.1) | On request, behind a word in the field |
+| 50 | What stands in the field's corner while it is empty | The hero's portrait, which opens «Лист» (§7.1); his own idea | The same |
+| 51 | When the health line stands | In a fight, and out of one while the hero is hurt; his own idea. Narrows decision 39 | The same |
+
+What decision 49 rests on: Apple lists "The input field is empty" among the circumstances in which it suggests a reply, and the chosen one goes into the field ([Smart Reply](https://developer.apple.com/documentation/uikit/adopting-smart-reply-in-your-messaging-or-email-app)). Against it: a study of 131 people writing with a model's suggestions found "a moderate decrease in text ownership" ([Dhillon et al. 2024](https://arxiv.org/abs/2402.11723)), which is why a tap fills the field and does not send.
+
 ## 16. Read by
 
 **Vera** (the `vera` subagent, 2026-12-04) read only the words of the four screens, a person card and the "New ink" line, as text. The narration and the card line in her sample were mine, not a run. She understood the bar at once ("The tabs make sense to me: a drawing of who is standing where, a map, and a list of people") and the legend ("pencil is someone else's notes and ink is ours. I liked that the moment I read it"). Nothing was dull. What she would ask aloud, quoted:
@@ -705,6 +729,14 @@ Kept: "Into the fight" for a tap that decides nothing, since the fight has begun
 - Should: reversals of accepted designs were unlisted, PR 8 contradicted 0093's "revisit when", and 4b was reopened in passing. §2, §6 and §15.2 changed; PR 8 cut.
 - Cut at his word: tap-to-move, `attach.have`, PR 8.
 - Kept against his word: §3, because Stas asked where the earlier designs were.
+
+**Vera on the suggested lines and the portrait** (the `vera` subagent, 2026-12-26; the screen as text in English, story and lines mine, not a run). She did not stop. The three lines were "Help, but only because of 'Or say your own'. The 'or' did it. For the first moment, before my eye got down to the grey words, they looked like a menu of three. When the line landed in the field as text I could touch, they felt more like suggestions." What she stumbled on, and what was done with it:
+
+- She expected a tapped line to be sent at once: "For a second I would wait for Bertil to speak. Then I see the orange arrow, know it from messages on my phone, and understand that it is not sent yet." Kept: the second is the price of being able to change the words.
+- Close to a passenger at the first tap: "I chose 'Ask Bertil when he last saw the girl' not because I had a thought about the girl, but because I did not know who anyone was and the line knew more than I did." The girl was in my line and not in the story I gave her, so a suggestion may name only what the story has told this player; it joins the prompt's rules and the build's checks.
+- The portrait: "I think it opens something about Bren [...] I would not tap it in the middle of a sentence, for fear of losing what I wrote." It is there only while nothing is written.
+- With the keyboard up the lines are gone: "if I had wanted to reread one of them, I would wonder how to get them back." Kept: they come back when the keyboard goes, as the table's moves do (decision 18).
+- "What else" read as half a sentence again ("I read the two as one broken sentence"), as on 2026-12-04. The word is the table's and waits for Stas.
 
 ## 17. Sources
 
