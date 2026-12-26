@@ -65,6 +65,13 @@ final class StubAdmin: URLProtocol, @unchecked Sendable {
         #expect(try await admin.face("korney") == nil)
     }
 
+    @Test func aDoodleIsBytesOrNothingAlsoFromAnOlderServer() async throws {
+        let admin = client()
+        StubAdmin.respond = { request in request.url?.path == "/admin/heroes/bren/doodle" ? (200, "WEBP") : (404, "") }
+        #expect(try await admin.doodle("bren") == Data("WEBP".utf8))
+        #expect(try await admin.doodle("korney") == nil)
+    }
+
     @Test func anAnswerThisBuildCannotReadIsSaidSo() async throws {
         let admin = client()
         StubAdmin.respond = { _ in (200, "{}") }

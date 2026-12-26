@@ -15,6 +15,8 @@ public protocol AdminAPI: Sendable {
     func heroes() async throws -> Admin.HeroList
     /// The face's JPEG bytes; nil when the table has none for that id.
     func face(_ id: String) async throws -> Data?
+    /// The drawn head's WebP bytes; nil when the table has none for that id, or is too old to have any.
+    func doodle(_ id: String) async throws -> Data?
 }
 
 /// Why an `/admin` call came to nothing.
@@ -61,8 +63,12 @@ public struct AdminClient: AdminAPI {
 
     public func heroes() async throws -> Admin.HeroList { try await call("GET", "/admin/heroes") }
 
-    public func face(_ id: String) async throws -> Data? {
-        let (data, status) = try await send("GET", "/admin/heroes/\(id)/face", body: nil)
+    public func face(_ id: String) async throws -> Data? { try await picture("face", of: id) }
+
+    public func doodle(_ id: String) async throws -> Data? { try await picture("doodle", of: id) }
+
+    private func picture(_ what: String, of id: String) async throws -> Data? {
+        let (data, status) = try await send("GET", "/admin/heroes/\(id)/\(what)", body: nil)
         if status == 404 { return nil }
         guard status == 200 else { throw failure(data, status: status) }
         return data

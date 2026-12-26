@@ -9,6 +9,8 @@ public actor Launcher {
     /// The menu's table while it runs, kept apart from what the window shows: an opening that fails
     /// leaves it here, still the one to stop or replace.
     public private(set) var table: Admin.TableOpened?
+    /// What `table` was opened as.
+    private(set) var opened: Choice?
     /// Whether the opening in hand, or the table open, was asked for by one of Claude's tools (rule 6).
     public private(set) var askedByClaude = false
     /// The process id of the server that holds `table`: table ids are per server.
@@ -68,7 +70,7 @@ public actor Launcher {
         defer { opening = nil }
         do {
             let opened = try await work.value
-            table = opened
+            (table, self.opened) = (opened, choice)
             generation += 1
             tableServer = settings.home.read()?.pid
             set(.open(opened))
@@ -178,6 +180,7 @@ public actor Launcher {
     /// that kept it, never from an opening.
     func forget() {
         table = nil
+        opened = nil
         tableServer = nil
         switch state {
         case .open, .failed: set(.idle)

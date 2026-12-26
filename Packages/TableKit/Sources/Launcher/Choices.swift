@@ -29,6 +29,16 @@ extension Launcher {
         return try? await admin.face(id)
     }
 
+    /// The drawn head of the hero at the human's seat of the menu's table: the hero it was opened with,
+    /// else the pack's own. None at the arrivals book, whose hero is not written yet.
+    public func seatedDoodle() async -> Data? {
+        guard case .adventure(let adventure, let chosen, _) = opened, let admin = tableAdmin() else { return nil }
+        var hero = chosen
+        if hero == nil { hero = try? await admin.adventures().adventures.first { $0.id == adventure }?.hero }
+        guard let hero else { return nil }
+        return try? await admin.doodle(hero)
+    }
+
     private func remember(_ choices: Choices) {
         guard let file = settings.remembered, let data = try? JSONEncoder().encode(choices) else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)

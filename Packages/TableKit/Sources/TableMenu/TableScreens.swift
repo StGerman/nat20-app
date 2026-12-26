@@ -72,7 +72,7 @@
         }
     }
 
-    /// The code (design §3.4): dark squares on light paper in both themes.
+    /// The code (design §3.4): round, dark dots on its own light paper in both themes.
     struct CodeScreen: View {
         let model: MenuModel
         let opened: Admin.TableOpened
@@ -83,16 +83,13 @@
                 SmallPrint(text: "\(opened.table.id), \(opened.table.seated ? "a phone is at it" : "waiting for a phone")")
             }
             VStack(spacing: 8) {
-                if let code = QRCode.image(opened.link) {
-                    Image(decorative: code, scale: 1).interpolation(.none).resizable().frame(width: 232, height: 232)
-                        .accessibilityLabel("The table's code")
+                if let code = QRCode.image(opened.link, doodle: model.doodle) {
+                    Image(code, scale: 1, label: Text("The table's code")).interpolation(.high).resizable()
+                        .frame(width: 308, height: 308)
                 }
-                Text("Point the iPhone's camera at this code.").font(Typeface.literata(14, relativeTo: .body))
-                    .foregroundStyle(Color(white: 0.2))
+                Told(text: "Point the iPhone's camera at this code.")
             }
-            .padding(16)
             .frame(maxWidth: .infinity)
-            .background(Color(white: 0.98), in: RoundedRectangle(cornerRadius: 10))
             ActionLine(title: "Copy the link", systemImage: "link") { model.copy(opened.link) }
             ActionLine(title: "Stop the table", systemImage: "stop.circle", action: model.stop)
             if let refusal = model.stopRefusal { SmallPrint(text: refusal) }
