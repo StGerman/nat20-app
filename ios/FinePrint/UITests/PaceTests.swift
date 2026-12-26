@@ -12,8 +12,9 @@ final class PaceTests: XCTestCase {
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), speed: 120)
         app.buttons["link.last"].tap()
         XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: 10))
-        // Over twenty seconds each at this speed: neither ends by itself while the test looks at it.
-        table.play([Tale.paragraph(2), Tale.paragraph(3), Tale.ask])
+        // Neither ends by itself while the test looks at it: 35 seconds and 23 at this speed. On a slow machine
+        // 25 went by before the first tap, and a tap that comes too late finishes the second one.
+        table.play([Tale.paragraph(2, times: 3), Tale.paragraph(3, times: 2), Tale.ask])
         let (first, second) = (paragraph(2, in: app), paragraph(3, in: app))
         XCTAssertTrue(hittable(first))
         XCTAssertFalse(second.exists, "the next paragraph waits its turn")
