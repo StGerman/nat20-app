@@ -13,7 +13,7 @@ gate, with no path filter, so `ci-ok` always reports. Run the same checks locall
 | Format | `swift-lint` | any `swift-format lint --strict` finding; `ci/lint.sh --fix` formats | `cargo fmt --check` |
 | Tests | `swift-test` | a failing test, or any compiler warning (`-warnings-as-errors`), in every package under `Packages/` | `cargo test --locked` |
 | Pinned dependencies | `swift-test` | a `Package.resolved` that doesn't match `Package.swift` (`--force-resolved-versions`) | `--locked` |
-| App build | `ios-app` | the Fine Print app (`ios/FinePrint`) not building for a real iPhone, unsigned, or any compiler warning | `cargo build` |
+| App build | `ios-app` | the Fine Print app (`ios/FinePrint`) not building or not linking for a real iPhone in Release, unsigned, or any compiler warning | `cargo build` |
 | UI tests | `ios-app` | a failing XCUITest in `ios/FinePrint/UITests` on the simulator: the entry states, the scanner, a deep link, the camera refused, leave and return, the dock folded and whole, against a fake table on `127.0.0.1`. A test whose app the simulator could not launch or terminate runs once more, alone (`ci/ui-tests.sh`); a failed assertion never does | none |
 
 ## Limits (`.swiftlint.yml`)
