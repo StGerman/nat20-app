@@ -82,7 +82,7 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 | | Sign out | Signs out at once, no confirmation (nothing is lost; A1 and the notice handle it) |
 | Reading | Appearance: As on the phone, Light, Dark | Applies at once to every screen, the map's dark sheet included; kept across launches |
 | | Vibrate when it is your turn | On by default; one light vibration when a question opens for the player, nothing on others' turns |
-| | Text speed: a slider with 120, 240, 360, 480 words a minute and "at once" | 360 by default; applies from the next paragraph; a line under it is written at the chosen speed. Hidden under Reduce Motion and VoiceOver (from 2026-12-26, design decision 46) |
+| | Text speed: a slider with 120, 240, 360, 480 words a minute and "at once" | 360 by default; applies from the next word; a line under it is written at the chosen speed. Hidden under Reduce Motion and VoiceOver (from 2026-12-26, design decision 46) |
 | About | Version | Shows the version; seven taps turn developer mode on (§5.5) |
 | | Credits and licences | A page with the SRD 5.2.1 attribution from nat20-table `NOTICE.md` word for word, Literata's OFL, the marks' ISC licence |
 | | Developer | Only while developer mode is on |
@@ -149,7 +149,7 @@ The Mac's wide window; the table list once a table server is deployed; the Live 
 | R2a | A recording of each release (`unnarrated`, the next question) | held lines shown | test, no model |
 | R2b | The Mill's yard, cut at every message after `combat_started`: the screen is the one of the stop; after the tap it is the golden's | 0 differences | test, no model |
 | F4, P1 (the page waits) | Which line stands at the top and what the dock says, for rows of given heights: a page that fills, a tap, a hand scroll, a line taller than the page, a question that fits and one that does not | all pass | test, no model; one UI test on the simulator |
-| P1 (the pen) | Which row is written and when each word starts, on the test's own clock: the next row waits, a tap finishes one, a line that grows or is taken back, a new speed, what lands whole; the dock before and after the last word | all pass | test, no model; two UI tests on the simulator (the page, the slider) |
+| P1 (the pen) | Which row is written and when each word starts, on the test's own clock: the next row waits, a tap finishes one, a line that grows or is taken back, a new speed, what lands whole; the dock before and after the last word | all pass | test, no model; three UI tests on the simulator (the page, a story that comes all at once, the slider) |
 | R3 | Recorded messages decode; unknown kind skipped; bad known kind stops at the version notice | all pass | test, no model |
 | A1 to A3, S1, S2, L2 to L6, F2, F4, P3, D2 | The entry states, a closed sign-in sheet, a table code and another code fed to the scanner, a deep link from outside, the camera refused, leave and return, the dock folded with no question and whole when one opens, the legend open on the first look and folded after, developer mode on and off | all pass | UI test on the simulator (scans injected) |
 | L2, L8 | Stas scans the code the game prints on his Mac with his iPhone and sits | done | a person |
