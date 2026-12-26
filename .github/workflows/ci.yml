@@ -24,8 +24,9 @@ jobs:
   lab:
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
-        way: [lean, lean-fixed]
+        way: [frozen, frozen-fixed, many-1, many-2, many-3]
     runs-on: xcode-27
     timeout-minutes: 75
     defaults:

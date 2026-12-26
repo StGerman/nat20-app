@@ -15,6 +15,8 @@ final class TableStore {
     /// One notice over the table, highest first (system design §5.3).
     enum Notice: Equatable {
         case version, replaced, signedOut, offline
+        /// Offline at a table that is open on the home network only.
+        case offHome
     }
 
     let link: TableLink
@@ -80,7 +82,8 @@ final class TableStore {
         if fault != nil || screen?.view.refused != nil || carrier.state == .refused { return .version }
         if seatState == .replaced || carrier.state == .replaced { return .replaced }
         if carrier.carries, carrier.state == .signedOut { return .signedOut }
-        return offlineLong ? .offline : nil
+        guard offlineLong else { return nil }
+        return line == nil ? .offHome : .offline
     }
 
     /// In front, the seat's socket and the relay run; in the background both let go (system design §5.2).

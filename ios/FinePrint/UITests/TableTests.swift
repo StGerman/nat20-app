@@ -167,7 +167,9 @@ final class TableTests: AppTestCase {
         app.buttons["link.last"].tap()
         XCTAssertTrue(readToTheMoves(app))
         table.stop()
-        let lost = app.staticTexts["Нет связи со столом. Mac включён и в той же сети?"]
+        // The fake table's link is a home network's: it names no way from another one.
+        let homeOnly = NSPredicate(format: "label BEGINSWITH %@", "Нет связи. Этот стол открыт только дома.")
+        let lost = app.staticTexts.matching(homeOnly).firstMatch
         XCTAssertTrue(lost.waitForExistence(timeout: patience))
         keep(app, "no connection, a Russian table")
     }

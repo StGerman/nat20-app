@@ -48,7 +48,6 @@ struct StoryView: View {
                                 let place = $0.frame(in: .named(Self.space))
                                 return Reading.Span(top: place.minY, foot: place.maxY)
                             } action: {
-                                Probe.note("row \(item.id) \(Int($0.top))...\(Int($0.foot))")
                                 layout.put($0, at: item.id)
                                 read(items, reader)
                             }
@@ -79,12 +78,10 @@ struct StoryView: View {
             .contentMargins(.top, margins.top, for: .scrollContent)
             .contentMargins(.bottom, margins.bottom, for: .scrollContent)
             .onScrollGeometryChange(for: StoryLayout.Place.self, of: StoryLayout.Place.init) { _, place in
-                Probe.note("place y \(Int(place.offset)) of \(Int(place.content)) insets \(Int(place.top)) \(Int(place.bottom))")
                 layout.place = place
                 read(items, reader)
             }
-            .onScrollPhaseChange { was, phase, scroll in
-                Probe.note("phase \(was) -> \(phase), y \(Int(layout.place.offset)) and \(Int(scroll.geometry.contentOffset.y)) of \(Int(layout.place.content))")
+            .onScrollPhaseChange { _, phase in
                 switch phase {
                 case .interacting:
                     state.reading.taken()
@@ -111,8 +108,8 @@ struct StoryView: View {
                 let step = state.reading.turn { layout.span(items, $0) }
                 if let step { go(step, items, reader) } else { read(items, reader) }
             }
-            .onAppear { Probe.note("appears"); read(items, reader) }
-            .onDisappear { Probe.note("disappears"); layout.leave() }
+            .onAppear { read(items, reader) }
+            .onDisappear { layout.leave() }
         }
         .accessibilityIdentifier("story")
     }
@@ -129,7 +126,7 @@ struct StoryView: View {
     private func read(_ items: [StoryItem], _ reader: ScrollViewProxy) {
         // Until the bars are measured and their room is in the page, rows under the dock would count as read.
         guard layout.place.holds(margins) else { return }
-        if layout.opened == nil { Probe.note("opened with \(items.count) rows"); state.reading.opened() }
+        if layout.opened == nil { state.reading.opened() }
         if !items.isEmpty, layout.opened == nil { layout.opened = .now }
         // A row counts as told once it is written: until then it can't have been read.
         let writing = state.pen.stage != .still
@@ -181,7 +178,6 @@ struct StoryView: View {
                 }
             }
         }
-        Probe.note("goes to \(to) by \(step)")
         withAnimation(animation) { position.scrollTo(y: to) }
         // A way the system dropped would hold the pen for good.
         layout.check?.cancel()
