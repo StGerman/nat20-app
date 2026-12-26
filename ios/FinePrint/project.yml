@@ -84,8 +84,8 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Fine Print connects to the game running on your Mac.
-        # The scanner reads the square code the game shows on the Mac (spec L2).
-        NSCameraUsageDescription: Fine Print reads the square code the game shows on your Mac.
+        # The scanner reads the round code the game shows on the Mac (spec L2).
+        NSCameraUsageDescription: Fine Print reads the round code the game shows on your Mac.
         # fineprint://table?… links, as the table prints and copies them.
         CFBundleURLTypes:
           - CFBundleURLName: dev.nat20.fineprint.table

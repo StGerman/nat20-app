@@ -1,7 +1,6 @@
 #if os(macOS)
     import AppKit
     import Foundation
-    import ImageIO
     import Launcher
     import Observation
 
@@ -15,6 +14,8 @@
         /// Whether the lists came from a running server, not the ones kept.
         public private(set) var fresh = false
         public private(set) var faces: [String: CGImage] = [:]
+        /// The head of the hero at the open table's human seat, for the middle of its code.
+        public private(set) var doodle: CGImage?
         public private(set) var askedByClaude = false
         /// The first run's facts, once looked at; nil until then.
         public private(set) var preflight: (checkout: Bool, cargo: Bool)?
@@ -76,13 +77,15 @@
 
         private func show(_ seen: LauncherSnapshot) async {
             let new = seen.state
-            if Self.tableID(new) != Self.tableID(state) { (showsCode, stopRefusal) = (false, nil) }
+            let moved = Self.tableID(new) != Self.tableID(state)
+            if moved { (showsCode, stopRefusal, doodle) = (false, nil, nil) }
             (state, generation, askedByClaude) = (new, seen.generation, seen.askedByClaude)
             // The Mac stays awake while the menu's game waits or plays (rule 5), also behind an opening or
             // a failure that kept it; not once it ended.
             if seen.gameGoesOn { awake.hold() } else { awake.release() }
             guard case .open(let opened) = new else { return }
             keepLooking()
+            if moved, let drawn = await launcher.seatedDoodle(), generation == seen.generation { doodle = QRCode.picture(drawn) }
             if let saved = opened.table.hero, !choices.heroes.contains(where: { $0.id == saved }) { await lookAtChoices() }
         }
 
@@ -126,10 +129,7 @@
             (choices, self.fresh) = (listed, fresh)
             if let hero, !listed.heroes.contains(where: { $0.id == hero }), fresh { self.hero = nil }
             for id in faceIDs where faces[id] == nil {
-                guard let data = await launcher.face(id), let source = CGImageSourceCreateWithData(data as CFData, nil),
-                    let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-                else { continue }
-                faces[id] = image
+                if let data = await launcher.face(id), let image = QRCode.picture(data) { faces[id] = image }
             }
         }
 

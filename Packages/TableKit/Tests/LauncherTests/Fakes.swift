@@ -148,6 +148,8 @@ final class FakeAdmin: AdminAPI {
 
     func face(_ id: String) async throws -> Data? { id == "bren" ? Data([0xFF, 0xD8]) : nil }
 
+    func doodle(_ id: String) async throws -> Data? { ["bren", "korney"].contains(id) ? Data(id.utf8) : nil }
+
     /// Sets the game at table `id` going, as a phone sitting does.
     func play(_ id: String) {
         tables.write { tables in

@@ -56,6 +56,19 @@ public enum Typeface {
     }
 }
 
+#if os(macOS)
+    extension Typeface {
+        /// Literata at its bold weight for drawing into a picture, where there is no SwiftUI text.
+        public static func literataBold(_ size: CGFloat) -> CTFont {
+            Fonts.register()
+            let weight = 0x7767_6874  // 'wght', the variable file's axis
+            let bold = CTFontDescriptorCreateWithAttributes(
+                [kCTFontNameAttribute: "Literata", kCTFontVariationAttribute: [weight: 700]] as CFDictionary)
+            return CTFontCreateWithFontDescriptor(bold, size, nil)
+        }
+    }
+#endif
+
 /// Literata's two variable files and Caveat's, bundled with their licences (`Resources/Fonts/OFL.txt`,
 /// `Resources/Fonts/Caveat-OFL.txt`).
 enum Fonts {
