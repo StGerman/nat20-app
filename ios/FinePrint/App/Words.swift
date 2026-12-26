@@ -27,7 +27,10 @@ struct Words {
     let signingIn: String
     let signInFailed: String
     let leave: String
+    /// No connection to a table that a phone reaches from any network.
     let noTable: String
+    /// No connection to a table that is open on the home network only: its link names no other way.
+    let noHomeTable: String
     let phoneSignedOut: String
     let otherPhone: String
     let oldApp: String
@@ -66,7 +69,9 @@ struct Words {
         signingIn: "Вход…",
         signInFailed: "Войти не получилось. Попробуй ещё раз.",
         leave: "Встать из-за стола",
-        noTable: "Нет связи со столом. Mac включён и в той же сети?",
+        noTable: "Нет связи со столом. Телефону нужен интернет, а Mac должен быть включён и не спать. Тогда игра продолжится сама.",
+        noHomeTable: "Нет связи. Этот стол открыт только дома. Телефону нужен тот же Wi-Fi, что у Mac, и Mac должен быть включён. "
+            + "Тогда игра продолжится сама.",
         phoneSignedOut: "Войди в ChatGPT, чтобы стол мог продолжить.",
         otherPhone: "Этот стол теперь ведёт другой телефон.",
         oldApp: "Стол на Mac новее этого приложения. Обнови «Мелкий шрифт».",
@@ -95,7 +100,10 @@ struct Words {
         signingIn: "Signing in…",
         signInFailed: "The sign-in did not work. Try again.",
         leave: "Leave the table",
-        noTable: "No connection to the table. Is the Mac on, and on the same network?",
+        noTable: "No connection to the table. The phone needs internet, and the Mac must be on and awake. "
+            + "Then the game goes on by itself.",
+        noHomeTable: "No connection. This table is open at home only. The phone needs the same Wi-Fi as the Mac, and the Mac must be on. "
+            + "Then the game goes on by itself.",
         phoneSignedOut: "Sign in with ChatGPT so the table can go on.",
         otherPhone: "Another phone carries this table now.",
         oldApp: "The table on the Mac is newer than this app. Update Fine Print.",
