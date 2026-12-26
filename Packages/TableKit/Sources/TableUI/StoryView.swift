@@ -38,7 +38,6 @@ struct StoryView: View {
 
     var body: some View {
         let items = items
-        let _ = Probe.hit("storyBody")
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
@@ -50,7 +49,6 @@ struct StoryView: View {
                                 return Reading.Span(top: place.minY, foot: place.maxY)
                             } action: {
                                 layout.put($0, at: item.id)
-                                Probe.hit("rowMoved")
                                 read(items, reader)
                             }
                     }
@@ -81,7 +79,6 @@ struct StoryView: View {
             .contentMargins(.bottom, margins.bottom, for: .scrollContent)
             .onScrollGeometryChange(for: StoryLayout.Place.self, of: StoryLayout.Place.init) { _, place in
                 layout.place = place
-                Probe.hit("scrolled")
                 read(items, reader)
             }
             .onScrollPhaseChange { _, phase in
@@ -127,7 +124,6 @@ struct StoryView: View {
     /// Notes what of the story has been read, moves the page where it goes next, and lets the pen write
     /// once the page stands there.
     private func read(_ items: [StoryItem], _ reader: ScrollViewProxy) {
-        Probe.hit("read")
         // Until the bars are measured and their room is in the page, rows under the dock would count as read.
         guard layout.place.holds(margins) else { return }
         if layout.opened == nil { state.reading.opened() }
@@ -152,7 +148,6 @@ struct StoryView: View {
     /// The page sets off once the table has said its say and the rows have their place: a glide that begins
     /// as the story is laid out anew is lost, or ends in a jump.
     private func go(_ step: Reading.Step, _ items: [StoryItem], _ reader: ScrollViewProxy, gliding: Bool = true) {
-        Probe.hit("go")
         guard gliding else { return move(step, items, reader, nil) }
         defer { layout.next = (step, items, state.reading.going != nil) }
         guard layout.next == nil else { return }
@@ -237,7 +232,6 @@ private struct StandsOnDock: ViewModifier {
 
     private func stand() {
         guard let height else { return }
-        Probe.hit("stand")
         withAnimation(over == nil ? nil : glide()) { over = max(0, page - height) }
     }
 }

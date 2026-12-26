@@ -8,10 +8,8 @@ struct InkText: View {
 
     var body: some View {
         if let ink {
-            let _ = Probe.hit("inkText")
             let words = Self.marked(ink)
             TimelineView(InkSchedule(until: ink.dry)) { time in
-                let _ = Probe.hit("tick", late: Date.now.timeIntervalSince(time.date))
                 words.textRenderer(InkRenderer(ink: ink, now: time.date))
             }
             // One text, whole from the start, whatever the pen has come to.
@@ -60,11 +58,6 @@ private struct InkRenderer: TextRenderer {
     let now: Date
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        let began = Date.now
-        defer {
-            let took = Date.now.timeIntervalSince(began)
-            Task { @MainActor in Probe.hit("draw", spent: took) }
-        }
         for line in layout {
             for run in line {
                 let light = run[WordMark.self].map { ink.light($0.place, at: now) } ?? 1

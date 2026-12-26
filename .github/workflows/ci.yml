@@ -24,8 +24,10 @@ jobs:
   pen-stall:
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         run: [1, 2]
+        way: [together, apart]
     runs-on: xcode-27
     timeout-minutes: 60
     defaults:
@@ -53,15 +55,29 @@ jobs:
           ios = sorted((k for k in runtimes if version(k) >= (26, 0)), key=version, reverse=True)
           print(next(d["udid"] for k in ios for d in runtimes[k] if d["name"].startswith("iPhone")))
           ')"
-          # Boot first and wait: a cold boot inside xcodebuild's launch timeout failed EntryTests (224 s) on 2026-12-05.
+          sysctl hw.memsize hw.ncpu
+          mkdir -p stall
+          "$GITHUB_WORKSPACE/ci/ui-weather.sh" stall/weather.log &
+          weather=$!
+          flags=(-project FinePrint.xcodeproj -scheme FinePrint -sdk iphonesimulator -destination "id=$device"
+            -derivedDataPath build-sim SWIFT_TREAT_WARNINGS_AS_ERRORS=YES)
+          test=test
+          if [ "${{ matrix.way }}" = apart ]; then
+            # The build has ended, and its memory is free, before the simulator starts.
+            xcodebuild "${flags[@]}" build-for-testing >stall/build.log 2>&1
+            test=test-without-building
+          fi
           xcrun simctl boot "$device" 2>/dev/null || true
           xcrun simctl bootstatus "$device" -b
-          "$GITHUB_WORKSPACE/ci/pen-stall.sh" "$device" 6
+          echo "== tests" >>stall/weather.log
+          xcodebuild "${flags[@]}" "$test" >stall/test.log 2>&1 || true
+          kill "$weather"
+          grep -E 'error:|Test Case.*(passed|failed)|TEST .*(SUCCEEDED|FAILED)' stall/test.log
       - name: The UI test log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: stall-${{ matrix.run }}
+          name: weather-${{ matrix.way }}-${{ matrix.run }}
           path: ios/FinePrint/stall
           if-no-files-found: ignore
 
