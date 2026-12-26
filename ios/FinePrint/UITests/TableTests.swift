@@ -160,6 +160,19 @@ final class TableTests: XCTestCase {
         XCTAssertFalse(app.buttons["dock.search"].exists, "the words went to the table, which has the turn now")
     }
 
+    /// The phone is in English and the table plays in Russian: so does the notice over it.
+    func testALostTableIsToldInTheTablesLanguage() throws {
+        let table = try FakeTable(tape: "bag-ru", upTo: 7)
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(readToTheMoves(app))
+        table.stop()
+        let lost = app.staticTexts["Нет связи со столом. Mac включён и в той же сети?"]
+        XCTAssertTrue(lost.waitForExistence(timeout: 10))
+        keep(app, "no connection, a Russian table")
+    }
+
     func testLeaveReturnsToTheLinkAndLastTableComesBack() throws {
         let table = try FakeTable(tape: "green", upTo: 6)
         defer { table.stop() }
