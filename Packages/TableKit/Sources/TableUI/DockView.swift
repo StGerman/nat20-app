@@ -30,7 +30,7 @@ struct DockView: View {
                     panel(.whole(question)).fixedSize(horizontal: false, vertical: true).hidden().disabled(true).accessibilityHidden(true)
                 }
             }
-            .tableGlass(in: RoundedRectangle(cornerRadius: 30))
+            .tableGlass(in: RoundedRectangle(cornerRadius: fieldAlone(face) ? 24 : 30))
             .onGeometryChange(for: CGFloat.self) {
                 $0.frame(in: .global).maxY
             } action: {
@@ -45,17 +45,23 @@ struct DockView: View {
             }
     }
 
+    /// While the player types, the health line and the table's moves fold away; a card or a reaction stays,
+    /// and the line with it (design §7.1).
+    private var folds: Bool { typing && foldsWhileTyping(dock) }
+
+    /// Nothing is left in the dock but the field: the glass itself is the field then.
+    private func fieldAlone(_ face: DockFace) -> Bool {
+        if case .whole = face { folds && dock.open && fieldOpen } else { false }
+    }
+
     private func panel(_ face: DockFace) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            // While the player types, the health line and the table's moves fold away; a card or a
-            // reaction stays, and the line with it (design §7.1).
-            let folds = typing && foldsWhileTyping(dock)
             if !folds, let hero = screen.chrome.me {
                 HealthLine(hero: hero, hint: words.opensSheet) { state.overlay = .hero }
             }
-            line(face, folds: folds)
+            line(face)
         }
-        .padding(12)
+        .padding(fieldAlone(face) ? 0 : 12)
         // Each question is measured anew, though it be as tall as the one before it.
         .background {
             if case .whole(let question) = face {
@@ -69,7 +75,7 @@ struct DockView: View {
         }
     }
 
-    @ViewBuilder private func line(_ face: DockFace, folds: Bool) -> some View {
+    @ViewBuilder private func line(_ face: DockFace) -> some View {
         switch face {
         case .readOn:
             quiet("chevron.down", words.readOn, Theme.ink, state.readOn).accessibilityIdentifier("dock.readOn")
@@ -95,7 +101,10 @@ struct DockView: View {
                 if hasLines(screen), !folds {
                     DockLines(screen: screen, state: state, words: words, art: art, actions: actions)
                 }
-                if dock.open, fieldOpen { fieldRow }
+                if dock.open, fieldOpen {
+                    DockField(
+                        text: $state.typed, placeholder: placeholder, send: words.send, alone: folds, typing: $typing, submit: sendTyped)
+                }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("dock.whole")
@@ -187,27 +196,6 @@ struct DockView: View {
     private var foldedLine: String {
         if case .ended(let text) = screen.view.dock { return text }
         return dock.placeholder
-    }
-
-    /// The player's own words, the full width of the dock: "What do you do? Type it here", or "Or write
-    /// your own" under the table's moves, and Send once it holds words.
-    private var fieldRow: some View {
-        HStack(spacing: 10) {
-            TextField(placeholder, text: $state.typed, axis: .vertical)
-                .lineLimit(1...4)
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .frame(minHeight: 44)
-                .background(Theme.fill, in: Capsule())
-                .focused($typing)
-                .accessibilityIdentifier("dock.field")
-                .onSubmit(sendTyped)
-            if !state.typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Button(words.send, action: sendTyped)
-                    .font(.subheadline.weight(.semibold))
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent)
-            }
-        }
     }
 
     /// A pick, a level-up and the road are chosen from the list only (design §7.1).

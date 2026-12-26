@@ -137,6 +137,52 @@ final class PaceTests: XCTestCase {
         keep(app, "his turn, opened")
     }
 
+    /// While he types, the dock is the field and nothing else, and the arrow stands inside it at the last line
+    /// (decision 48): one line of words takes one line of the page. Measured on the field and the arrow: on
+    /// iOS 27.1 and 27.2 the frame of `dock.whole` keeps a wrong height once the dock has folded.
+    func testTheArrowStandsInsideTheField() throws {
+        let table = try FakeTable(party: Tale.party, Tale.told + [Tale.ask])
+        defer { table.stop() }
+        let app = try sit(at: table)
+        XCTAssertTrue(readToTheMoves(app))
+        let field = app.descendants(matching: .any)["dock.field"]
+        let send = app.buttons["dock.send"]
+        XCTAssertFalse(send.exists, "nothing to send yet")
+        let line = field.frame.height
+        field.tap()
+        XCTAssertTrue(app.buttons["dock.hero"].waitForNonExistence(timeout: 5), "the field is alone in the dock")
+        field.typeText("Fine, let us go and find")
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        XCTAssertEqual(send.label, "Send")
+        XCTAssertEqual(field.frame.height, line, accuracy: 1, "one line")
+        standsAtTheLastLine(send, of: field, line: line, in: app)
+        keep(app, "typing, one line")
+        field.typeText(" the girl. But first I ask Bertil when he saw her last, and who was with her.")
+        XCTAssertTrue(settles { field.frame.height > line * 2.5 }, "the field grows with the words: \(field.frame), a line is \(line)")
+        standsAtTheLastLine(send, of: field, line: line, in: app)
+        keep(app, "typing, three lines")
+        send.tap()
+        XCTAssertTrue(send.waitForNonExistence(timeout: 5), "sent, and the field is empty")
+    }
+
+    /// The arrow's square is as high as one line of the dock, 44 to 50, its middle on the last line's, and its
+    /// right side is the dock's, 12 from the page's edge.
+    private func standsAtTheLastLine(_ send: XCUIElement, of field: XCUIElement, line: CGFloat, in app: XCUIApplication) {
+        let (arrow, words) = (send.frame, field.frame)
+        XCTAssertGreaterThanOrEqual(min(arrow.width, arrow.height), 44)
+        XCTAssertLessThanOrEqual(arrow.height, 50, "one line")
+        XCTAssertEqual(arrow.midY, words.maxY - line / 2, accuracy: 1, "the arrow keeps to the last line")
+        XCTAssertEqual(arrow.maxX, app.frame.maxX - 12, accuracy: 1, "at the right edge")
+        XCTAssertLessThanOrEqual(words.maxX, arrow.minX, "and never over the words")
+    }
+
+    /// Whether the layout comes to this, asked again until it does: a slow machine draws it late.
+    private func settles(_ layout: () -> Bool) -> Bool {
+        let end = Date(timeIntervalSinceNow: 10)
+        while Date() < end { if layout() { return true } }
+        return layout()
+    }
+
     /// A line that lands never moves the page of a player who scrolled back to read; at the foot the
     /// story follows the lines, and the player's own answer returns to it.
     func testANewLineLeavesTheReaderWhereTheyAre() throws {
