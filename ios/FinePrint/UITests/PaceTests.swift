@@ -137,6 +137,33 @@ final class PaceTests: XCTestCase {
         keep(app, "his turn, opened")
     }
 
+    /// While he types, the dock is the field and nothing else, and the arrow stands inside it at the last line
+    /// (decision 48): one line of words takes one line of the page.
+    func testTheArrowStandsInsideTheField() throws {
+        let table = try FakeTable(party: Tale.party, Tale.told + [Tale.ask])
+        defer { table.stop() }
+        let app = try sit(at: table)
+        XCTAssertTrue(readToTheMoves(app))
+        let dock = app.otherElements["dock.whole"]
+        let field = app.descendants(matching: .any)["dock.field"]
+        let send = app.buttons["dock.send"]
+        XCTAssertFalse(send.exists, "nothing to send yet")
+        field.tap()
+        field.typeText("Fine, let us go and find")
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        XCTAssertEqual(send.label, "Send")
+        XCTAssertLessThanOrEqual(dock.frame.height, 50, "one line")
+        XCTAssertGreaterThanOrEqual(min(send.frame.width, send.frame.height), 44)
+        keep(app, "typing, one line")
+        field.typeText(" the girl. But first I ask Bertil when he saw her last, and who was with her.")
+        XCTAssertGreaterThan(dock.frame.height, 80, "the field grows with the words")
+        XCTAssertEqual(send.frame.maxY, dock.frame.maxY, accuracy: 1, "the arrow keeps to the last line")
+        XCTAssertEqual(send.frame.maxX, dock.frame.maxX, accuracy: 1)
+        keep(app, "typing, three lines")
+        send.tap()
+        XCTAssertTrue(send.waitForNonExistence(timeout: 5), "sent, and the field is empty")
+    }
+
     /// A line that lands never moves the page of a player who scrolled back to read; at the foot the
     /// story follows the lines, and the player's own answer returns to it.
     func testANewLineLeavesTheReaderWhereTheyAre() throws {
