@@ -84,4 +84,12 @@ extension Words {{
 }}
 """)
 PY
+# The UI tests' own tapes (bag-ru) greet with the same wire hash, or the app refuses their table.
+python3 - "$dir/wire.json" ios/FinePrint/UITests/*.tape.jsonl <<'PY'
+import json, re, sys
+wire = json.load(open(sys.argv[1]))["hash"]
+for path in sys.argv[2:]:
+    hello, rest = open(path).read().split("\n", 1)
+    open(path, "w").write(re.sub(r'"hash":"[0-9a-f]{64}"', f'"hash":"{wire}"', hello, count=1) + "\n" + rest)
+PY
 echo "Goldens from nat20-table $commit in $dir."
