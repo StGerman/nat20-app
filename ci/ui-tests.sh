@@ -6,8 +6,9 @@ set -euo pipefail
 
 device="$1"
 # What XCTest says when the simulator, not the app, is at fault. "Failed to determine hittability" is its own
-# error for a screen it could not read in time, never a failed assertion (run 51914706497: 18 s for one look).
-simulator='Failed to launch|Failed to terminate|does not have a process ID|Failed to determine hittability'
+# error for a screen it could not read in time, never a failed assertion (run 51914706497: 18 s for one look), and
+# so is "Timed out while evaluating UI query" (run 51961374137; the whole runner stands still, #140).
+simulator='Failed to launch|Failed to terminate|does not have a process ID|Failed to determine hittability|Timed out while evaluating UI query'
 
 run() { # run <log> [-only-testing:…]
   local log="$1"
