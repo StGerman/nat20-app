@@ -3,8 +3,8 @@
 # `ci/pull-phone.sh <table-commit>` takes the release `phone-<commit>` that the table's phone-lib.yml
 # made of that commit, writes its address and checksum into Packages/PhoneKit/Package.swift, and
 # fetches the Swift glue made with it. The library and the glue go together, so both come from one
-# commit. Moving to a new one is its own PR, `app: Phone library from table <sha>`. Needs `gh` signed
-# in. Run from the repository root.
+# commit, and with them the licences of the crates inside, which Credits shows. Moving to a new one is
+# its own PR, `app: Phone library from table <sha>`. Needs `gh` signed in. Run from the repository root.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,6 +12,7 @@ commit="${1:?usage: ci/pull-phone.sh <nat20-table commit>}"
 repo="StGerman/nat20-table"
 package="Packages/PhoneKit/Package.swift"
 glue="Packages/PhoneKit/Sources/PhoneLine/Nat20Phone.generated.swift"
+licences="Packages/PhoneKit/Sources/PhoneLine/Resources/licences.txt"
 
 commit="$(gh api "repos/$repo/commits/$commit" --jq .sha)"
 url="https://github.com/$repo/releases/download/phone-${commit:0:12}/Nat20Phone.xcframework.zip"
@@ -27,6 +28,7 @@ if grep -A1 '^@_cdecl' "$work/glue" | grep -q '^func '; then
   echo "a callback of the library is not public" >&2
   exit 1
 fi
+unzip -p "$work/lib.zip" Nat20Phone.xcframework/licences.txt > "$work/licences"
 
 python3 - "$package" "$url" "$checksum" <<'PY'
 import re, sys
@@ -39,4 +41,5 @@ if (urls, sums) != (1, 1):
 open(path, "w").write(text)
 PY
 mv "$work/glue" "$glue"
+mv "$work/licences" "$licences"
 echo "Phone library of nat20-table $commit, sha256 $checksum"

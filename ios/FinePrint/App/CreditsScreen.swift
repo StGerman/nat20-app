@@ -1,18 +1,25 @@
+import PhoneLine
 import SwiftUI
 import TableUI
 
 /// Credits and licences (spec §5.4): the SRD 5.2.1 attribution and the adventure's licence from nat20-table's
-/// `NOTICE.md` (Rule 7), Literata's and Caveat's OFL and the marks' ISC licence. English only, as the licences are.
+/// `NOTICE.md` (Rule 7), Literata's and Caveat's OFL, the marks' ISC licence, and the licence of every
+/// crate in the phone's library. English only, as the licences are.
 struct CreditsScreen: View {
+    private let libraries = LibraryLicence.all
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            LazyVStack(alignment: .leading, spacing: 18) {
                 section("SRD 5.2.1", Self.srd)
                 section("The adventure", Self.adventure)
                 section("Trademarks", Self.trademarks)
                 section("Literata", Licences.literata)
                 section("Caveat", Licences.caveat)
                 section("Lucide", Licences.marks)
+                ForEach(Array(libraries.enumerated()), id: \.offset) { _, licence in
+                    section(licence.name, licence.text)
+                }
             }
             .padding(20)
         }
