@@ -59,7 +59,17 @@ struct DockLines: View {
             ForEach(dock.chips, id: \.number) { move in
                 MoveLine(text: move.label, style: .plain) { actions.send(.option(.init(number: move.number))) }
             }
-            if let more = dock.more { MoveLine(text: more, style: .quiet) { state.overlay = .moves } }
+        case .suggested(let rows): SuggestedLines(rows: rows) { state.draft.take($0, line: $1) }.transition(.closing)
+        case .elsewhere: EmptyView()
+        }
+        // One view whatever stands over it, so that it stays when the rows close.
+        if hasWhatElse, let more = dock.more { MoveLine(text: more, style: .quiet) { state.overlay = .moves } }
+    }
+
+    private var hasWhatElse: Bool {
+        switch lines {
+        case .moves, .suggested, .elsewhere: true
+        case .none, .reaction, .card, .pick, .fight: false
         }
     }
 

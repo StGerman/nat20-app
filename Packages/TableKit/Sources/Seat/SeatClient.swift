@@ -76,10 +76,11 @@ public actor SeatClient {
     }
 
     /// Answers the open ask. A send that fails is not retried: the table asks again after `resume`.
-    public func send(_ intent: Wire.PlayerIntent) async {
+    /// `suggestions`: what the player did with the lines suggested at this ask, if it had any.
+    public func send(_ intent: Wire.PlayerIntent, suggestions: Wire.SuggestionsMet? = nil) async {
         // The ask stays open after a `refused`, so the id is kept until the next ask or a drop.
         guard let socket, let asked else { return }
-        try? await socket.send(Wire.PageMessage.intent(.init(id: asked, intent: intent)).frame)
+        try? await socket.send(Wire.PageMessage.intent(.init(id: asked, intent: intent, suggestions: suggestions)).frame)
     }
 
     /// Another voice for the Narrator. With no socket nothing is sent: the next `resume` brings it.

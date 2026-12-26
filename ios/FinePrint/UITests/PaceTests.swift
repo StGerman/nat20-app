@@ -4,13 +4,6 @@ import XCTest
 /// player's turn never covers one.
 @MainActor
 final class PaceTests: XCTestCase {
-    private func sit(at table: FakeTable) throws -> XCUIApplication {
-        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
-        app.buttons["link.last"].tap()
-        XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: 10))
-        return app
-    }
-
     /// The story is written out a paragraph at a time, a tap finishes one, and his turn opens after the last
     /// word (decision 46).
     func testTheStoryIsWrittenOut() throws {

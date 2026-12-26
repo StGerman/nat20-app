@@ -18,6 +18,9 @@ struct DockView: View {
     var turnPage: () -> Void = {}
     @FocusState private var typing: Bool
     @State private var health = HealthStand()
+    /// The bars stood in the open dock when the table's word on its suggestions came.
+    @State private var barsStood = false
+    @Environment(\.accessibilityReduceMotion) private var still
 
     private var dock: DockChrome { screen.chrome.dock }
     private var ended: Bool { dock.form == "ended" }
@@ -43,7 +46,11 @@ struct DockView: View {
                 state.dockBottom = $0
             }
             .padding(.horizontal, 12)
+            // Around the glass, so that the dock grows and closes from its foot and the field stands still.
+            .animation(suggestMotion, value: screen.view.suggest)
             .onChange(of: HealthStand.Moment(screen), initial: true) { health.see($1) }
+            .onChange(of: barsStand(face), initial: true) { barsStood = $1 }
+            .onChange(of: suggestedAt(face), initial: true) { if let question = $1 { state.draft.see(at: question) } }
             // Opened by itself, it stays open for its question, whatever is told meanwhile; a card already
             // answered gives way to what is.
             .onChange(of: face, initial: true) { _, face in
@@ -59,6 +66,22 @@ struct DockView: View {
     /// Nothing is left in the dock but the field: the glass itself is the field then.
     private func fieldAlone(_ face: DockFace) -> Bool {
         if case .whole = face { parts.field?.alone == true } else { false }
+    }
+
+    /// The question whose suggested lines themselves stand in the open dock (docs/dock-field-state-design.md §6).
+    private func suggestedAt(_ face: DockFace) -> String? {
+        if case .whole = face, case .suggested(.some) = parts.lines { screen.view.ask?.id } else { nil }
+    }
+
+    private func barsStand(_ face: DockFace) -> Bool {
+        if case .whole = face { parts.lines == .suggested(nil) } else { false }
+    }
+
+    /// The bars give way to the lines, or close when none come. They never slide in, and lines that are ready
+    /// when the dock opens are simply there.
+    private var suggestMotion: Animation? {
+        guard !still, barsStood, let state = screen.view.suggest?.state, state != .waiting else { return nil }
+        return .fieldSpring
     }
 
     private var hero: DockHero? {

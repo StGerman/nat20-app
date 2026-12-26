@@ -64,6 +64,50 @@ import Testing
         }
     }
 
+    private static let moves =
+        #"{"kind":"options","lines":[],"choices":[{"about":{"id":"use/potion"},"act":{"kind":"choose"},"label":"Potion","number":1}]}"#
+
+    /// `screen("explore")` after the table's word on its suggestions.
+    private func suggesting(_ state: String, _ rows: String = "", _ events: String...) throws -> Screen {
+        let base = try events.isEmpty ? screen("explore") : screen("explore", events[0])
+        let frame = #"{"type":"suggest","state":"\#(state)"\#(rows)}"#
+        return Screen(base.view.reduce(.message(try JSONDecoder().decode(Wire.HostMessage.self, from: Data(frame.utf8)))))
+    }
+
+    private static let rows = #","rows":["Look at the wheel","Ask Bertil","Follow the marks"]"#
+
+    /// Bars while the lines are late, then the lines; the table's own moves wait in "What else" (decision 49).
+    @Test func theSuggestedLinesStandOverTheField() throws {
+        #expect(parts(try suggesting("waiting")).lines == .suggested(nil))
+        let here = try suggesting("rows", Self.rows, Self.moves)
+        #expect(parts(here).lines == .suggested(["Look at the wheel", "Ask Bertil", "Follow the marks"]))
+        #expect(parts(here).field == .init(alone: false, orOwn: true))
+        #expect(parts(here, typing: true).lines == .none)
+        #expect(parts(try suggesting("none")).lines == .none)
+        #expect(parts(try suggesting("none")).field?.orOwn == false)
+        #expect(parts(try suggesting("none", "", Self.moves)).lines == .elsewhere)
+        #expect(parts(try screen("explore", Self.moves)).lines == .moves, "a table with no suggestions")
+    }
+
+    /// The player's own words are never overwritten: the lines go, and return when the field is empty.
+    @Test func thePlayersOwnWordsPutTheLinesAway() throws {
+        let screen = try suggesting("rows", Self.rows)
+        #expect(parts(screen, "I knock").lines == .none)
+        #expect(parts(screen, " ").lines != .none)
+        var draft = Draft()
+        draft.take("Ask Bertil", line: 2)
+        #expect(DockParts(screen, draft: draft, typing: false, healthStands: false).lines != .none, "another line may replace it")
+    }
+
+    /// The answer carries what became of the lines, and only where there were any.
+    @MainActor @Test func theAnswerSaysWhatBecameOfTheLines() throws {
+        let state = TableViewState()
+        state.draft.take("Ask Bertil", line: 2)
+        state.draft.see(at: "a1")
+        #expect(state.met(try suggesting("rows", Self.rows)) == .init(seen: true, tapped: [2]))
+        #expect(state.met(try screen("explore")) == nil)
+    }
+
     @Test func aPickIsAnsweredFromItsListOnly() throws {
         let parts = parts(try screen("pick", Self.pick))
         #expect(parts.lines == .pick)

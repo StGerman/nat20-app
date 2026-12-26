@@ -15,6 +15,10 @@ public struct Draft: Equatable, Sendable {
     private(set) var words = Words.none
     /// Sent, and not yet taken by the table.
     private(set) var sent: Words?
+    /// The suggested lines tapped at this question, in order (§6).
+    private(set) var tapped: [Int] = []
+    /// The last question whose lines themselves, not only the bars that hold their places, were on the screen.
+    private var seen: String?
 
     /// The field's text. A view writes the same text again when nothing was typed: that changes nothing.
     var text: String {
@@ -33,9 +37,19 @@ public struct Draft: Equatable, Sendable {
     /// Something to send: blank text counts as empty.
     var hasWords: Bool { !said.isEmpty }
 
+    /// The words are the player's own, or a line they changed.
+    var isOwn: Bool { if case .own = words { hasWords } else { false } }
+
+    /// The question's suggested lines stood on the screen.
+    mutating func see(at question: String) { if seen != question { seen = question } }
+
+    /// What the player did with the question's suggested lines, for the run's record.
+    func met(at question: String) -> Wire.SuggestionsMet { .init(seen: seen == question, tapped: tapped) }
+
     /// A suggested line is tapped: it takes the field, but never from the player's own words.
     mutating func take(_ text: String, line: Int) {
-        if case .own = words, hasWords { return }
+        if isOwn { return }
+        tapped.append(line)
         words = .suggested(line: line, text: text)
     }
 
@@ -57,7 +71,7 @@ public struct Draft: Equatable, Sendable {
     /// The next question: what was sent is taken. Words still here are the player's own, because a
     /// line's number means nothing at another question.
     mutating func nextQuestion() {
-        sent = nil
+        (sent, tapped) = (nil, [])
         if words != .none { words = .own(text, from: nil) }
     }
 

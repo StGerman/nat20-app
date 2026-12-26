@@ -107,6 +107,20 @@ import Testing
         #expect(draft == Draft())
     }
 
+    /// The run's record (§6): every tap in order, and the lines seen at this question and at no other.
+    @Test func theSuggestedLinesAreCountedForTheirQuestion() {
+        var draft = suggested(line: 2)
+        draft.take("Go to the mill", line: 1)
+        #expect(draft.met(at: "a1") == .init(seen: false, tapped: [2, 1]))
+        draft.see(at: "a1")
+        #expect(draft.met(at: "a1") == .init(seen: true, tapped: [2, 1]))
+        draft.text = "Go to the mill at dusk"
+        draft.take("Ask Bertil", line: 3)
+        #expect(draft.met(at: "a1").tapped == [2, 1], "nothing to tap over the player's own words")
+        draft.nextQuestion()
+        #expect(draft.met(at: "a2") == .init(seen: false, tapped: []))
+    }
+
     // What the table sends, and what becomes of the words.
 
     private func heard(_ frame: String, by state: TableViewState) throws {

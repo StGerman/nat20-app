@@ -1,0 +1,43 @@
+import XCTest
+
+/// The arrivals book's field is the dock's own (`WordsField`): the arrow inside it, many lines, and the
+/// words back in it when the table refuses them.
+@MainActor
+final class BookFieldTests: XCTestCase {
+    func testTheBooksFieldKeepsRefusedWords() throws {
+        let page =
+            #"{"asking":"name","closed":false,"description":[],"observations":[],"#
+            + #""fields":[{"field":"name"},{"field":"pronoun"},{"field":"species"},{"field":"trade"}]}"#
+        let own = #"{"act":{"kind":"own_words"},"label":"Say it in my own words.","number":1}"#
+        let table = try FakeTable(
+            party: ["hero": "Hero"],
+            [
+                #"{"seq":1,"event":{"kind":"narration","speaker":"clerk","text":"\"What will you be called?\""}}"#,
+                #"{"seq":2,"event":{"kind":"book","book":\#(page)}}"#,
+                #"{"seq":3,"event":{"kind":"options","choices":[\#(own)],"lines":["1. Say it in my own words."]}}"#,
+                #"{"message":{"type":"ask","id":"a1","prompt":{"kind":"book"}}}"#,
+            ])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        let field = app.descendants(matching: .any)["book.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        let line = field.frame.height
+
+        field.tap()
+        field.typeText("Ann the Third")
+        let send = app.buttons["book.send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.frame.height, line, accuracy: 1, "the arrow takes no line of its own")
+        XCTAssertLessThanOrEqual(send.frame.maxX, app.frame.maxX)
+
+        field.typeText(" of the house by the old mill.\nWrite that down.")
+        XCTAssertGreaterThan(field.frame.height, line + 10, "Return makes a new line in the book")
+        XCTAssertEqual(send.frame.maxY, field.frame.maxY, accuracy: 14, "the arrow stands at the last line")
+
+        send.tap()
+        XCTAssertTrue(send.waitForNonExistence(timeout: 5))
+        table.play([#"{"message":{"type":"refused","why":"Not now."}}"#])
+        XCTAssertTrue(send.waitForExistence(timeout: 5), "the words are back")
+    }
+}

@@ -150,6 +150,18 @@ private func until(_ check: () -> Bool) async {
             ])
     }
 
+    @Test func anAnswerSaysWhatBecameOfTheSuggestedLines() async {
+        let sockets = Sockets { _ in ScriptedSeat(hello, ask) }
+        let seat = client(sockets)
+        await seat.start()
+        _ = await outputs(of: seat) { $0.count == 4 }
+        await seat.send(.back, suggestions: .init(seen: true, tapped: [2, 1]))
+        await seat.stop()
+        #expect(
+            sockets.all.first?.heard.last
+                == #"{"id":"a7","intent":{"kind":"back"},"suggestions":{"seen":true,"tapped":[2,1]},"type":"intent"}"#)
+    }
+
     @Test func noIntentGoesWithNoAskOpen() async {
         let sockets = Sockets { _ in ScriptedSeat(hello) }
         let seat = client(sockets)
