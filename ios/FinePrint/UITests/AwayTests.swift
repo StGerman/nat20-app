@@ -8,9 +8,9 @@ final class AwayTests: XCTestCase {
         let relay = try FakeRelay()
         defer { relay.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try relay.start())
-        XCTAssertTrue(app.buttons["link.last"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["link.last"].waitForExistence(timeout: patience))
         app.buttons["link.last"].tap()
-        XCTAssertTrue(app.buttons["table.leave"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["table.leave"].waitForExistence(timeout: patience))
         wait(20, "the line is dialled") { relay.open > 0 }
 
         XCUIDevice.shared.press(.home)

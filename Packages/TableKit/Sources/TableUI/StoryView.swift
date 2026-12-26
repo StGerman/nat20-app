@@ -81,7 +81,8 @@ struct StoryView: View {
                 layout.place = place
                 read(items, reader)
             }
-            .onScrollPhaseChange { _, phase in
+            .onScrollPhaseChange { was, phase in
+                Probe.note("phase \(was) -> \(phase), y \(Int(layout.place.offset)) of \(Int(layout.place.content))")
                 switch phase {
                 case .interacting:
                     state.reading.taken()
@@ -178,6 +179,7 @@ struct StoryView: View {
                 }
             }
         }
+        Probe.note("goes to \(to) by \(step)")
         withAnimation(animation) { position.scrollTo(y: to) }
         // A way the system dropped would hold the pen for good.
         layout.check?.cancel()

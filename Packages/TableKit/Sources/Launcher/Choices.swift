@@ -29,7 +29,7 @@ extension Launcher {
         return try? await admin.face(id)
     }
 
-    /// The drawn head of the hero at the human's seat of the menu's table: the hero it was opened with,
+    /// The pencil figure of the hero at the human's seat of the menu's table: the hero it was opened with,
     /// else the pack's own. None at the arrivals book, whose hero is not written yet.
     public func seatedDoodle() async -> Data? {
         guard case .adventure(let adventure, let chosen, _) = opened, let admin = tableAdmin() else { return nil }

@@ -8,17 +8,17 @@ final class EntryTests: XCTestCase {
 
     func testSignedOutOpensOnSignInAndNeverOnTheLink() {
         let app = launch()
-        XCTAssertTrue(app.buttons["signin.button"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["signin.button"].waitForExistence(timeout: patience))
         XCTAssertFalse(app.buttons["link.scan"].exists)
     }
 
     func testSignedInOpensOnTheLinkWithLastTableOnlyWhenThereWasOne() {
         let app = launch("-uitest-signed-in")
-        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience))
         XCTAssertFalse(app.buttons["link.last"].exists)
         app.terminate()
         let again = launch("-uitest-signed-in", "-uitest-last", link)
-        XCTAssertTrue(again.buttons["link.last"].waitForExistence(timeout: 10))
+        XCTAssertTrue(again.buttons["link.last"].waitForExistence(timeout: patience))
         XCTAssertEqual(again.buttons["link.last"].label, "Last table: stas-air")
     }
 
@@ -28,31 +28,31 @@ final class EntryTests: XCTestCase {
         let app = launch(
             "-uitest-signed-in", "-uitest-camera", "authorized", "-uitest-scan", "https://example.com/menu|\(try table.start())")
         app.buttons["link.scan"].tap()
-        XCTAssertTrue(app.buttons["scanner.feed.0"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["scanner.feed.0"].waitForExistence(timeout: patience))
         app.buttons["scanner.feed.0"].tap()
         XCTAssertTrue(app.buttons["scanner.cancel"].exists, "the camera stays open, without a word")
         app.buttons["scanner.feed.1"].tap()
-        XCTAssertTrue(app.buttons["table.leave"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["table.leave"].waitForExistence(timeout: patience))
     }
 
     func testTheCameraRefusedSaysWhyAndOffersToAllowIt() {
         let app = launch("-uitest-signed-in", "-uitest-camera", "denied")
-        XCTAssertTrue(app.buttons["camera.allow"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["camera.allow"].waitForExistence(timeout: patience))
         XCTAssertEqual(app.staticTexts["link.line"].label, "Fine Print needs the camera to read the code on your Mac.")
     }
 
     func testALinkFromAnotherAppAsksFirst() {
         let app = launch("-uitest-signed-in")
-        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience))
         app.open(URL(string: link) ?? URL(fileURLWithPath: "/"))
-        XCTAssertTrue(app.alerts["Sit at this table?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.alerts["Sit at this table?"].waitForExistence(timeout: patience))
         app.alerts.buttons["Sit at the table"].tap()
-        XCTAssertTrue(app.buttons["table.leave"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["table.leave"].waitForExistence(timeout: patience))
     }
 
     func testALinkFromAnotherAppWaitsBehindTheSignIn() {
         let app = launch()
-        XCTAssertTrue(app.buttons["signin.button"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["signin.button"].waitForExistence(timeout: patience))
         app.open(URL(string: link) ?? URL(fileURLWithPath: "/"))
         XCTAssertFalse(app.alerts["Sit at this table?"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["signin.button"].exists)

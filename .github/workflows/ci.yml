@@ -1,6 +1,6 @@
 # The quality gates (docs/quality-gates.md). Every PR runs every job, with no path filter, so `ci-ok`
 # always reports and can be the one required check on master, as in nat20-table.
-name: pen-stall
+name: lab
 
 on:
   pull_request:
@@ -20,15 +20,14 @@ env:
   SWIFTLINT_SHA256: c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0
 
 jobs:
-  # Diagnosis only, on this branch: the pace tests again and again, the app sampled while it is busy.
-  pen-stall:
+  # Diagnosis only, on this branch: what makes the UI tests wait on this machine.
+  lab:
     strategy:
       fail-fast: false
-      max-parallel: 2
       matrix:
-        run: [1, 2]
+        way: [plain, lean, small]
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: ios/FinePrint
@@ -41,33 +40,12 @@ jobs:
           brew install xcodegen
           xcodegen generate
           xcodebuild -version
-      - name: UI tests on the simulator
-        run: |
-          set -o pipefail
-          # An iPhone on the newest iOS runtime the image has, at least the app's iOS 26, whatever its name this year.
-          device="$(xcrun simctl list devices available -j | python3 -c '
-          import json, re, sys
-          runtimes = json.load(sys.stdin)["devices"]
-          def version(key):
-              m = re.search(r"iOS-(\d+)-(\d+)", key)
-              return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
-          ios = sorted((k for k in runtimes if version(k) >= (26, 0)), key=version, reverse=True)
-          print(next(d["udid"] for k in ios for d in runtimes[k] if d["name"].startswith("iPhone")))
-          ')"
-          mkdir -p stall
-          xcrun simctl boot "$device" 2>/dev/null || true
-          xcrun simctl bootstatus "$device" -b
-          xcodebuild -project FinePrint.xcodeproj -scheme FinePrint -sdk iphonesimulator -destination "id=$device" \
-            -derivedDataPath build-sim -test-iterations 9 \
-            -only-testing:FinePrintUITests/PaceTests/testTheStoryIsWrittenOut \
-            -only-testing:FinePrintUITests/PaceTests/testTheStoryNeverStopsShort \
-            test >stall/test.log 2>&1 || true
-          grep -E 'error: -|Test Case.*(passed|failed)' stall/test.log
-      - name: The UI test log
+      - name: The suite, then the swipes
+        run: '"$GITHUB_WORKSPACE/ci/lab.sh" ${{ matrix.way }}'
+      - name: What was seen
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: again-${{ matrix.run }}
-          path: ios/FinePrint/stall
+          name: lab-${{ matrix.way }}
+          path: ios/FinePrint/lab
           if-no-files-found: ignore
-
