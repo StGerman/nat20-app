@@ -173,6 +173,33 @@ final class TableTests: XCTestCase {
         keep(app, "no connection, a Russian table")
     }
 
+    /// How long the way back to the table took, on the developer's screen: a game away from home is measured by it.
+    func testTheDeveloperSeesHowFastTheTableCameBack() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(readToTheMoves(app))
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.activate()
+        XCTAssertTrue(app.buttons["table.settings"].waitForExistence(timeout: 10))
+        app.buttons["table.settings"].tap()
+        scroll(app, to: app.buttons["Developer"])
+        app.buttons["Developer"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Developer mode"].waitForExistence(timeout: 5))
+        let back = app.descendants(matching: .any)["line.cameBack"]
+        scroll(app, to: back)
+        XCTAssertTrue(back.label.contains("Came back"), back.label)
+        XCTAssertFalse(back.label.contains("none yet"), back.label)
+        keep(app, "how fast the table came back")
+    }
+
+    private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
+        for _ in 0..<5 where !(element.waitForExistence(timeout: 2) && element.isHittable) { app.swipeUp() }
+        XCTAssertTrue(element.exists)
+    }
+
     func testLeaveReturnsToTheLinkAndLastTableComesBack() throws {
         let table = try FakeTable(tape: "green", upTo: 6)
         defer { table.stop() }

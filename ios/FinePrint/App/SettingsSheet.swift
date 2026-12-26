@@ -117,7 +117,7 @@ struct UsagePage: UIViewControllerRepresentable {
 }
 
 /// The developer's screen, English only (spec D3). PR 9 fills it; this PR brings its switch and the
-/// link the simulator cannot scan (L6).
+/// link the simulator cannot scan (L6), and how fast the last table answered.
 struct DeveloperScreen: View {
     let sit: (String) -> Bool
     @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
@@ -140,6 +140,13 @@ struct DeveloperScreen: View {
                     }
                     .disabled(text.isEmpty)
                     if refused { Text("Not a table link.").foregroundStyle(.red) }
+                }
+                Section("Last connection") {
+                    LabeledContent("Sat down", value: LineTimes.last(.satDown))
+                    LabeledContent("Came back", value: LineTimes.last(.cameBack))
+                        .accessibilityElement(children: .combine).accessibilityIdentifier("line.cameBack")
+                    LabeledContent("Reconnected", value: LineTimes.last(.reconnected))
+                    LabeledContent("Picture", value: LineTimes.last(.picture))
                 }
                 Section("Build") {
                     LabeledContent("Version", value: build.short)
