@@ -22,6 +22,8 @@ let package = Package(
                 .product(name: "Relay", package: "TableKit"),
                 .product(name: "TableLink", package: "TableKit"),
             ],
+            // The licences of the crates in the library, from the same release.
+            resources: [.copy("Resources/licences.txt")],
             linkerSettings: [
                 .linkedFramework("Network"), .linkedFramework("Security"), .linkedFramework("SystemConfiguration"),
                 .linkedLibrary("resolv"),
