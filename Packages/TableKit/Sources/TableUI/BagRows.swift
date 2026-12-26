@@ -10,7 +10,6 @@ struct BagRows: View {
     let art: ArtCache?
     /// Sends the hero's own words to the table.
     let say: (String) -> Void
-    @State private var opened: Set<String> = []
     @State private var giving: BagView.Thing?
 
     var body: some View {
@@ -19,7 +18,7 @@ struct BagRows: View {
             group(words.inPack, bag.inPack)
             if let purse = bag.purse {
                 VStack(alignment: .leading, spacing: 4) {
-                    heading(words.purse)
+                    SheetHeading(text: words.purse)
                     Text(purse).font(.callout)
                 }
             }
@@ -32,15 +31,11 @@ struct BagRows: View {
         }
     }
 
-    private func heading(_ text: String) -> some View {
-        Text(text.uppercased()).font(.caption.weight(.semibold)).kerning(1).foregroundStyle(Theme.ink3).accessibilityAddTraits(.isHeader)
-    }
-
     /// A group with nothing in it is left out.
     @ViewBuilder private func group(_ title: String, _ things: [BagView.Thing]) -> some View {
         if !things.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
-                heading(title)
+                SheetHeading(text: title)
                 ForEach(things, id: \.key) { thing in
                     row(thing)
                     Rectangle().fill(Theme.rule).frame(height: 1)
@@ -49,34 +44,13 @@ struct BagRows: View {
         }
     }
 
-    @ViewBuilder private func row(_ thing: BagView.Thing) -> some View {
-        let open = opened.contains(thing.key)
-        Button {
-            withAnimation(.easeOut(duration: 0.2)) {
-                if open { opened.remove(thing.key) } else { opened.insert(thing.key) }
-            }
-        } label: {
-            HStack(spacing: 8) {
-                Text(thing.name).font(.callout).multilineTextAlignment(.leading)
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink3)
-                    .rotationEffect(.degrees(open ? 90 : 0))
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(open ? words.opened : words.closed)
-        .accessibilityIdentifier("bag.thing")
-        if open { details(thing) }
+    private func row(_ thing: BagView.Thing) -> some View {
+        OpeningRow(name: thing.name, words: words, identifier: "bag.thing") { details(thing) }
     }
 
     private func details(_ thing: BagView.Thing) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(thing.lines, id: \.self) { line in
-                Text(line).font(Typeface.literata(16, relativeTo: .callout)).foregroundStyle(Theme.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            ForEach(thing.lines, id: \.self) { OpenedLine(text: $0) }
             if !thing.moves.isEmpty || canGive(thing) {
                 // The buttons wrap: «Свыкнуться на привале» does not share a narrow line.
                 FlowLayout(spacing: 8, rowSpacing: 8) {
@@ -93,8 +67,6 @@ struct BagRows: View {
                 .opacity(bag.open ? 1 : 0.4)
             }
         }
-        .padding(.bottom, 12)
-        .transition(.opacity)
     }
 
     private func canGive(_ thing: BagView.Thing) -> Bool { thing.give != nil && !bag.friends.isEmpty }
@@ -231,14 +203,26 @@ struct BagWords: Sendable {
     /// What VoiceOver says of a row.
     let opened: String
     let closed: String
+    /// What heads the spells and the features (`PowerRows`), as the table's own sheet text has them.
+    let cantrips: String
+    let spells: String
+    let features: String
 
     init(_ language: String) {
         let words =
             language == "ru"
-            ? ["При тебе", "В мешке", "Кошелёк", "Дать…", "Кому отдать?", "Не отдавать", "Готово", "раскрыто", "свёрнуто"]
-            : ["On you", "In your pack", "Purse", "Give…", "Give it to whom?", "Keep it", "Done", "open", "closed"]
+            ? [
+                "При тебе", "В мешке", "Кошелёк", "Дать…", "Кому отдать?", "Не отдавать", "Готово", "раскрыто", "свёрнуто",
+                "Простые заклинания",
+                "Заклинания", "Умения",
+            ]
+            : [
+                "On you", "In your pack", "Purse", "Give…", "Give it to whom?", "Keep it", "Done", "open", "closed", "Cantrips", "Spells",
+                "Features",
+            ]
         (onYou, inPack, purse, give) = (words[0], words[1], words[2], words[3])
         (giveWhom, keep, done) = (words[4], words[5], words[6])
         (opened, closed) = (words[7], words[8])
+        (cantrips, spells, features) = (words[9], words[10], words[11])
     }
 }

@@ -117,6 +117,7 @@ extension PageView {
             var mark = SheetMark(title: title, text: text, number: (sheet?.number ?? 0) + 1, me: meMark, at: happened)
             mark.things = event.body["sheet"]?["things"]?.array
             mark.purse = event.body["sheet"]?["purse"]?.string
+            mark.powers = event.body["sheet"]
             page.sheet = mark
         } else if ["seat.where", "seat.log", "seat.usage", "seat.options"].flatMap(either).contains(title) {
             page.overlay = Overlay(title: title, text: text, data: event, number: (overlay?.number ?? 0) + 1)
