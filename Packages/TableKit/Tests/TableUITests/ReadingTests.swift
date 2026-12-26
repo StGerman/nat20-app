@@ -154,6 +154,25 @@ import Testing
         #expect(story.top == 0)
     }
 
+    /// The player's words land while the page still runs from a flick. A touch after them is a new wish.
+    @Test(arguments: [false, true]) func anAnswerDuringAFlickLeadsToTheFootAfterIt(touchedAgain: Bool) {
+        var story = Story([200, 200])
+        story.answer()
+        story.tell(200, 100)
+        story.reading.scrolled(.interacting)
+        story.reading.scrolled(.decelerating)
+        story.top = 0
+        story.lay()
+        story.rows.append(60)
+        story.answer()
+        #expect(story.top == 0, "the page is still the hand's")
+        if touchedAgain { story.reading.scrolled(.interacting) }
+        story.lay()
+        story.reading.scrolled(.idle)
+        story.lay()
+        #expect(story.top == (touchedAgain ? 0 : story.end - 500))
+    }
+
     @Test func scrollingOnByHandTurnsThePage() {
         var story = Story([200, 200, 200, 200])
         #expect(story.reading.stand.waits)
