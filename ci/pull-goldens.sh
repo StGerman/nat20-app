@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The golden screens and their tapes from nat20-table (system design §6.2), never copied by hand:
 # `ci/pull-goldens.sh <table-commit>` fetches `contract/seat/goldens/` (before CON-56
-# `game/test/goldens/`) and the fixtures `arrivals.jsonl`, `go-tape.jsonl`, `thinking-tape.jsonl` and `things-tape.jsonl` of
+# `game/test/goldens/`) and the fixtures `arrivals.jsonl`, `go-tape.jsonl`, `thinking-tape.jsonl`, `things-tape.jsonl` and `suggestions-tape.jsonl` of
 # `contract/seat/` at that commit into Packages/TableKit/Tests/Goldens/, writes SOURCE (the commit and
 # each file's sha256), fetches the seat wire's Swift types `generated/Wire.generated.swift` (made by the
 # table's `cargo run -p xtask -- gen` from crates/nat20-seat-contract) into Seat/, and makes
@@ -43,9 +43,9 @@ for name in $names; do
   gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$goldens/$name?ref=$commit" > "$dir/$name"
 done
 # The table's own visit to the arrivals book (CON-90), which the book page is tested on (CON-88), and
-# its "Go" pick (CON-111), who is thinking (CON-119), and the hero's things (CON-117); a commit before one has none. Only a 404
+# its "Go" pick (CON-111), who is thinking (CON-119), the hero's things (CON-117), and the suggested moves (AGT-181); a commit before one has none. Only a 404
 # means that; any other error stops the script.
-for name in arrivals.jsonl go-tape.jsonl thinking-tape.jsonl things-tape.jsonl; do
+for name in arrivals.jsonl go-tape.jsonl thinking-tape.jsonl things-tape.jsonl suggestions-tape.jsonl; do
   if err="$(gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/contract/seat/$name?ref=$commit" \
     2>&1 > "$dir/$name")"; then
     names="$names $name"
