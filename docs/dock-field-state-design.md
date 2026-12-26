@@ -1,6 +1,6 @@
 # The dock's field: where its state lives
 
-- **Status:** Proposed, 2026-12-26. For Stas's review; no code until he accepts it.
+- **Status:** Proposed, 2026-12-26. For Stas's review; no code until he accepts it. §6 added the same day at his asking.
 - **Asked by:** Stas, 2026-12-26: «эта форма становится достаточно сложной в поведении. Есть рекомендации по рефакторингу? [...] машину состояний или какой-то специальный пакет для форм? [...] как это связано с остальными формами: например, нужно ли нам переиспользовать общий клиентский код?»
 - **Builds on:** `picture-book-system-design.md` §4.3 (view state), `picture-book-design.md` §7.1 with decisions 48 to 51 (app #120 and #122, both still open). What the player sees is decided there; this file moves no pixel but one (§5).
 - **Checked on:** app `master` 334db80.
@@ -10,6 +10,7 @@
 1. **A state machine, yes; a package, no.** We already write them by hand: `Pen` and `Reading` are plain value types with a few named states, kept in `TableViewState` and tested with no screen, and `DockFace` is one enum made by one function. The field is the part of the dock that never got one.
 2. **Two small types.** `Draft`: what the player is about to say, and where it came from. `DockParts`: what stands in the open dock, computed from the screen, the draft and the focus.
 3. **Shared code: one field, used twice.** The app has two places where a player writes, the dock and the arrivals book. They share the draft and the field's view, and nothing more.
+4. **The suggestions are logged from the first day** (§6): what was offered and what was sent, one line a question, in the run folder.
 
 ## 2. What is wrong today
 
@@ -59,6 +60,8 @@ struct Draft: Equatable {
     private(set) var words = Words.none
     /// Sent, and not yet taken by the table.
     private(set) var sent: Words?
+    /// The suggested lines tapped at this question, in order (§6).
+    private(set) var tapped: [Int] = []
 }
 ```
 
@@ -125,7 +128,74 @@ It is one dock already: `DockView`, `DockLines` and the field are the same in bo
 - **No general form layer.** With two uses that differ in what stands above the field, a shared "form" would be a guess about a third.
 - **In the book a tapped answer still sends at once.** It answers the clerk's question; a suggested move in a scene is a draft of the player's own words.
 
-## 6. How we know
+## 6. Learning from the suggestions
+
+Stas, 2026-12-26: «надо логировать что именно было предложено игроку и что он отправил на самом деле, нам нужен feedback loop на подсказки». The log is the table's, in the run folder; the phone only says what the table cannot know.
+
+### 6.1 What is there today, and what is missing
+
+| Known already | Where | Missing |
+|---|---|---|
+| The rows sent to the phone | `seat-wire.jsonl`, every message to the seat | which model and prompt wrote them, how long it took, why there were none |
+| What the player answered, with `suggestion {n, edited}` | `inputs.jsonl`, as the seat's own line | the question it answered, and the time |
+| – | – | whether the lines were ever on the screen, and which ones the player tapped and then left |
+
+So the two halves are written, but nothing joins them. The terminal table only counted (AGT-49: shown, as offered, edited, own), and a count cannot say why a line was bad.
+
+### 6.2 The record
+
+`suggestions.jsonl` in the run folder: one line for every question the suggester was asked at, written when that question closes.
+
+```json
+{"at": "2026-12-27T18:04:11Z", "ask": "a14", "scene": "s1", "hero": "bren", "lang": "ru",
+ "model": "…", "effort": "low", "prompt": "<sha256 of prompts/suggest.md>",
+ "rows": ["…", "…", "…"], "none": null, "rows_ms": 3100,
+ "seen": true, "tapped": [2, 1],
+ "sent": {"kind": "text", "text": "…", "n": 1, "edited": true}, "answer_ms": 21400}
+```
+
+- **`none`** says why there were no rows: `timeout`, `error`, `unusable` (not three lines, or too long) or `late` (the player had answered).
+- **`seen` and `tapped` come from the phone**, on the answer it sends anyway: an optional `suggestions {seen, tapped}` on the seat wire's `intent`. `seen` is true once the lines stood in the open dock. Without it, a player who never saw the lines would count as one who turned them down. `Draft` keeps `tapped`.
+- **`sent`** holds whatever closed the question: words, or an option or a command with no text.
+- **The suggester's input** goes to `inputs.jsonl` like every agent's, under its own seat name and the same `ask`. The leak scan then covers it (Rule 3), and a question can be asked again later with another prompt.
+- **A log that cannot be written never stops the game**, as with the seat's tape.
+
+### 6.3 The loop
+
+1. **Play.** The log is written at every table with suggestions on.
+2. **Read.** `nat20-dev suggestions <run>...` prints the counts and then every question with its three rows beside what the player sent. The run's analysis starts from the rows nobody took and the ones that were changed.
+3. **Change** `prompts/suggest.md` in a PR that quotes the questions it answers.
+4. **Replay** the saved inputs of past questions through the old prompt and the new, and put both answers beside what the player really sent. This is before the merge, and it needs no new game.
+5. **Play again.** `prompt` in the record tells the versions apart.
+
+### 6.4 What to read from it
+
+| Measure | Reads as |
+|---|---|
+| Of the questions where the lines were seen: sent as offered, changed, own words | how the lines are used |
+| Tapped, then replaced or left | nearly right |
+| Which place was taken: something to do, to say, another way | whether three kinds are worth having |
+| `rows_ms` against `answer_ms` | whether the lines come before the player has already begun |
+| `none`, by reason | faults |
+
+- **"Taken" is not the goal, and no prompt is chosen by it.** The easiest way to raise it is to write what anyone would press, and that makes a passenger; Vera was close to one at her first tap (`picture-book-design.md` §16). The guard is the share of answers in the player's own words, against games without suggestions. If it falls, the lines are too much, whatever else improves.
+- **The numbers are small.** A person sends about 32 to 35 lines in a game of the Mill, and there is one regular player. Until there are more, the pairs are read one by one and the counts only point at where to look.
+
+### 6.5 Who sees it
+
+- It holds the player's words, as `inputs.jsonl` does today, and goes where the run folder goes: the private runs repository, and nowhere new. Once other people play, the privacy page has to name it.
+- **No agent reads it.** That a line was suggested never reaches the Narrator or the companions: the AI players are not told who at the table is human (nat20-table decision 0156).
+
+### 6.6 Other ways
+
+| | Why not |
+|---|---|
+| Count only, as AGT-49 did | Says how many, never which or why |
+| Join the two existing files afterwards | They share no question id and no time |
+| Langfuse alone | Off without its keys, and it never sees what the player answered. The suggester's call is traced there like any other |
+| The phone sends its own analytics | A second channel out of the player's device, for two fields |
+
+## 7. How we know
 
 | What | Lowest layer |
 |---|---|
@@ -133,16 +203,23 @@ It is one dock already: `DockView`, `DockLines` and the field are the same in bo
 | The parts for each prompt, typing and not, whole and hurt, in a fight and out | test, no model |
 | Words come back after `refused` and with no connection | test, no model |
 | The keyboard stays up from the first letter to the second, when the corner changes | UI test on the simulator (#121 has it) |
+| Each way a question can close gives one right line in `suggestions.jsonl`; no suggestion mark reaches an agent's input | test, no model (nat20-table) |
+| The phone's `seen` and `tapped`, for lines held back, shown, tapped twice, never tapped | test, no model |
+| One Mill scene with suggestions on: a line for every question, and it reads true against the tape | a live run smaller than the exit run |
 | The book's field after the change | UI test on the simulator, and a picture |
 
-## 7. PRs, after acceptance
+## 8. PRs, after acceptance
 
 1. `Draft` and `WordsField`, used by the dock and the book; words come back after `refused`. After #121.
 2. `DockParts`, with the hero's portrait and the health rule (decisions 50 and 51).
-3. The three suggested lines in the dock (decision 49), once nat20-table sends them (AGT-181).
+3. nat20-table (AGT-181): the suggester, `prompts/suggest.md`, `suggestions.jsonl` with `intent.suggestions` on the seat wire (contract first, a fixture, the app's hash moves with it), and `nat20-dev suggestions`.
+4. The three suggested lines in the dock (decision 49), with `seen` and `tapped`.
 
-## 8. Revisit when
+The log lands with the first suggestion a player sees, not after it.
+
+## 9. Revisit when
 
 - a third place appears where the player writes;
 - the draft must outlive the app being killed;
-- a field gets rules the player can break.
+- a field gets rules the player can break;
+- several people play often enough for §6.4's counts to carry a decision by themselves.
