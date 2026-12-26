@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import ArtCache
@@ -48,6 +49,27 @@ private let pixel =
         let request = try #require(StubTable.asked.first)
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer seat-token")
         #expect(request.url?.absoluteString == "http://mac.local:4000/art/portraits/bren.jpg")
+    }
+
+    /// A table off the home network: the copy kept is asked about by its tag, and nothing goes out over HTTP.
+    @Test func aCarriedPictureIsKeptByItsTag() async throws {
+        StubTable.asked = []
+        let tags = Mutex<[String?]>([])
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubTable.self]
+        config.urlCache = URLCache(memoryCapacity: 1 << 20, diskCapacity: 0)
+        let cache = ArtCache(
+            token: "seat-token", address: { URL(string: "http://mac.local:4000/art/\($0)") },
+            carry: { path, etag in
+                tags.withLock { $0.append(etag) }
+                guard path == "plates/mill/s1.jpg" else { return .init(status: 404, etag: nil, data: Data()) }
+                return etag == nil ? .init(status: 200, etag: "\"1\"", data: pixel) : .init(status: 304, etag: etag, data: Data())
+            }, configuration: config)
+        #expect(try await cache.data("plates/mill/s1.jpg") == pixel)
+        #expect(try await cache.data("plates/mill/s1.jpg") == pixel)
+        #expect(tags.withLock { $0 } == [nil, "\"1\""])
+        await #expect(throws: ArtCache.Failure.missing(status: 404)) { try await cache.data("plates/mill/x.jpg") }
+        #expect(StubTable.asked.isEmpty)
     }
 
     @Test func aPictureTheTableRefusesIsMissing() async {

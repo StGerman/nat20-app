@@ -40,6 +40,19 @@ private let relay = "fedcba9876543210fedcba9876543210"
     #expect(TableLink(link.text) == link)
 }
 
+/// The table's own link when phones reach it from any network (nat20-table `link.rs`): `via` and `pass` are escaped.
+@Test func aLinkSaysHowToReachTheTableFromAway() throws {
+    let peer = String(repeating: "ea4a6c63", count: 8)
+    let home = "fineprint://table?host=192.168.1.5&port=51234&token=\(seat)&relay=\(relay)&table=t1"
+    let link = try #require(TableLink("\(home)&peer=\(peer)&via=https%3A%2F%2Frelay.example%2F&pass=a%2Bb%26c"))
+    #expect(link.away == .init(peer: peer, via: "https://relay.example/", pass: "a+b&c"))
+    #expect(TableLink(link.text) == link)
+    // Half a way is none, and the table is still there at home.
+    for broken in ["&peer=\(peer)", "&peer=mac&via=https%3A%2F%2Frelay.example%2F&pass=x", "&peer=\(peer)&via=nowhere&pass=x"] {
+        #expect(TableLink(home + broken) == TableLink(home))
+    }
+}
+
 @Test(arguments: [
     "",
     "ws://192.168.1.5:51234/?token=\(seat)",

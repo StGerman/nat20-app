@@ -21,6 +21,8 @@ settings:
 packages:
   TableKit:
     path: ../../Packages/TableKit
+  PhoneKit:
+    path: ../../Packages/PhoneKit
 targets:
   FinePrint:
     type: application
@@ -70,6 +72,8 @@ targets:
         product: ArtCache
       - package: TableKit
         product: TableUI
+      - package: PhoneKit
+        product: PhoneLine
     info:
       path: App/Info.plist
       properties:
