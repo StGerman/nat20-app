@@ -30,6 +30,7 @@ struct Pen: Equatable {
     /// The last row on the page, and where it stands in the story.
     private(set) var last: StoryItem.Key?
     private var place = 0
+    private var speed: TextSpeed?
 
     /// When the row being written is done; nil with none.
     var until: Date? { if case .writes(let until) = stage { until } else { nil } }
@@ -52,6 +53,7 @@ struct Pen: Equatable {
             (stage, inks, last, place) = (.still, [:], items.last?.id, max(0, items.count - 1))
             return
         }
+        if speed != self.speed { turn(to: speed, now) }
         var at = find(in: items)
         while true {
             if at >= 0 { follow(items[at], now) }
@@ -68,6 +70,15 @@ struct Pen: Equatable {
         // What the player answered to is read, and is drawn as any other text.
         let unread = Set(items.lazy.filter { $0.script != nil }.map(\.id))
         inks = inks.filter { unread.contains($0.key) }
+    }
+
+    /// The player chose another speed: the row being written goes on at it.
+    private mutating func turn(to speed: TextSpeed, _ now: Date) {
+        self.speed = speed
+        guard let last, inks[last] != nil else { return }
+        inks[last]?.turn(to: speed, now)
+        if speed == .unlimited { inks[last]?.write(now) }
+        if stage != .awaits || speed == .unlimited { stage = .writes(until: inks[last]?.end ?? now) }
     }
 
     /// The page stands where the row can be read: its words come.
@@ -143,8 +154,10 @@ struct Ink: Equatable {
 
     init(_ text: String, at speed: TextSpeed) {
         words = Self.words(text)
-        pace = speed == .unlimited ? 0 : 60 / Double(speed.rawValue)
+        pace = Self.pace(speed)
     }
+
+    private static func pace(_ speed: TextSpeed) -> Double { speed == .unlimited ? 0 : 60 / Double(speed.rawValue) }
 
     var text: String { words.joined() }
     /// When the last word it has come to shows in full.
@@ -173,6 +186,20 @@ struct Ink: Equatable {
         write(now)
     }
 
+    /// The words that have not begun to show take the new pace, from the last that has.
+    mutating func turn(to speed: TextSpeed, _ now: Date) {
+        pace = Self.pace(speed)
+        guard !starts.isEmpty else { return }
+        starts.removeAll { $0 > now }
+        end = after(starts.count)
+        write(now)
+    }
+
+    /// When the first `count` words have had their time.
+    private func after(_ count: Int) -> Date {
+        starts.last.map { $0 + pace * Self.weight(words[count - 1]) } ?? .distantPast
+    }
+
     /// The row says something else, or more: the words both begin with stand as they are.
     mutating func follow(_ text: String) {
         let next = Self.words(text)
@@ -180,7 +207,7 @@ struct Ink: Equatable {
         words = next
         guard kept < starts.count else { return }
         starts.removeLast(starts.count - kept)
-        end = starts.last.map { $0 + pace * Self.weight(next[kept - 1]) } ?? .distantPast
+        end = after(kept)
     }
 
     func tells(_ text: String) -> Bool { words == Self.words(text) }

@@ -106,6 +106,8 @@ struct StoryView: View {
                 let step = state.reading.turn { layout.span(items, $0) }
                 if let step { go(step, items, reader) } else { read(items, reader) }
             }
+            .onAppear { read(items, reader) }
+            .onDisappear { layout.leave() }
         }
         .accessibilityIdentifier("story")
     }
@@ -147,13 +149,13 @@ struct StoryView: View {
         guard gliding else { return move(step, items, reader, nil) }
         defer { layout.next = (step, items, state.reading.going != nil) }
         guard layout.next == nil else { return }
-        Task {
+        layout.start = Task {
             // Lines that never stop do not hold it for long.
             for _ in 0..<15 {
                 try? await Task.sleep(for: .milliseconds(20))
                 if layout.stirred.duration(to: .now) > .milliseconds(60) { break }
             }
-            guard let next = layout.next else { return }
+            guard !Task.isCancelled, let next = layout.next else { return }
             layout.next = nil
             // Meanwhile the player's hand took the page, or it stands there already.
             guard !state.reading.held, next.placed == (state.reading.going != nil) else { return }
@@ -176,9 +178,10 @@ struct StoryView: View {
         }
         withAnimation(animation) { position.scrollTo(y: to) }
         // A way the system dropped would hold the pen for good.
-        Task {
+        layout.check?.cancel()
+        layout.check = Task {
             try? await Task.sleep(for: .seconds(0.8))
-            if state.reading.gaveUp(to) { lost += 1 }
+            if !Task.isCancelled, state.reading.gaveUp(to) { lost += 1 }
         }
     }
 

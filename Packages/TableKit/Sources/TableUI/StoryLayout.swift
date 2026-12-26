@@ -27,14 +27,23 @@ final class StoryLayout {
 
     var spans: [StoryItem.Key: Reading.Span] = [:]
     var place = Place()
-    /// When the first rows were put at their place.
+    /// When the first rows were put at their place, since the story is on the screen.
     var opened: ContinuousClock.Instant?
     /// Where the page is about to set off to, and whether `Reading` knew the exact place.
     var next: (step: Reading.Step, items: [StoryItem], placed: Bool)?
+    /// Setting off there, and looking whether the page arrived.
+    var start, check: Task<Void, Never>?
     /// When a line last came, or a row last changed its height.
     var stirred = ContinuousClock.now
     /// The story stands at its place at once, and does not run there while the table tells it from the start.
     var fresh: Bool { opened.map { $0.duration(to: .now) < .seconds(1) } ?? true }
+
+    /// The story left the screen: nothing of it moves the page any more, and it opens anew when it is back.
+    func leave() {
+        start?.cancel()
+        check?.cancel()
+        (next, opened) = (nil, nil)
+    }
 
     func put(_ span: Reading.Span, at row: StoryItem.Key) {
         // A row that only rises with the page is no new layout.
