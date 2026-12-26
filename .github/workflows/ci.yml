@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        way: [frozen, frozen-fixed, many-1, many-2, many-3]
+        way: [frozen, frozen-fixed]
     runs-on: xcode-27
     timeout-minutes: 75
     defaults:

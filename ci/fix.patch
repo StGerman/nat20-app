@@ -1,6 +1,6 @@
 --- a/Packages/TableKit/Sources/TableUI/StoryView.swift
 +++ b/Packages/TableKit/Sources/TableUI/StoryView.swift
-@@ -86,9 +86,11 @@
+@@ -86,7 +86,7 @@
              .onScrollPhaseChange { was, phase, scroll in
                  Probe.note("phase \(was) -> \(phase), y \(Int(layout.place.offset)) and \(Int(scroll.geometry.contentOffset.y)) of \(Int(layout.place.content))")
                  switch phase {
@@ -8,8 +8,6 @@
 +                case .interacting, .decelerating:
                      state.reading.taken()
                  case .idle:
-+                    layout.place = .init(scroll.geometry)
-+                    read(items, reader)
                      state.reading.released()
                      read(items, reader)
                  default: break
