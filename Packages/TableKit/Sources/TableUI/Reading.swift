@@ -1,4 +1,4 @@
-import CoreGraphics
+import SwiftUI
 
 /// How far the player has read, and where the story's page goes next (design §7.2, decision 41). It
 /// follows new rows to the story's foot only until the first unread one stands at the page's top. Rows
@@ -156,14 +156,25 @@ struct Reading: Equatable {
         (away, hand, going) = (false, nil, nil)
     }
 
-    mutating func taken() {
+    /// The page's scroll went into this phase. The app's own moves are `.animating`. When the phone stands
+    /// still for a moment a whole flick lands between two frames, and SwiftUI goes from `.idle` straight to
+    /// `.decelerating`: that is the player's hand too.
+    mutating func scrolled(_ phase: ScrollPhase) {
+        switch phase {
+        case .interacting, .decelerating: taken()
+        case .idle: released()
+        default: break
+        }
+    }
+
+    private mutating func taken() {
         if hand == nil { hand = read }
         going = nil
     }
 
     /// The page stands, and no hand is on it. Scrolled on past what was unread, the player turned the
     /// page as "Read on" does; it stays where they left it.
-    mutating func released() {
+    private mutating func released() {
         // The end of a glide, or of one that another took over: the page is still on its way.
         guard let hand else { return }
         if hand < read { from = max(from, hand) }
