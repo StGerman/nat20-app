@@ -7,7 +7,7 @@ import Foundation
 public enum Wire {
     /// A `hello` with another version or hash is refused.
     public static let version = 1
-    public static let hash = "4f2f2a449bdb27f7448939547d2acab976d709ede913b0e2838fbcfb4e0da3fb"
+    public static let hash = "e37f3a75aaf408dd601c9399c638cc4549119d144492e730cea339f3646eca1a"
     /// The relay wire's, for the app's own relay messages.
     public static let relayVersion = 1
     public static let relayHash = "c06021f20113973cc3e464399744c951a382660ff0b236ba49f49412524cd503"
@@ -1722,16 +1722,20 @@ public enum Wire {
         case conditionAdded(ConditionAddedBody)
         /// A condition ended.
         case conditionRemoved(ConditionRemovedBody)
+        /// A condition a creature tried to lay on another did not take, because the target is immune to
+        /// it, by its nature or by an effect on it. DM only: an immunity is stat-block data.
+        case conditionImmune(ConditionImmuneBody)
         /// A caster started concentrating on a spell. Public: a caster visibly maintains a spell.
         case concentrationStarted(ConcentrationStartedBody)
         /// A caster's concentration ended, and with it the spell's effects. Public.
         case concentrationEnded(ConcentrationEndedBody)
-        /// A lasting effect began on a creature (Bless, a Help's Advantage, Rage). Owner and DM
-        /// only: the table hears the spell or action, not its numbers. Public when it compels the
-        /// creature (`compelled`).
+        /// A lasting effect began on a creature (Bless, a Help's Advantage, Rage). For the DM,
+        /// the target's owner and the source's: the table hears the spell or action, not its numbers. Public
+        /// when it compels the creature (`compelled`).
         case effectStarted(EffectStartedBody)
         /// A lasting effect on a creature ended: it ran out, was used, or its Concentration ended.
-        /// Owner and DM only; public when it compelled the creature (`reason`).
+        /// For the DM, the target's owner and the owner of whoever laid it; public
+        /// when it compelled the creature (`reason`).
         case effectEnded(EffectEndedBody)
         /// A creature's turn is not its own (protocol §4.22): it is compelled and has not shaken it
         /// off. What the body does follows as ordinary events. Public.
@@ -1767,7 +1771,8 @@ public enum Wire {
         case lifeState(LifeStateBody)
         /// A creature moved: by a `move`, or on its own on the way to an option's target (a
         /// `submit` on a target out of reach, a scripted monster's approach), logged once it stopped
-        /// and before the `action` it walked for (protocol §4.1).
+        /// and before the `action` it walked for (protocol §4.1). Also when a blow or a spell
+        /// shoved it (`forced`), after what is said of the blow.
         case moved(MovedBody)
         /// A check resolved. DM only: `check_id` is scenario data.
         case checkResolved(CheckResolvedBody)
@@ -2013,14 +2018,20 @@ public enum Wire {
             public let actor: Handle
             /// Its display name.
             public let name: String
+            /// What the option does that the engine records and does not resolve (a disguise, a sound,
+            /// a lock that opens), for whoever tells the story: the option's `summary`
+            /// (protocol §4.4), or the chosen variant's own rule. Absent when the engine resolves all
+            /// of it.
+            public let narrated: String?
             /// The option taken.
             public let optionId: OptionId
             /// Its targets.
             public let targets: [Handle]
 
-            public init(actor: Handle, name: String, optionId: OptionId, targets: [Handle]) {
+            public init(actor: Handle, name: String, narrated: String? = nil, optionId: OptionId, targets: [Handle]) {
                 self.actor = actor
                 self.name = name
+                self.narrated = narrated
                 self.optionId = optionId
                 self.targets = targets
             }
@@ -2028,6 +2039,7 @@ public enum Wire {
             private enum CodingKeys: String, CodingKey {
                 case actor
                 case name
+                case narrated
                 case optionId = "option_id"
                 case targets
             }
@@ -2185,6 +2197,23 @@ public enum Wire {
             }
         }
 
+        /// A condition a creature tried to lay on another did not take, because the target is immune to
+        /// it, by its nature or by an effect on it. DM only: an immunity is stat-block data.
+        public struct ConditionImmuneBody: Equatable, Sendable, Codable {
+            /// The condition that did not take.
+            public let condition: Condition
+            /// The creature that tried to lay it.
+            public let source: Handle
+            /// Who is as they were.
+            public let target: Handle
+
+            public init(condition: Condition, source: Handle, target: Handle) {
+                self.condition = condition
+                self.source = source
+                self.target = target
+            }
+        }
+
         /// A caster started concentrating on a spell. Public: a caster visibly maintains a spell.
         public struct ConcentrationStartedBody: Equatable, Sendable, Codable {
             /// The caster.
@@ -2214,9 +2243,9 @@ public enum Wire {
             }
         }
 
-        /// A lasting effect began on a creature (Bless, a Help's Advantage, Rage). Owner and DM
-        /// only: the table hears the spell or action, not its numbers. Public when it compels the
-        /// creature (`compelled`).
+        /// A lasting effect began on a creature (Bless, a Help's Advantage, Rage). For the DM,
+        /// the target's owner and the source's: the table hears the spell or action, not its numbers. Public
+        /// when it compels the creature (`compelled`).
         public struct EffectStartedBody: Equatable, Sendable, Codable {
             /// Present when the effect compels the creature: `source` is whoever compels it
             /// (CON-124).
@@ -2240,7 +2269,8 @@ public enum Wire {
         }
 
         /// A lasting effect on a creature ended: it ran out, was used, or its Concentration ended.
-        /// Owner and DM only; public when it compelled the creature (`reason`).
+        /// For the DM, the target's owner and the owner of whoever laid it; public
+        /// when it compelled the creature (`reason`).
         public struct EffectEndedBody: Equatable, Sendable, Codable {
             /// The effect's id, as in `effects` on the sheet (`spell/bless`).
             public let effect: String
@@ -2248,13 +2278,16 @@ public enum Wire {
             public let name: String
             /// Why it let go, for an effect that compelled the creature (CON-124).
             public let reason: CompulsionEndReason?
+            /// The roll that used it up (a sapped creature's next attack), when one did.
+            public let roll: RollId?
             /// On whom.
             public let target: Handle
 
-            public init(effect: String, name: String, reason: CompulsionEndReason? = nil, target: Handle) {
+            public init(effect: String, name: String, reason: CompulsionEndReason? = nil, roll: RollId? = nil, target: Handle) {
                 self.effect = effect
                 self.name = name
                 self.reason = reason
+                self.roll = roll
                 self.target = target
             }
         }
@@ -2482,20 +2515,25 @@ public enum Wire {
 
         /// A creature moved: by a `move`, or on its own on the way to an option's target (a
         /// `submit` on a target out of reach, a scripted monster's approach), logged once it stopped
-        /// and before the `action` it walked for (protocol §4.1).
+        /// and before the `action` it walked for (protocol §4.1). Also when a blow or a spell
+        /// shoved it (`forced`), after what is said of the blow.
         public struct MovedBody: Equatable, Sendable, Codable {
             /// Who.
             public let actor: Handle
             /// The anchor it moved to, when it moved to one and got there.
             public let anchor: String?
+            /// True when it did not go by itself: a blow or a spell pushed or pulled it. Absent
+            /// otherwise.
+            public let forced: Bool?
             /// From, in feet.
             public let from: PointFt
             /// To, in feet.
             public let to: PointFt
 
-            public init(actor: Handle, anchor: String? = nil, from: PointFt, to: PointFt) {
+            public init(actor: Handle, anchor: String? = nil, forced: Bool? = nil, from: PointFt, to: PointFt) {
                 self.actor = actor
                 self.anchor = anchor
+                self.forced = forced
                 self.from = from
                 self.to = to
             }
@@ -3036,6 +3074,7 @@ public enum Wire {
             case "hit_points": self = .hitPoints(try HitPointsBody(from: decoder))
             case "condition_added": self = .conditionAdded(try ConditionAddedBody(from: decoder))
             case "condition_removed": self = .conditionRemoved(try ConditionRemovedBody(from: decoder))
+            case "condition_immune": self = .conditionImmune(try ConditionImmuneBody(from: decoder))
             case "concentration_started": self = .concentrationStarted(try ConcentrationStartedBody(from: decoder))
             case "concentration_ended": self = .concentrationEnded(try ConcentrationEndedBody(from: decoder))
             case "effect_started": self = .effectStarted(try EffectStartedBody(from: decoder))
@@ -3147,6 +3186,9 @@ public enum Wire {
                 try body.encode(to: encoder)
             case .conditionRemoved(let body):
                 try container.encode("condition_removed", forKey: .kind)
+                try body.encode(to: encoder)
+            case .conditionImmune(let body):
+                try container.encode("condition_immune", forKey: .kind)
                 try body.encode(to: encoder)
             case .concentrationStarted(let body):
                 try container.encode("concentration_started", forKey: .kind)
@@ -5028,8 +5070,8 @@ public enum Wire {
         /// (SRD 5.2.1, Charges): a `failure` destroys it. Public.
         case lastCharge
         /// The d6s rolled for a creature's images when an attack roll hits it (SRD 5.2.1, Mirror
-        /// Image), one for each image: logged when a 3 or higher sends the hit into an image, which
-        /// is destroyed. Public.
+        /// Image), one for each image. `success`: a 3 or higher sent the hit into an image, which is
+        /// destroyed. `failure`: none did, and the hit stands. Public.
         case mirrorImage
         /// The d6 a monster rolls at the start of its turn for a spent Recharge X–Y action (SRD
         /// 5.2.1, Parts of a Stat Block). DM only: whether an ability is back is stat-block data.
@@ -7288,17 +7330,20 @@ public enum Wire {
         case `public`
         /// The DM only.
         case dm
-        /// The DM and the player of one creature.
+        /// The DM and the player of one creature, or of two.
         case owner(OwnerBody)
         /// A `scope` this build does not know: skipped by a reader, never sent.
         case unknown(String)
 
-        /// The DM and the player of one creature.
+        /// The DM and the player of one creature, or of two.
         public struct OwnerBody: Equatable, Sendable, Codable {
+            /// A second creature whose player may see it: whoever laid an effect on the first.
+            public let also: Handle?
             /// The creature whose player may see it.
             public let handle: Handle
 
-            public init(handle: Handle) {
+            public init(also: Handle? = nil, handle: Handle) {
+                self.also = also
                 self.handle = handle
             }
         }
