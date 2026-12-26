@@ -12,7 +12,7 @@ This design makes the whole table native, four pages a thumb can reach:
 
 | Page | Mark | What it is |
 |---|---|---|
-| Story / «Рассказ» | `book-open` | The telling, with a painted opener for each new place, a drop cap, faces at first meeting, and the dock where the player answers |
+| Story / «Рассказ» | `book-open` | The telling, with a painted opener for each new place, a drop cap, each speaker's face, and the dock where the player answers |
 | Who's where / «Где все» | `land-plot` | The surveyor's plan of the place with everyone on it |
 | Map / «Карта» | `map` | The party's map: the Dead Man's pencil and the company's ink (decision 0106, MAP-40) |
 | People / «Люди» | `users` | Everyone the company has met or heard of, with portraits |
@@ -27,7 +27,7 @@ It adds **no new game mechanic, no engine contract change and no new sentence fo
 |---|---|
 | Variant 4a: the table server runs on Stas's Mac, the phone signs in and relays model calls | table decision 0105, `docs/system-design.md` |
 | Literata for the Narrator, the system font for the table, the drop cap in the text's face, Lucide marks with a word, "Roll no. 11" | table decision 0098 |
-| Place records with pictures and plans, people with portraits, the opener rules, the meeting face, `SeatPlace` | `registries-and-picture-book-design.md` (accepted), decisions 0101, 0107 |
+| Place records with pictures and plans, people with portraits, the opener rules, `SeatPlace` | `registries-and-picture-book-design.md` (accepted), decisions 0101, 0107 |
 | The party map: baked sheet and baked pieces shown by id, told-through mark, dark sheet, native SwiftUI client, `map` for «Карта» and `land-plot` for «Где все», «Лист» on the hero's portrait (since 2026-12-25 on the dock's health line, decision 39) | `party-map-design.md` (accepted), decision 0106 |
 | Tokens, type scale, radii, 16 marks, three voices | design system «Fine Print» v19 |
 | Mobile first: the exit run is on the iPhone, the Mac is the second target | Stas, 2026-11-28 |
@@ -82,7 +82,7 @@ The page's reducer (`game/src/page/reduce.ts`, 618 lines) is not layout. It is d
 **What A asks, so that the second copy of the rules does not drift:**
 
 - **The page's screen is the oracle for the port, all of it.** nat20-table gets a script that replays recorded seat traffic (the table's messages and the page's own actions, §5) and writes after each step the whole `Screen` of §5 as a golden file: `reduce`, then `chromeOf`, then the lens, the label placement and the sheet parsing. Those last three live inside the React file `page/app.ts` today, so PR 1 first moves them into a pure module that the page and the script share; a golden written from `reduce` alone would leave the dock, the lens, the labels and the sheet in Swift checked by nobody. nat20-app carries the files with the table commit they came from, and the Swift reducer must build the same screens from the same recordings (§12). Until PR 3 is green, a table PR that touches `page/reduce.ts`, `page/chrome.ts`, that module or the seat's events regenerates them.
-- **After the port Swift leads, and the page is frozen** (Stas, 2026-12-04; §15, row 15). The goldens stay as a regression suite for the ported rules. `page/reduce.ts`, `page/chrome.ts` and that module take no new feature; the browser seat (`--seat web`) keeps what it draws today. Each new screen feature (the opener, the meeting face, the map) is written once, in Swift: a `table:` PR sends the data and adds a recording that shows it, an `app:` PR builds it, and its check is Swift's own tests on that recording. There is no second copy to compare with; that is the price of writing each rule once. How it runs: `docs/picture-book-system-design.md` §6.3.
+- **After the port Swift leads, and the page is frozen** (Stas, 2026-12-04; §15, row 15). The goldens stay as a regression suite for the ported rules. `page/reduce.ts`, `page/chrome.ts` and that module take no new feature; the browser seat (`--seat web`) keeps what it draws today. Each new screen feature (the opener, the map) is written once, in Swift: a `table:` PR sends the data and adds a recording that shows it, an `app:` PR builds it, and its check is Swift's own tests on that recording. There is no second copy to compare with; that is the price of writing each rule once. How it runs: `docs/picture-book-system-design.md` §6.3.
 - **The telling order is a tested rule, not structure.** The cases are named in §12: a held engine line, a death not yet told, a map line not yet told.
 - **The hash should cover event bodies.** Today `hello`'s hash is taken over the message schema, in which an event is any object with a `kind` (`seat-wire/messages.ts`), so a changed event body passes the check. PR 1 extends the hash; until then the goldens are the only guard.
 - **0093 is superseded in part.** It chose a shell over the page and kept game rules out of Swift; this takes its option C for the table. The record is a `table:` PR of its own, and CLAUDE.md's Architecture paragraph follows it.
@@ -247,7 +247,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 | Beat | Drawn as |
 |---|---|
 | narration | Literata 18/28, `ink`; rows already read drop to `ink-2` |
-| speech | a 28 face and the name as a label in the system font, the words in Literata |
+| speech | a 28 face, the same size in every line (below), and the name as a label in the system font, the words in Literata |
 | words (the player's) | as speech, the name in `accent`, at the trailing edge with the face outermost, the words on a `fill` ground (below) |
 | act | one line in the system font, `ink-2` |
 | fact | the engine's fine print, 12.5/17 serif; its rolls fold into one quiet line under it (below) |
@@ -298,7 +298,8 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
   - **Its colour is the page's, not the map's.** On the map the pencil is a warm grey on cream paper. Here the pencil is `ink-2`, at 1.7 times its weight on the map, and the company's ink is `ink`, so the two hands still differ and the drawing sits with the type. The accent stays the loader's alone. The repainted pieces are baked with the map's own, for the light and the dark theme; the phone tints nothing.
   - **What it needs from the table:** the drawing arrives as art the table names with the place, as the picture does. Which drawing and which state hold is the table's fact (the wolves met, the next town on the road), so the app never works it out, and a state is never on the phone before the game has reached it.
   - **No drawing, or it fails to load:** the name, the hairline and the `look` alone (§11).
-- **Drop cap** (3 lines, in `accent`, Literata) and the **meeting face** (44, at the line's start) are one paragraph view built on TextKit exclusion paths: `UIViewRepresentable` on the phone, `NSViewRepresentable` on the Mac. SwiftUI's `Text` cannot wrap text around a shape.
+- **One size of face, one edge** (Stas, 2026-12-26, decision 47). Every face beside a line is 28, a person's first line included, so all the names and lines at the left start at one edge. Until then the first line a person spoke had a face of 44, to mark the meeting; it moved the name and the words 16 to the right, and in a talk between companions the lines stood as a staircase.
+- **Drop cap** (3 lines, in `accent`, Literata) is a paragraph view built on TextKit exclusion paths: `UIViewRepresentable` on the phone, `NSViewRepresentable` on the Mac. SwiftUI's `Text` cannot wrap text around a shape.
 - **Names** are tappable (link attributes) and open the person's card (§7.5).
 - **What was rolled** (decision 35; replaces the roll tokens). A told line that had rolls gets one quiet line under it: the die mark and "what was rolled" («что выпало»), in the system font, `ink-3`. It opens the fine print for all of that line's rolls at once: each as "Roll no. 11", what was rolled, by whom. The story no longer shows "Roll no. 56  Roll no. 57" in the accent under every blow. Rule 4 is kept where it binds: the record cites every roll by its id, the audit reads the record, and the player can still open every roll that touched the line.
 - **The die** appears on the stage for the player's own roll, once per roll id, showing the engine's number. It is the wireframe d20, drawn in a SwiftUI `Canvas`; no chrome die is planned (decision 5).
@@ -435,7 +436,7 @@ Decision 38 adds the `feather` mark, which joins the guide first, and these word
 | Row | Lowest layer that tests it |
 |---|---|
 | From the same recorded seat messages the Swift reducer builds the same screens as the page's reducer, for everything the page draws today: Mill s1 and s3, one road card, a death once told, a card decided | Test with no model, SwiftPM, against goldens written by nat20-table |
-| What only the phone draws (§4, Swift first) is right on the table's recording of it: the green reopened on the picture of what the party did, the meeting face, the bridge's ink struck and rewritten | Test with no model, SwiftPM (the fields asserted by name on that recording; no golden) |
+| What only the phone draws (§4, Swift first) is right on the table's recording of it: the green reopened on the picture of what the party did, the bridge's ink struck and rewritten | Test with no model, SwiftPM (the fields asserted by name on that recording; no golden) |
 | Never ahead of the telling: another creature's engine line, a death and a map line each appear in the screen only after the narration that covers them | Test with no model, SwiftPM (the same goldens, cut at the message before the narration) |
 | Never stuck behind a telling that did not come: held engine lines are shown when the table says the narration failed (`unnarrated`) and when the table asks the player, as `reduce.ts` releases them today | Test with no model, SwiftPM (a recording of each release) |
 | Every recorded message decodes; an unknown event kind is skipped and the next message still applies; a known kind that does not decode stops the screen on the version line and `seq` does not move | Test with no model, SwiftPM |
@@ -573,7 +574,13 @@ On 2026-12-26, after the first game with the page that waits («выглядит
 |---|---|---|---|
 | 46 | How the text comes | Word by word on top of the table's own streaming, with a smooth page and no quill at the words: «Сначала стриминг и вывод по словам через него и плавный скрол, без иконки пера»; 360 words a minute by default and a slider from 120 to no limit: «240 слов в минуту - мало. Default 360 и настройку в settings, сделай ползуком» (§7.2, §7.6). The page moves once a paragraph and not at every line, which the project's coordinator chose for him; built in app #111 | The pen at 240 with the quill, and the streaming after it |
 
-What it rests on: adults read fiction in English at about 260 words a minute ([Brysbaert 2019](https://doi.org/10.1016/j.jml.2019.104047)), so 360 is a little ahead of most readers and the pen is not what they wait for. In four games of the Mill a pen at 240 always ended before Stas answered. In a small study of a page that turned itself, readers stopped while it moved, which speaks for one move a paragraph.
+And the same morning, from the next game, on build 152:
+
+| # | Question | Decided | Recommended was |
+|---|---|---|---|
+| 47 | «А почему тут лесенка и сообщения не выровнены?», «Портреты разного размера еще» | One size of face, 28, in every line, and one edge at the left; the larger face at a first meeting is gone (§7.2); built in app #118 | No options drawn: a fault he saw |
+
+What decision 46 rests on: adults read fiction in English at about 260 words a minute ([Brysbaert 2019](https://doi.org/10.1016/j.jml.2019.104047)), so 360 is a little ahead of most readers and the pen is not what they wait for. In four games of the Mill a pen at 240 always ended before Stas answered. In a small study of a page that turned itself, readers stopped while it moved, which speaks for one move a paragraph.
 
 What the check of decisions 44 and 45 found: Apple says nothing about sides, but its guide reads an indent as "subordinate" ([Layout](https://developer.apple.com/design/human-interface-guidelines/layout)), which speaks against C. A study of 33 people found that the same message on the user's side was taken for the user's own ([UIST 2026](https://dl.acm.org/doi/full/10.1145/3830397.3841880)), which speaks against A, and Vera did the same for a second with Kit's words. Not found: a story app that sets words at the right without a bubble, which is where decision 45 comes from.
 
