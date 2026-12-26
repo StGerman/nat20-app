@@ -69,6 +69,7 @@ public struct TableFrame: View {
                 if let art { await ArtAhead.fetch(ArtAhead.asks(screen), art: art) { _ in } }
             }
             .onChange(of: lastOpener?.id, initial: true) { _, id in turnThePage(to: id) }
+            .modifier(PenAtWork(screen: screen, state: state))
             .sheet(item: $state.overlay) { overlay in
                 OverlaySheet(overlay: overlay, screen: screen, words: words, art: art) { move in
                     state.overlay = nil
@@ -78,10 +79,9 @@ public struct TableFrame: View {
                     actions.send(.text(.init(text: line)))
                 }
             }
-            .onChange(of: screen.view.ask?.id, initial: true) { _, id in
-                state.asked(id)
-                askForSheet()
-            }
+            // The player hears of their turn when they have what it answers to (decision 46).
+            .onChange(of: state.writes(screen) ? nil : screen.view.ask?.id, initial: true) { _, id in state.asked(id) }
+            .onChange(of: screen.view.ask?.id, initial: true) { _, _ in askForSheet() }
             .onChange(of: screen.view.mapNotes.count, initial: true) { _, count in state.noted(count) }
             .onChange(of: state.overlay) { _, overlay in
                 if overlay == .hero { askForSheet() }

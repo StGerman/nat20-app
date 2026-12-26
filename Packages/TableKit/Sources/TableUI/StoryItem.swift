@@ -1,21 +1,20 @@
 import Screen
 
-/// One row of the story as it is drawn, in reading order: what was told, then the row held open for
-/// what comes next. Rows are added at the end, so a row keeps its place in the count; only a place's
-/// opener goes above its narration, and the reader is then taken to be a row further back, never on.
+/// One row of the story as it is drawn, in reading order: what was told, then the line the Narrator is
+/// writing, or the row held open for whoever comes next. Rows are added at the end, so a row keeps its
+/// place in the count; only a place's opener goes above its narration, and the reader is then taken to
+/// be a row further back, never on.
 enum StoryItem: Identifiable {
     case line(StoryLine, look: RowLook, key: Int)
     /// New ink on the map (design §6.1).
     case note(MapNote, key: Int)
     /// The stop before a fight; `read` once the player has answered after something was told of it.
     case fight(FightOpening, read: Bool, key: Int)
-    /// The narration as it is written.
-    case preview(String)
     /// Whose line the story is held open for.
     case waiting(WaitingScreen.Row)
 
     enum Key: Hashable {
-        case line(Int), note(Int), fight(Int), preview, waiting
+        case line(Int), note(Int), fight(Int), waiting
     }
 
     var id: Key {
@@ -23,21 +22,28 @@ enum StoryItem: Identifiable {
         case .line(_, _, let key): .line(key)
         case .note(_, let key): .note(key)
         case .fight(_, _, let key): .fight(key)
-        case .preview: .preview
         case .waiting: .waiting
         }
     }
 
     var told: Bool {
         switch self {
-        case .line, .note, .fight: true
-        case .preview, .waiting: false
+        case .line(_, let look, _): !look.coming
+        case .note, .fight: true
+        case .waiting: false
         }
     }
 
     /// A place's picture, which rises into the top bar's room when it opens the story.
     var picture: Bool {
         if case .line(let line, _, _) = self { line.picture != nil } else { false }
+    }
+
+    /// The words the pen writes out (decision 46): what someone tells, says or does. Nil for a row that
+    /// lands whole: the player's own words, the engine's facts, and everything read before.
+    var script: String? {
+        guard case .line(let line, let look, _) = self, !look.read, !look.old, !line.text.isEmpty else { return nil }
+        return [.narration, .speech, .act].contains(line.beat) ? line.text : nil
     }
 
     /// The line's own id in the story; nil for a held one and for every other row.
@@ -54,20 +60,24 @@ enum StoryItem: Identifiable {
         for (index, line) in story.enumerated() {
             let before = index > 0 ? story[index - 1].beat : nil
             let look = RowLook(
-                read: (line.id ?? .max) < view.fresh, capped: line.beat == .narration && (before == .place || before == .plate))
+                read: (line.id ?? .max) < view.fresh, capped: capped(line.beat, after: before), old: (line.id ?? .max) < screen.toldBefore)
             // A held line has no id yet: its key is below 0.
             items.append(.line(line, look: look, key: line.id ?? -index - 1))
             guard let id = line.id else { continue }
             for (key, note) in view.mapNotes.enumerated() where note.after == id { items.append(.note(note, key: key)) }
             items += fights(after: id, view)
         }
-        guard heldFrom == nil else { return items }
-        if let text = view.preview, !text.isEmpty {
-            items.append(.preview(text))
-        } else if let row = screen.waiting?.row {
-            items.append(.waiting(row))
+        // The key the line will have once it is told, so its row goes on as it is.
+        if heldFrom == nil, let line = view.coming {
+            let look = RowLook(capped: capped(.narration, after: story.last?.beat), coming: true)
+            items.append(.line(line, look: look, key: view.next))
         }
         return items
+    }
+
+    /// The first narration after a place or its opener takes the drop cap (design §7.2).
+    private static func capped(_ beat: Beat, after before: Beat?) -> Bool {
+        beat == .narration && (before == .place || before == .plate)
     }
 
     private static func fights(after id: Int?, _ view: PageView) -> [StoryItem] {
@@ -76,10 +86,14 @@ enum StoryItem: Identifiable {
     }
 }
 
-/// How a row is drawn, apart from what it says: read before the last answer, or the first paragraph of a place.
+/// How a row is drawn, apart from what it says.
 struct RowLook: Equatable {
     /// Read before the player last answered: narration drops to `ink-2`.
-    var read: Bool
-    /// The first narration after a place or its opener takes the drop cap (design §7.2).
-    var capped: Bool
+    var read = false
+    /// The first paragraph of a place.
+    var capped = false
+    /// The table is still writing it.
+    var coming = false
+    /// Told before the phone caught up with the table.
+    var old = false
 }

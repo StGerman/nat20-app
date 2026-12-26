@@ -59,11 +59,13 @@ final class EntryTests: XCTestCase {
     }
 }
 
-/// Launches the app with every secret in memory, in English.
+/// Launches the app with every secret in memory, in English, the story written at `speed` words a minute:
+/// with no limit but where a test says otherwise, and nil leaves it to Settings.
 @MainActor
-func launch(_ arguments: String...) -> XCUIApplication {
+func launch(_ arguments: String..., speed: Int? = 0) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = ["-uitest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + arguments
+    if let speed { app.launchArguments += ["-textSpeed", "<integer>\(speed)</integer>"] }
     app.launch()
     return app
 }

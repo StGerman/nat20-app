@@ -25,6 +25,20 @@ private func narration(_ seq: Int) -> String {
         #expect(screen?.view.story.map(\.text) == ["Line 1.", "Line 2.", "Line 3."])
     }
 
+    /// What the phone missed lands whole; what is told before the player's eyes is written out (decision 46).
+    @Test func theScreenKnowsWhatWasToldBeforeItCaughtUp() async throws {
+        let feed = Feed()
+        await feed.apply([try message(hello(seq: 2)), try message(narration(1)), try message(narration(2))])
+        #expect(await feed.apply([try message(narration(3))])?.toldBefore == 2)
+        // The phone was away for two lines.
+        await feed.apply([try message(hello(seq: 5)), try message(narration(4)), try message(narration(5))])
+        #expect(await feed.apply([try message(narration(6))])?.toldBefore == 5)
+        // It missed nothing, then sat down at another table's story.
+        #expect(await feed.apply([try message(hello(seq: 6))])?.toldBefore == 5)
+        let other = hello(seq: 0).replacingOccurrences(of: #""run":"r""#, with: #""run":"r2""#)
+        #expect(await feed.apply([try message(other), try message(narration(1))])?.toldBefore == 0)
+    }
+
     @Test func aFaultStopsTheScreenWithItsSeqKept() async throws {
         let feed = Feed()
         await feed.apply([try message(hello(seq: 0)), try message(narration(1))])

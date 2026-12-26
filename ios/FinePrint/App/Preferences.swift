@@ -6,6 +6,7 @@ enum Preferences {
     static let vibrate = "vibrate"
     static let developer = "developer"
     static let voice = "voice"
+    static let textSpeed = "textSpeed"
 
     /// "As on the phone", "Light", "Dark".
     enum Appearance: String, CaseIterable {
