@@ -75,11 +75,11 @@ public final class ArtCache: Sendable {
         let answer = await carry(path, (kept?.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "ETag"))
         if answer.status == 304, let kept { return kept.data }
         guard answer.status == 200, !answer.data.isEmpty else { throw Failure.missing(status: answer.status) }
-        if let etag = answer.etag, let url = request.url,
+        // With no tag there is nothing to ask about later, so it is not kept.
+        guard let etag = answer.etag, let url = request.url,
             let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["ETag": etag])
-        {
-            cache?.storeCachedResponse(CachedURLResponse(response: response, data: answer.data), for: request)
-        }
+        else { return answer.data }
+        cache?.storeCachedResponse(CachedURLResponse(response: response, data: answer.data), for: request)
         return answer.data
     }
 

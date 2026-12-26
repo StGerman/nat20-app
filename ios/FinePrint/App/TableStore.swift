@@ -37,6 +37,7 @@ final class TableStore {
     private let line: PhoneLine?
     private let feed = Feed()
     private var listening: Task<Void, Never>?
+    private var hearingLeft: Task<Void, Never>?
     private var offlineWait: Task<Void, Never>?
     /// Every start and stop of the seat, one after the other: separate tasks could reach it out of order.
     private var lifecycle: Task<Void, Never>?
@@ -56,7 +57,7 @@ final class TableStore {
             url: link.seatURL, lastSeq: { await feed.lastSeq },
             voice: { UserDefaults.standard.string(forKey: Preferences.voice).map(Wire.NarratorVoice.init(rawValue:)) ?? .plain },
             connect: { url in line?.seat() ?? WebSocketConnection(url) })
-        Task { [weak self] in
+        hearingLeft = Task { [weak self] in
             for await why in leaving { self?.carrier.left(why) }
         }
         listening = Task { [weak self, seat] in
@@ -66,7 +67,7 @@ final class TableStore {
 
     /// The table's pictures over the line, as the cache asks for them.
     private static func carry(_ line: PhoneLine) -> ArtCache.Carry {
-        { path, etag in
+        return { path, etag in
             let picture = await line.picture(path, etag: etag)
             return ArtCache.Answer(status: picture.status, etag: picture.etag, data: picture.data)
         }
@@ -147,6 +148,7 @@ final class TableStore {
     func stop() {
         stopped = true
         listening?.cancel()
+        hearingLeft?.cancel()
         drawing?.cancel()
         offlineWait?.cancel()
         carrier.stop()

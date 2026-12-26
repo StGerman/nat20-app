@@ -110,12 +110,10 @@ final class Carrier {
             }
         }
         leaving = Task {
-            await client.drain()
-            guard !Task.isCancelled else { return }
-            await client.stop()
-            guard !Task.isCancelled else { return }
-            line?.rest()
-            endBackground()
+            await client.leave {
+                line?.rest()
+                endBackground()
+            }
         }
     }
 
