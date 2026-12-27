@@ -61,6 +61,13 @@ public final class PhoneLine: Sendable {
         line.table.rest()
     }
 
+    /// Why the last dial did not reach the table's server, in English for the developer's screen; nil
+    /// when it did.
+    public var trouble: String? {
+        let said = line.table.trouble().toString()
+        return said.isEmpty ? nil : said
+    }
+
     /// The seat's wire, for a `SeatClient`.
     public func seat() -> RelaySocket {
         LineSocket { line.table.seat($0) }

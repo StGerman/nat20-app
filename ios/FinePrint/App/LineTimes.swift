@@ -16,6 +16,7 @@ struct LineTimes {
     }
 
     private static let drawnPage = 100_000
+    private static let troubleKey = "line.trouble"
 
     private var waiting: (wait: Wait, since: ContinuousClock.Instant)?
     private var resting = true
@@ -48,6 +49,17 @@ struct LineTimes {
     static func picture(_ bytes: Int, _ took: Duration) {
         guard bytes >= drawnPage else { return }
         keep(.picture, took, "\(bytes / 1000) KB in ")
+    }
+
+    /// Why a dial did not reach the table, and when. It stays after a later one did, so a game that failed
+    /// away from home can be read about at home.
+    static func trouble(_ why: String) {
+        let at = Date.now.formatted(date: .abbreviated, time: .standard)
+        UserDefaults.standard.set("\(at): \(why)", forKey: troubleKey)
+    }
+
+    static var lastTrouble: String {
+        UserDefaults.standard.string(forKey: troubleKey) ?? "none yet"
     }
 
     /// What the screen shows: "0.84 s, 26 Dec 2026 at 23:41:07".

@@ -147,6 +147,7 @@ struct DeveloperScreen: View {
                         .accessibilityElement(children: .combine).accessibilityIdentifier("line.cameBack")
                     LabeledContent("Reconnected", value: LineTimes.last(.reconnected))
                     LabeledContent("Picture", value: LineTimes.last(.picture))
+                    LabeledContent("Not reached", value: LineTimes.lastTrouble).textSelection(.enabled)
                 }
                 Section("Build") {
                     LabeledContent("Version", value: build.short)

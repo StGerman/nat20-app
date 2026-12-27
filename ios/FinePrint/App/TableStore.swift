@@ -180,6 +180,7 @@ final class TableStore {
             if state == .offline {
                 seatDown = true
                 times.dropped()
+                if let why = line?.trouble { LineTimes.trouble(why) }
             }
             if state == .replaced { show(await feed.apply([.replaced(words.otherPhone)])) }
             watchOffline()
