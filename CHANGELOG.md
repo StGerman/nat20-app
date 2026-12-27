@@ -4,6 +4,25 @@ Fine Print, the iPhone app. Semver, 0.x until v1; how and when a version changes
 Each release lists the PRs merged since the one before. Settings, Version, shows `0.X.Y (build)`, where
 the build is the commit count of the build's commit.
 
+## 0.4.0 (2026-12-27)
+
+At the table:
+
+- The agents on the phone outlive a killed app: they go on from where they were (#145)
+- A lost table says whether it is open at home only, and that the game goes on by itself (#146)
+- The sheet and the moves say what each power does (#133)
+- The developer's screen says how fast the table answered (#149)
+
+Fine Print Table, the Mac's menu bar:
+
+- The whole hero stands in the middle of the table's code (#142)
+
+Under the hood:
+
+- Goldens from nat20-table: the book offers twelve trades (#141)
+- UI tests wait for a slow machine (#140, #143), and CI's simulator runs only what they need (#147)
+- The design docs give the suggested moves 15 seconds to come (#139)
+
 ## 0.3.0 (2026-12-26)
 
 At the table:

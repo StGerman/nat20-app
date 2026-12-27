@@ -5,7 +5,7 @@ import Seat
 /// The HTTP listener on `127.0.0.1` and its token are the app's; this answers one message's body.
 public struct ToolServer: Sendable {
     let launcher: Launcher
-    /// The code as a PNG for a link and the hero's drawn head; nil when the app draws none (tests, a build without Core Image).
+    /// The code as a PNG for a link and the hero's figure; nil when the app draws none (tests, a build without Core Image).
     let picture: @Sendable (String, Data?) -> Data?
     let version: String
 

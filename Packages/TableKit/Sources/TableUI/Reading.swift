@@ -1,4 +1,4 @@
-import CoreGraphics
+import SwiftUI
 
 /// How far the player has read, and where the story's page goes next (design §7.2, decision 41). It
 /// follows new rows to the story's foot only until the first unread one stands at the page's top. Rows
@@ -63,6 +63,8 @@ struct Reading: Equatable {
     private var away = false
     /// How much was read when the player's hand took the page; nil with no hand on it.
     private var hand: Int?
+    /// The player's answer came while the hand was on the page: the page goes to it once the hand is off.
+    private var called = false
     /// Where the page is going, so the same way is not started twice.
     private(set) var going: CGFloat?
 
@@ -79,7 +81,7 @@ struct Reading: Equatable {
         if let shown { read = shown + 1 }
         let left = page.end - page.foot
         if hand != nil {
-            away = !(read == told && left < Self.near)
+            away = !called && !(read == told && left < Self.near)
         } else if left <= 1 {
             away = false
         }
@@ -137,7 +139,7 @@ struct Reading: Equatable {
     mutating func answered(_ fresh: Int, after count: Int) {
         guard fresh != self.fresh else { return }
         (self.fresh, from, read, told) = (fresh, count, max(read, count), max(told, count))
-        (away, going, stand) = (false, nil, Stand())
+        (away, going, stand, called) = (false, nil, Stand(), hand != nil)
     }
 
     /// The page was sent to `to` and is not there: the next `laid` may send it again.
@@ -153,20 +155,35 @@ struct Reading: Equatable {
     /// The story comes back on the screen: at the first unread row, or at its foot.
     mutating func opened() {
         if read == told { from = told }
-        (away, hand, going) = (false, nil, nil)
+        (away, hand, going, called) = (false, nil, nil, false)
     }
 
-    mutating func taken() {
+    /// The page's scroll went into this phase. The app's own moves are `.animating`. When the phone stands
+    /// still for a moment a whole flick lands between two frames, and SwiftUI goes from `.idle` straight to
+    /// `.decelerating`: that is the player's hand too.
+    mutating func scrolled(_ phase: ScrollPhase) {
+        switch phase {
+        case .interacting:
+            // A touch after the answer is the reader's own wish.
+            called = false
+            taken()
+        case .decelerating: taken()
+        case .idle: released()
+        default: break
+        }
+    }
+
+    private mutating func taken() {
         if hand == nil { hand = read }
         going = nil
     }
 
     /// The page stands, and no hand is on it. Scrolled on past what was unread, the player turned the
     /// page as "Read on" does; it stays where they left it.
-    mutating func released() {
+    private mutating func released() {
         // The end of a glide, or of one that another took over: the page is still on its way.
         guard let hand else { return }
         if hand < read { from = max(from, hand) }
-        (self.hand, going) = (nil, nil)
+        (self.hand, going, called) = (nil, nil, false)
     }
 }

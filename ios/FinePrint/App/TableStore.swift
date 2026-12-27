@@ -15,6 +15,8 @@ final class TableStore {
     /// One notice over the table, highest first (system design §5.3).
     enum Notice: Equatable {
         case version, replaced, signedOut, offline
+        /// Offline at a table that is open on the home network only.
+        case offHome
     }
 
     let link: TableLink
@@ -35,6 +37,7 @@ final class TableStore {
     private let seat: SeatClient
     /// The way to a table reached from any network; nil for one on the home network only.
     private let line: PhoneLine?
+    private var times = LineTimes()
     private let feed = Feed()
     private var listening: Task<Void, Never>?
     private var hearingLeft: Task<Void, Never>?
@@ -68,7 +71,9 @@ final class TableStore {
     /// The table's pictures over the line, as the cache asks for them.
     private static func carry(_ line: PhoneLine) -> ArtCache.Carry {
         return { path, etag in
+            let asked = ContinuousClock.now
             let picture = await line.picture(path, etag: etag)
+            LineTimes.picture(picture.data.count, ContinuousClock.now - asked)
             return ArtCache.Answer(status: picture.status, etag: picture.etag, data: picture.data)
         }
     }
@@ -80,7 +85,8 @@ final class TableStore {
         if fault != nil || screen?.view.refused != nil || carrier.state == .refused { return .version }
         if seatState == .replaced || carrier.state == .replaced { return .replaced }
         if carrier.carries, carrier.state == .signedOut { return .signedOut }
-        return offlineLong ? .offline : nil
+        guard offlineLong else { return nil }
+        return line == nil ? .offHome : .offline
     }
 
     /// In front, the seat's socket and the relay run; in the background both let go (system design §5.2).
@@ -90,10 +96,12 @@ final class TableStore {
         guard !stopped else { return }
         switch phase {
         case .active:
+            if seatState != .replaced { times.front() }
             line?.start()
             if carrier.state != .replaced { carrier.phase(phase) }
             if seatState != .replaced { chain { seat in await seat.start() } }
         case .background:
+            times.rest()
             carrier.phase(phase)
             chain { seat in await seat.stop() }
         default: break
@@ -165,8 +173,14 @@ final class TableStore {
             self.fault = fault
         case .state(let state):
             seatState = state
-            if state == .online { seatDown = false }
-            if state == .offline { seatDown = true }
+            if state == .online {
+                seatDown = false
+                times.online()
+            }
+            if state == .offline {
+                seatDown = true
+                times.dropped()
+            }
             if state == .replaced { show(await feed.apply([.replaced(words.otherPhone)])) }
             watchOffline()
         }

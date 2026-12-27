@@ -107,6 +107,7 @@ struct NoticeView: View {
         case .replaced: words.otherPhone
         case .signedOut: words.phoneSignedOut
         case .offline: words.noTable
+        case .offHome: words.noHomeTable
         }
     }
 }

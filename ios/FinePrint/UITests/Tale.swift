@@ -12,9 +12,9 @@ enum Tale {
         #"{"seq":\#(number),"event":{"kind":"narration","speaker":"dm","text":"\#(line(number))"}}"#
     }
 
-    /// The line twice over, in one paragraph.
-    static func paragraph(_ number: Int) -> String {
-        let text = "\(line(number)) \(line(number))"
+    /// The line over and over, in one paragraph.
+    static func paragraph(_ number: Int, times: Int) -> String {
+        let text = Array(repeating: line(number), count: times).joined(separator: " ")
         return #"{"seq":\#(number),"event":{"kind":"narration","speaker":"dm","text":"\#(text)"}}"#
     }
 
@@ -45,24 +45,6 @@ enum Tale {
 func sit(at table: FakeTable) throws -> XCUIApplication {
     let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
     app.buttons["link.last"].tap()
-    XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.staticTexts["I knock."].waitForExistence(timeout: patience))
     return app
-}
-
-/// Reads to the story's end and opens the moves, in as many taps as this phone's page needs.
-@MainActor
-func readToTheMoves(_ app: XCUIApplication) -> Bool {
-    let whole = app.otherElements["dock.whole"]
-    for _ in 0..<12 where !whole.waitForExistence(timeout: 1) {
-        for tap in ["dock.readOn", "dock.yourTurn"] where app.buttons[tap].exists { app.buttons[tap].tap() }
-    }
-    return whole.exists
-}
-
-/// On a machine that stands still one look can outlast the whole wait, and its answer comes too late to count:
-/// the last look is the one that tells, as in `waitForExistence`.
-@MainActor
-func hittable(_ element: XCUIElement) -> Bool {
-    let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: element)
-    return XCTWaiter().wait(for: [shown], timeout: 5) == .completed || (element.exists && element.isHittable)
 }

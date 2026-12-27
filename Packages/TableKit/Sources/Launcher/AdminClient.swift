@@ -15,7 +15,7 @@ public protocol AdminAPI: Sendable {
     func heroes() async throws -> Admin.HeroList
     /// The face's JPEG bytes; nil when the table has none for that id.
     func face(_ id: String) async throws -> Data?
-    /// The drawn head's WebP bytes; nil when the table has none for that id, or is too old to have any.
+    /// The pencil figure's WebP bytes; nil when the table has none for that id, or is too old to have any.
     func doodle(_ id: String) async throws -> Data?
 }
 
