@@ -29,6 +29,20 @@ func costOf(_ choice: Choice, _ words: Words) -> (group: CostGroup, label: Strin
     return (.free, nil)
 }
 
+/// What is left of the limited use `choice` spends, from the seat's `uses`: the move's own by its name,
+/// or the pool its cost names, a Monk's Focus Points for a Flurry of Blows. nil for a move that spends
+/// none, and for one that takes a spell slot, which its cost says already.
+func usesLeft(of choice: Choice, in uses: [JSONValue]) -> Double? {
+    func left(_ id: String?) -> Double? {
+        guard let id else { return nil }
+        return uses.first { $0["id"]?.string == id }?["remaining"]?.number
+    }
+    let own = choice.id.map { id in id.firstRange(of: "/").map { id.replacingCharacters(in: $0, with: ".") } ?? id }
+    if let own = left(own) { return own }
+    if let slot = choice.cost?["spell_slot"], slot.truthy { return nil }
+    return left(choice.cost?["pool"]?["id"]?.string)
+}
+
 /// The few moves the chips offer on a fight turn: a strike at a foe in reach first, then a bonus
 /// action, then the rest in the engine's order.
 func chipsOf(_ choices: [Choice], fight: Bool) -> [Choice] {
