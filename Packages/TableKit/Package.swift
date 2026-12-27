@@ -34,7 +34,7 @@ let package = Package(
         // steps behind a Shell, the /admin client on the generated types, and Claude's tools.
         .target(name: "Launcher", dependencies: ["Seat"], exclude: ["ADMIN_SOURCE"]),
         // The launcher's window in the Mac's menu bar, the code, the tools' listener (design §3, §5.1); macOS only.
-        .target(name: "TableMenu", dependencies: ["Launcher", "TableUI"]),
+        .target(name: "TableMenu", dependencies: ["Launcher", "TableLink", "TableUI"]),
         .testTarget(name: "SignInTests", dependencies: ["SignIn"]),
         .testTarget(name: "TableLinkTests", dependencies: ["TableLink"]),
         .testTarget(name: "RelayTests", dependencies: ["Relay"]),
