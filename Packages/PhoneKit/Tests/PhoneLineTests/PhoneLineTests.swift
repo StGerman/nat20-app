@@ -56,6 +56,15 @@ private struct NoToken: TokenSource {
         #expect(await line.picture("plates/mill/s1.jpg", etag: nil).status == 0)
     }
 
+    @Test(.timeLimit(.minutes(1))) func aDialThatFailsSaysWhy() async throws {
+        let line = try line()
+        #expect(line.trouble == nil)
+        line.start()
+        while line.trouble == nil { try await Task.sleep(for: .milliseconds(200)) }
+        #expect(line.trouble?.contains("the relay: not found") == true)
+        line.rest()
+    }
+
     @Test(.timeLimit(.minutes(1))) func aPictureNobodyWaitsForStops() async throws {
         let line = try line()
         line.start()
