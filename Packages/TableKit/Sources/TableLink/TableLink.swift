@@ -49,10 +49,11 @@ public struct TableLink: Equatable, Sendable {
         self.away = away
     }
 
-    /// Reads a pasted or opened link; nil when it is not a table's.
+    /// Reads a pasted, opened or scanned link, the Mac's short `code` too; nil when it is not a table's.
     public init?(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let parts = URLComponents(string: trimmed), parts.scheme == "fineprint", parts.host == "table" else { return nil }
+        guard let parts = URLComponents(string: Self.text(ofCode: trimmed) ?? trimmed), parts.scheme == "fineprint", parts.host == "table"
+        else { return nil }
         var query: [String: String] = [:]
         for item in parts.queryItems ?? [] { query[item.name] = item.value ?? "" }
         guard let host = query["host"], Self.isHost(host),

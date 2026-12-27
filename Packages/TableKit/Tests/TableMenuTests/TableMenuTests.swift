@@ -1,6 +1,7 @@
 import CoreImage
 import Foundation
 import Launcher
+import TableLink
 import Testing
 
 @testable import TableMenu
@@ -13,12 +14,17 @@ import Testing
         private let link =
             "fineprint://table?host=192.168.1.20&port=4100&token=0123456789abcdef0123456789abcdef"
             + "&relay=fedcba9876543210fedcba9876543210&table=t1"
+        /// The same table, open from any network.
+        private var roadLink: String {
+            link + "&peer=\(String(repeating: "ea4a6c63", count: 8))&via=https%3A%2F%2Fnat20-relay.fly.dev%2F"
+                + "&pass=\(String(repeating: "0f1e2d3c", count: 6))"
+        }
 
         /// What Apple's own reader finds in a picture of the code.
-        private func read(_ code: CGImage) -> [String] {
+        private func read(_ code: CGImage) -> [TableLink] {
             let reader = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
             let found = reader?.features(in: CIImage(cgImage: code)) ?? []
-            return found.compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+            return found.compactMap { ($0 as? CIQRCodeFeature)?.messageString }.compactMap(TableLink.init)
         }
 
         /// A figure as the studio draws them, 396 high: a hatched body, and a staff held off it.
@@ -35,11 +41,14 @@ import Testing
 
         @Test(arguments: [600, 1200]) func theRoundCodeReadsWithAnFOrAHeroInTheMiddle(pixels: Int) throws {
             let plain = try #require(QRCode.image(link, pixels: pixels))
-            #expect(read(plain) == [link])
+            let table = try #require(TableLink(link))
+            #expect(read(plain) == [table])
             for width in [160, 240, 420] {
                 let code = try #require(QRCode.image(link, doodle: hero(width: width), pixels: pixels))
-                #expect(read(code) == [link], "a figure \(width) wide")
+                #expect(read(code) == [table], "a figure \(width) wide")
             }
+            let away = try #require(QRCode.image(roadLink, pixels: pixels))
+            #expect(read(away) == [try #require(TableLink(roadLink))])
             #expect((plain.width, plain.height) == (pixels, pixels))
         }
 
@@ -75,7 +84,7 @@ import Testing
         @Test func theCodeForClaudeIsAPNGThatReads() throws {
             let png = try #require(QRCode.png(link))
             #expect(png.starts(with: [0x89, 0x50, 0x4E, 0x47]))
-            #expect(read(try #require(QRCode.picture(png))) == [link])
+            #expect(read(try #require(QRCode.picture(png))) == [try #require(TableLink(link))])
         }
 
         @Test func theSquaresAreTheWholeCode() throws {
@@ -84,6 +93,12 @@ import Testing
             // The timing row between the two upper eyes alternates, dark first.
             #expect((8..<modules.side - 8).allSatisfy { modules.isDark($0, 6) == ($0 % 2 == 0) })
             #expect(modules.isDark(0, 0) && modules.isDark(modules.side - 1, 0) && !modules.isDark(1, 1))
+        }
+
+        /// 61 squares is what an iPhone reads from the Mac's screen; the whole road link took 85.
+        @Test func aRoadLinksCodeIsAsCoarseAsAHomeLinks() throws {
+            let road = try #require(TableLink(roadLink))
+            #expect(try #require(Modules(road.code)).side <= 61)
         }
 
         @Test func theLinkNamesItsHost() {

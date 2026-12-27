@@ -3,15 +3,16 @@
     import CoreImage
     import CoreText
     import ImageIO
+    import TableLink
     import TableUI
 
-    /// The code the iPhone scans (design §3.4): Core Image's QR of the link as the server gives it, drawn
+    /// The code the iPhone scans (design §3.4): Core Image's QR of the server's link in its short form, drawn
     /// round. The dots are ink on light paper whatever the theme; the hero at the human's seat stands in
     /// the middle, the dots around them, or an F while there is no hero.
     public enum QRCode {
         /// `doodle` is the hero's pencil figure on a transparent ground.
         public static func image(_ link: String, doodle: CGImage? = nil, pixels: Int = 1200) -> CGImage? {
-            guard let modules = Modules(link),
+            guard let modules = Modules(TableLink(link)?.code ?? link),
                 let space = CGColorSpace(name: CGColorSpace.sRGB),
                 let context = CGContext(
                     data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0, space: space,
