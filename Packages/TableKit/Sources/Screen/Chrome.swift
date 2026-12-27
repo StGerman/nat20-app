@@ -89,10 +89,8 @@ extension PageView {
     }
 
     func row(_ choice: Choice, _ words: Words, fight: Bool) -> Chrome.Move {
-        let key = choice.id.map { id in id.firstRange(of: "/").map { id.replacingCharacters(in: $0, with: ".") } ?? id }
-        let use = (dock.options?.body["uses"]?.array ?? []).first { $0["id"]?.string == key }
         let side =
-            use.map { words.fill("ui.panel.left", $0["remaining"]?.number.map(numeral) ?? "") }
+            usesLeft(of: choice, in: dock.options?.body["uses"]?.array ?? []).map { words.fill("ui.panel.left", numeral($0)) }
             ?? (fight ? nil : costOf(choice, words).label)
         var move = Chrome.Move(number: choice.number, id: choice.id ?? "", label: choice.label, summary: choice.summary, side: spoken(side))
         if let going = going(choice) {

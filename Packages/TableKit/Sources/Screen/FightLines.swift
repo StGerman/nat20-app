@@ -40,9 +40,8 @@ extension PageView {
     /// how the one it is for stands.
     private func line(_ choice: Choice, _ words: Words) -> Chrome.Move {
         var move = chip(choice, words)
-        let key = choice.id.map { id in id.firstRange(of: "/").map { id.replacingCharacters(in: $0, with: ".") } ?? id }
-        let use = (dock.options?.body["uses"]?.array ?? []).first { $0["id"]?.string == key }
-        if let left = use?["remaining"]?.number { move.usesLeft = spoken(words.fill("ui.panel.left", numeral(left))) }
+        let left = usesLeft(of: choice, in: dock.options?.body["uses"]?.array ?? [])
+        if let left { move.usesLeft = spoken(words.fill("ui.panel.left", numeral(left))) }
         if isHealing(choice) {
             move.moveHeals = true
             let handle = healed(choice)
