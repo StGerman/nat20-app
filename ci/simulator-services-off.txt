@@ -1,6 +1,7 @@
-# The services of iOS that a simulator runs without in CI (ci/lean-simulator.sh). Neither the app nor
-# its UI tests use any of them; each was running on the runner on 2026-12-26 (iOS 27.2). Groups after simslim, https://github.com/mobai-app/simslim (MIT, (c) 2026 Interlap),
-# which also says what must stay: gamed, assistantd, sharingd.
+# The services of iOS that a simulator runs without in CI (ci/lean-simulator.sh). Neither the app nor its UI
+# tests use any of them; each was running on the runner on 2026-12-26 (iOS 27.2). Groups after simslim,
+# https://github.com/mobai-app/simslim (MIT, (c) 2026 Interlap), which also says what must stay: gamed,
+# assistantd, sharingd.
 
 # Widgets & Wallpaper
 com.apple.PosterBoard

@@ -94,9 +94,6 @@ jobs:
           ios = sorted((k for k in runtimes if version(k) >= (26, 0)), key=version, reverse=True)
           print(next(d["udid"] for k in ios for d in runtimes[k] if d["name"].startswith("iPhone")))
           ')"
-          # Boot first and wait: a cold boot inside xcodebuild's launch timeout failed EntryTests (224 s) on 2026-12-05.
-          xcrun simctl boot "$device" 2>/dev/null || true
-          xcrun simctl bootstatus "$device" -b
           "$GITHUB_WORKSPACE/ci/ui-tests.sh" "$device"
       - name: The UI test log
         if: failure()

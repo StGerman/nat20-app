@@ -20,8 +20,8 @@ run() { # run <log> [-only-testing:…]
 # With all of iOS's services running, the runner's three cores had a load of 400 to 600, one look at the screen
 # took seconds, and tests failed for that alone. Never on a Mac somebody works on: the device stays this way.
 if [ -n "${CI:-}" ]; then
-  xcrun simctl shutdown "$device" 2>/dev/null || true
   "$(dirname "$0")/lean-simulator.sh" "$device"
+  # Boot first and wait: a cold boot inside xcodebuild's launch timeout failed EntryTests (224 s) on 2026-12-05.
   xcrun simctl boot "$device"
   xcrun simctl bootstatus "$device" -b >/dev/null
 fi
