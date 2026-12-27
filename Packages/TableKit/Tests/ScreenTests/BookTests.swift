@@ -126,8 +126,10 @@ enum ArrivalsVisit {
 
     @Test func dictatedLinesAreTheDescription() throws {
         let book = try book("a14")
-        #expect(book.description == ["Halfling. Slight, dry.", "Ink on the fingers."])
-        #expect(book.rows.first { $0.field == "description" }?.written == "Halfling. Slight, dry.\nInk on the fingers.")
+        // The last line is the book's own: what the hero carries (nat20-table CON-89).
+        let lines = ["Halfling. Slight, dry.", "Ink on the fingers.", "Carries: quarterstaff."]
+        #expect(book.description == lines)
+        #expect(book.rows.first { $0.field == "description" }?.written == lines.joined(separator: "\n"))
     }
 
     @Test func theBarePageWritesWhatTheHeroSaidWhole() throws {
