@@ -53,6 +53,24 @@ import Testing
         #expect(state.felt == stopped)
     }
 
+    /// On in a fresh install; and who had turned "Vibrate when it is your turn" off feels none of the five.
+    @Test func oneSwitchSilencesAllFive() throws {
+        let name = "vibration-tests-\(UUID().uuidString)"
+        let saved = try #require(UserDefaults(suiteName: name))
+        defer { saved.removePersistentDomain(forName: name) }
+        let all: [Vibration] = [.question, .die, .wound, .signed, .code]
+        var played: [Vibration] = []
+        let hand = Hand(saved: saved) { played.append($0) }
+        all.forEach(hand.feel)
+        #expect(hand.on && played == all)
+        saved.set(false, forKey: "vibrate")
+        all.forEach(hand.feel)
+        #expect(!hand.on && played == all)
+        saved.set(true, forKey: "vibrate")
+        hand.feel(.wound)
+        #expect(played == all + [.wound])
+    }
+
     @Test func onlyABlowIsFelt() {
         func hero(_ hp: Double) -> Chrome.Hero {
             .init(name: "Bren", initial: "B", hp: hp, hpMax: 20, low: hp <= 10, health: "Health", hpText: "\(hp)")

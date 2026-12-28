@@ -1,9 +1,10 @@
 import SwiftUI
+import TableUI
 
 /// The few choices kept across launches (spec §5.4), in `UserDefaults`.
 enum Preferences {
     static let appearance = "appearance"
-    static let vibrate = "vibrate"
+    static let vibrate = Hand.key
     static let developer = "developer"
     static let voice = "voice"
     static let textSpeed = "textSpeed"

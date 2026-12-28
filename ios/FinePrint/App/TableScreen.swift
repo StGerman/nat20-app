@@ -47,10 +47,10 @@ struct TableScreen: View {
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: store.view.felt) { _, felt in
-            if let what = felt.what { Hand.feel(what) }
+            if let what = felt.what { Hand.phone.feel(what) }
         }
         .onChange(of: store.screen?.view.stage) { _, roll in
-            if roll != nil { Hand.awaitDie() }
+            if roll != nil { Hand.phone.awaitDie() }
         }
         .onChange(of: phase) { _, now in store.phase(now) }
         .onChange(of: store.carrier.state) { _, now in

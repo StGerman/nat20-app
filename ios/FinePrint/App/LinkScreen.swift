@@ -70,7 +70,7 @@ struct LinkScreen: View {
 
     private var scanner: some View {
         ScannerScreen(words: words) { link in
-            Hand.feel(.code)
+            Hand.phone.feel(.code)
             found = link
             scanning = false
         } cancel: {
