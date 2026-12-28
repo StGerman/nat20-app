@@ -15,7 +15,7 @@ enum Hooks {
     /// The camera's permission: `denied` or `authorized`.
     static var camera: String? { value("-uitest-camera") }
 
-    /// What stands a moment to be read stands until a finger ends it, so that a slow machine sees it too.
+    /// What stands a moment to be read, the die and the signature, stands on (`momentsHold`).
     static var momentsHold: Bool { has("-uitest-hold") }
 
     /// The store secrets live in: the Keychain, or memory under a UI test.

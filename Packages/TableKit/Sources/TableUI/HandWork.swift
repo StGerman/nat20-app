@@ -157,6 +157,7 @@ struct Signature: View {
     let read: () -> Void
     @State private var written = 0.0
     @Environment(\.animationSpeed) private var speed
+    @Environment(\.momentsHold) private var holds
     @Environment(\.accessibilityReduceMotion) private var still
 
     /// How long the finished name stands: time to read it, which no speed changes.
@@ -182,6 +183,7 @@ struct Signature: View {
             } else {
                 written = 1
             }
+            if holds { return }
             try? await Task.sleep(for: Self.stands)
             if !Task.isCancelled { read() }
         }
