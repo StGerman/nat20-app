@@ -32,6 +32,12 @@ import Testing
         #expect(!PressLook.missed(held: false, sinceLifted: 0.01))
     }
 
+    /// A list sends such a press down and up within a thousandth of a second, and that is no press seen.
+    @Test func aPressInsideOneFrameWasNotDrawn() {
+        #expect(!PressLook.drawn(after: 0.0008))
+        #expect(PressLook.drawn(after: 0.02))
+    }
+
     /// `fill` darkens to `fill-2`; what stands on ink or on the accent takes another step, or the press would
     /// not show there.
     @Test func theStepShowsOnWhatItStandsOn() {
