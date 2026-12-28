@@ -155,6 +155,8 @@ struct WritingFeather: View {
 /// moment to be read, and then the title page takes the screen.
 struct Signature: View {
     let name: String
+    /// The pen begins, and is done in so many seconds.
+    let signs: (Double) -> Void
     /// The name's last stroke is done.
     let signed: () -> Void
     let read: () -> Void
@@ -180,7 +182,9 @@ struct Signature: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("book.signature")
         .task {
-            if !still, let time = speed.time(0.85) {
+            let time = still ? nil : speed.time(0.85)
+            signs(time ?? 0)
+            if let time {
                 withAnimation(.timingCurve(0.45, 0.1, 0.5, 1, duration: time)) { written = 1 }
                 try? await Task.sleep(for: .seconds(time))
             } else {

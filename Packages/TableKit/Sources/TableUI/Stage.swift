@@ -26,7 +26,7 @@ struct Stage: View {
         ZStack(alignment: .bottom) {
             if let token {
                 DieTile(state: state, token: token, dock: dock, page: page, moves: moves, tears: moves && !inPlace) {
-                    state.dieStopped(on: token.id)
+                    state.dieStopped(on: token, early: $0)
                 } done: {
                     withAnimation(melting) { self.token = nil }
                     settle(token.id)
@@ -107,7 +107,8 @@ private struct DieTile: View {
     let moves: Bool
     /// The tile comes out of the dock's top edge; else it is at its place from the start.
     let tears: Bool
-    let stopped: () -> Void
+    /// The die stands on its face; true when a tap stopped it before its time.
+    let stopped: (Bool) -> Void
     let done: () -> Void
     @State private var risen = false
     @State private var left = 1.0
@@ -171,12 +172,15 @@ private struct DieTile: View {
             let time = speed.time(0.8) ?? 0
             if tears { withAnimation(.spring(response: speed.time(0.52) ?? 0.52, dampingFraction: 0.8)) { risen = true } }
             withAnimation(.linear(duration: time)) { left = 0 }
+            state.dieRolls(for: time)
             guard await wait(time) else { return }
         }
         // The second tap, or the one after the die has stopped by itself, clears the tile.
         if taps == 0 || !landed {
             landed = true
-            stopped()
+            // Where nothing moves, only the die's last knock is heard.
+            if !moves { state.dieRolls(for: 0) }
+            stopped(taps > 0)
             guard await wait(holds ? 3600 : moves ? 1 : 1.4) else { return }
         }
         done()

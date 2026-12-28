@@ -104,6 +104,7 @@ extension TableViewState {
     func open(_ line: StoryLine, drawing: PlaceDrawing?, asks: [ArtAhead.Ask], art: ArtCache?, quietly: Bool) async {
         let id = line.id ?? 0
         opening = Opening(id: id, name: line.text, look: line.look, drawing: drawing)
+        sounds?.play(.page)
         let clock = ContinuousClock()
         let start = clock.now
         var ready: Duration?

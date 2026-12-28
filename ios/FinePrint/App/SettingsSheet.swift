@@ -41,6 +41,7 @@ struct SettingsSheet: View {
                 }
                 SpeedSection(words: words.settings)
                 GameSection(words: words.settings)
+                SoundSection(words: words.settings.sound)
                 Section(words.settings.about) { about }
             }
             .navigationTitle(words.settings.title)

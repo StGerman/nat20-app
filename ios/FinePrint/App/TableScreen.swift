@@ -23,7 +23,7 @@ struct TableScreen: View {
                 // The arrivals book is its own page (CON-88): no bar of four, no story.
                 BookPage(book: book, state: store.view, language: screen.chrome.language, art: store.art, actions: actions)
                     // His questions count as the table's do, so the turn's vibration comes for them too.
-                    .onChange(of: screen.view.ask?.id, initial: true) { _, id in store.view.asked(id) }
+                    .onChange(of: screen.view.ask?.id, initial: true) { _, _ in store.view.asked(screen) }
             } else if let screen = store.screen {
                 TableFrame(screen: screen, state: store.view, art: store.art, actions: actions)
             } else {
@@ -44,6 +44,7 @@ struct TableScreen: View {
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             store.phase(.active)
+            store.view.sounds = .phone
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: store.view.felt) { _, felt in
