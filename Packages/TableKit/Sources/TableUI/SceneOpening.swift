@@ -100,11 +100,13 @@ private struct ChapterDrawing: View {
 
 extension TableViewState {
     /// Opens `line` (a new place's row) on the page, fetches what the place shows, and turns to the
-    /// scene once it is in, within the hold.
-    func open(_ line: StoryLine, drawing: PlaceDrawing?, asks: [ArtAhead.Ask], art: ArtCache?, quietly: Bool) async {
+    /// scene once it is in, within the hold. The bass begins on the turned page and plays on over the scene's
+    /// picture: the Narrator's words come with the place, so there is no wait for it to fill (decision 64).
+    func open(_ line: StoryLine, asks: [ArtAhead.Ask], art: ArtCache?, night: Bool, quietly: Bool) async {
         let id = line.id ?? 0
-        opening = Opening(id: id, name: line.text, look: line.look, drawing: drawing)
+        opening = Opening(id: id, name: line.text, look: line.look, drawing: line.chapterDrawing)
         sounds?.play(.page)
+        sounds?.tune(night ? .night : .day, after: 0.5)
         let clock = ContinuousClock()
         let start = clock.now
         var ready: Duration?

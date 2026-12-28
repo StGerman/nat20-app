@@ -100,13 +100,19 @@ public struct Playing: Equatable, Sendable {
 /// What plays them: the phone's speaker, or a test's list.
 @MainActor public protocol SoundOut: AnyObject {
     func play(_ playing: Playing)
-    /// What sounds now goes out at once.
+    /// What sounds now goes out at once; the bass goes on.
     func hush()
+    /// The bass, one tune at a time.
+    func tune(_ playing: Playing)
+    /// The bass goes out, not at once.
+    func fade()
+    /// The player listens to something of their own.
+    var othersPlay: Bool { get }
 }
 
 /// The things on the table (design §8.2): which take plays, how loud, and that two at once are one.
 @MainActor public final class Sounds {
-    /// The volume of the things, from 0 to 100.
+    /// The volume of the things, from 0 to 100. The bass has its own (`music`).
     public nonisolated static let effects = "sound.effects"
     public nonisolated static let usualVolume = 70.0
     /// Two within this many seconds are one, the heavier.
@@ -114,7 +120,7 @@ public struct Playing: Equatable, Sendable {
 
     private let saved: UserDefaults
     private let shelf: SoundShelf
-    private let out: any SoundOut
+    let out: any SoundOut
     private let clock: () -> Date
     /// Told of every sound asked for, heard or not: a simulator has no ear.
     private let told: (String) -> Void
@@ -157,21 +163,30 @@ public struct Playing: Equatable, Sendable {
 
     /// `lead` nil plays all of the file.
     private func sound(_ name: String, landsIn lead: Double?) {
-        let volume = (saved.object(forKey: Self.effects) as? Double ?? Self.usualVolume) / 100
-        guard volume > 0 else { return }
-        told(name)
-        guard let takes = shelf.takes[name], !takes.isEmpty else { return }
-        let count = played[name, default: 0]
-        played[name] = count + 1
-        // The takes go round, and each round is a little off the last: no die is thrown for it (Rule 4).
-        let take = takes[count % takes.count]
+        let volume = volume(Self.effects)
+        guard volume > 0, let (take, count) = next(name) else { return }
         var playing = Playing(take: take)
         if let lead, take.lands > 0 {
             (playing.skips, playing.waits) = (max(0, take.lands - max(lead, Self.breath)), max(0, lead - take.lands))
         }
+        // Each round is a little off the last: no die is thrown for it (Rule 4).
         playing.rate = 1 + 0.04 * (Self.drift(count, by: 0.618) - 0.5)
-        playing.gain = pow(volume, 1.6) * (1 - 0.16 * Self.drift(count, by: 0.414))
+        playing.gain = volume * (1 - 0.16 * Self.drift(count, by: 0.414))
         out.play(playing)
+    }
+
+    /// How loud the player set it, from 0 to 1, as the ear hears a slider.
+    func volume(_ key: String) -> Double {
+        pow((saved.object(forKey: key) as? Double ?? Self.usualVolume) / 100, 1.6)
+    }
+
+    /// The take to play now, and how many came before it: they go round. Nil in a build without the files.
+    func next(_ name: String) -> (take: SoundShelf.Take, count: Int)? {
+        told(name)
+        guard let takes = shelf.takes[name], !takes.isEmpty else { return nil }
+        let count = played[name, default: 0]
+        played[name] = count + 1
+        return (takes[count % takes.count], count)
     }
 
     /// How much of a landing is heard before it, at the least.

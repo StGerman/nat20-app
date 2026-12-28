@@ -9,33 +9,50 @@ extension Sounds {
     }()
 }
 
-/// "Sound" (design §8.2, decisions 65 and 66): how loud the things are, and which of three the player hears at the
-/// moments that come most.
+/// "Sound" (design §8.2, decisions 65 and 66): how loud the things are, which of three the player hears at the
+/// moments that come most, and how loud the bass is.
 struct SoundSection: View {
     let words: SoundWords
-    @AppStorage(Sounds.effects) private var effects = Sounds.usualVolume
 
     var body: some View {
         Section {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(words.effects).accessibilityHidden(true)
-                Slider(value: $effects, in: 0...100) {
-                    Text(words.effects)
-                } onEditingChanged: { moving in
-                    if !moving { Sounds.phone.sample(.turn) }
-                }
+            SoundVolume(title: words.effects, key: Sounds.effects) { Sounds.phone.sample(.turn) }
                 .accessibilityIdentifier("settings.effects")
-            }
             SoundChoice(title: words.turn, names: words.turns, sound: .turn)
             SoundChoice(title: words.worked, names: words.successes, sound: .worked)
             VStack(alignment: .leading, spacing: 12) {
                 SoundChoice(title: words.healed, names: words.healings, sound: .healed)
                 Text(words.tap).font(.footnote).foregroundStyle(.secondary)
             }
+            SoundVolume(title: words.music, key: Sounds.music) { Sounds.phone.sampleTune() }
+                .accessibilityIdentifier("settings.music")
         } header: {
             Text(words.title)
         } footer: {
             Text(words.silent)
+        }
+    }
+}
+
+/// A volume under the phone's own. Let go, it is heard as it is set.
+private struct SoundVolume: View {
+    let title: String
+    let sample: () -> Void
+    @AppStorage private var volume: Double
+
+    init(title: String, key: String, sample: @escaping () -> Void) {
+        (self.title, self.sample) = (title, sample)
+        _volume = AppStorage(wrappedValue: Sounds.usualVolume, key)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).accessibilityHidden(true)
+            Slider(value: $volume, in: 0...100) {
+                Text(title)
+            } onEditingChanged: { moving in
+                if !moving { sample() }
+            }
         }
     }
 }
@@ -100,15 +117,16 @@ struct SoundWords {
     let healed: String
     let healings: [String]
     let tap: String
+    let music: String
     let silent: String
 
     static let russian = SoundWords(
         title: "Звук", effects: "Эффекты", turn: "Твой ход", turns: ["Стук", "Кубики", "Чернильница"],
         worked: "Получилось", successes: ["Сталь", "Кружки", "Монета"], healed: "Полегчало", healings: ["Выдох", "Склянки", "Глоток"],
-        tap: "Нажми, чтобы послушать.", silent: "Когда телефон в беззвучном режиме, игра молчит.")
+        tap: "Нажми, чтобы послушать.", music: "Музыка", silent: "Когда телефон в беззвучном режиме, игра молчит.")
 
     static let english = SoundWords(
         title: "Sound", effects: "Effects", turn: "Your turn", turns: ["Knock", "Dice", "Inkwell"],
         worked: "It worked", successes: ["Steel", "Tankards", "Coin"], healed: "You feel better", healings: ["Breath", "Vials", "Gulp"],
-        tap: "Tap a sound to hear it.", silent: "When the phone is on silent, the game makes no sound.")
+        tap: "Tap a sound to hear it.", music: "Music", silent: "When the phone is on silent, the game makes no sound.")
 }
