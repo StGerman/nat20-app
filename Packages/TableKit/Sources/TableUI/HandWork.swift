@@ -57,16 +57,16 @@ struct HandRenderer: TextRenderer {
 /// table returns it struck, the pen crosses it. One struck before the page opened is simply crossed.
 struct ObservationRow: View {
     let line: BookScreen.Line
-    /// The question is open, and the word that offers the strike.
+    /// The question is open.
     let open: Bool
-    let word: String
+    let words: BookWords
     let send: (Wire.PlayerIntent) -> Void
     @State private var struck: Double
     @Environment(\.animationSpeed) private var speed
     @Environment(\.accessibilityReduceMotion) private var still
 
-    init(line: BookScreen.Line, open: Bool, word: String, send: @escaping (Wire.PlayerIntent) -> Void) {
-        (self.line, self.open, self.word, self.send) = (line, open, word, send)
+    init(line: BookScreen.Line, open: Bool, words: BookWords, send: @escaping (Wire.PlayerIntent) -> Void) {
+        (self.line, self.open, self.words, self.send) = (line, open, words, send)
         _struck = State(initialValue: line.struck ? 1 : 0)
     }
 
@@ -79,13 +79,13 @@ struct ObservationRow: View {
                 } label: {
                     HStack(spacing: 8) {
                         text
-                        Text(word).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
+                        Text(words.strike).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
                     }
                     .frame(minHeight: 44)
                     .overlay(alignment: .bottom) { Rectangle().fill(Theme.rule).frame(height: 1) }
                 }
                 .buttonStyle(.pressRow)
-                .accessibilityLabel("\(word): \(line.text)")
+                .accessibilityLabel("\(words.strike): \(line.text)")
             } else {
                 text
             }
@@ -95,7 +95,8 @@ struct ObservationRow: View {
         }
     }
 
-    private var text: some View { ClerksLine(text: line.text, struck: struck) }
+    /// The screen reader is told of the strike too.
+    private var text: some View { ClerksLine(text: line.text, struck: struck).accessibilityValue(struck > 0 ? words.struck : "") }
 }
 
 /// One of the clerk's lines: the small hand in the second ink.
