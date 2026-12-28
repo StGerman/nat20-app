@@ -132,7 +132,8 @@ import Testing
 
     @Test func healthIsNeededInAFightAndWhileHurt() throws {
         for (mode, hp, needed) in [("explore", 20, false), ("explore", 19, true), ("combat", 20, true)] {
-            #expect(HealthStand.Moment(try screen("explore", Self.panel(mode, hp: hp))) == .init(needed: needed, question: "a1"))
+            let screen = try screen("explore", Self.panel(mode, hp: hp))
+            #expect(HealthStand.Moment(screen, hero: screen.chrome.me) == .init(needed: needed, question: "a1"))
         }
     }
 
