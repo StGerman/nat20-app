@@ -83,9 +83,9 @@ struct HealthStand: Equatable {
 
         init(needed: Bool, question: String?) { (self.needed, self.question) = (needed, question) }
 
-        init(_ screen: Screen) {
-            let chrome = screen.chrome
-            self.init(needed: chrome.fight == true || chrome.me.map { $0.hp < $0.hpMax } ?? false, question: screen.view.ask?.id)
+        /// `hero` as the dock shows them, which is behind the table while a blow is still being told.
+        init(_ screen: Screen, hero: Chrome.Hero?) {
+            self.init(needed: screen.chrome.fight == true || hero.map { $0.hp < $0.hpMax } ?? false, question: screen.view.ask?.id)
         }
     }
 
