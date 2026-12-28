@@ -88,6 +88,10 @@ public final class TableViewState {
     public var heldFrom: Int?
     /// The player's own roll whose die has stopped: its line may come up (decision 55).
     private(set) var stoppedOn: String?
+    /// Where the die's tile stands on the screen while it does, whose roll it is, and the taps on it.
+    var tile: CGRect?
+    var tileRoll: String?
+    var tileTaps = 0
     /// The keyboard is up: the bar of four steps aside and the dock sits on the keyboard.
     var keyboardUp = false {
         // Whoever types has read: the last line moves up with the keyboard, clear of the dock.

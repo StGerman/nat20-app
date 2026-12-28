@@ -47,6 +47,8 @@ public struct TableFrame: View {
                     state.dockTop = $0
                 }
             }
+            .overlay { SolidStage(screen: screen, state: state, settle: actions.settle) }
+            .overlay { TileTouch(state: state) }
             // An open level-up choice is its own page over the table (CON-88), with the top bar on it, so
             // the player can still leave or open Settings.
             .overlay {

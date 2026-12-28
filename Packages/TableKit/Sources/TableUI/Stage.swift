@@ -25,7 +25,7 @@ struct Stage: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             if let token {
-                DieTile(token: token, dock: dock, middle: middle, moves: moves, tears: moves && !inPlace) {
+                DieTile(state: state, token: token, dock: dock, middle: middle, moves: moves, tears: moves && !inPlace) {
                     state.dieStopped(on: token.id)
                 } done: {
                     withAnimation(melting) { self.token = nil }
@@ -36,8 +36,11 @@ struct Stage: View {
             }
         }
         .onChange(of: staged?.id, initial: true) {
+            state.tileRoll = staged?.id
             // The last one melts where it stands, and the new one starts its own tile.
-            withAnimation(melting) { token = staged }
+            // Torn off, a tile is there at once, inside the dock: brought in with an animation, its glass would
+            // still be fading in when it is already at its place, and nothing would be seen to leave the dock.
+            if moves, !inPlace, token == nil { token = staged } else { withAnimation(melting) { token = staged } }
         }
     }
 
@@ -46,8 +49,50 @@ struct Stage: View {
     private var melting: Animation { moves ? .easeIn(duration: speed.time(0.28) ?? 0.28) : .fieldFade }
 }
 
+/// The stage under Reduce Transparency, on the page and not on the dock: there is no glass to share, and the
+/// system lays solid paper under the whole bar, up to the tile's top, so the story would be gone behind it.
+struct SolidStage: View {
+    let screen: Screen
+    let state: TableViewState
+    let settle: (String) -> Void
+    @Environment(\.accessibilityReduceTransparency) private var solid
+
+    var body: some View {
+        if solid {
+            GeometryReader { page in
+                Stage(
+                    screen: screen, state: state, settle: settle, dock: state.dockBottom - state.dockTop,
+                    middle: (state.dockBottom - state.topBarBottom) / 2
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, page.frame(in: .global).maxY - state.dockBottom)
+            }
+        }
+    }
+}
+
+/// The finger's way to the tile. The bar at the foot takes touches only inside its own bounds, and the tile
+/// stands over them, so the page above takes them for it. The tile itself stays the screen reader's button.
+struct TileTouch: View {
+    let state: TableViewState
+
+    var body: some View {
+        GeometryReader { page in
+            if let tile = state.tile {
+                let corner = page.frame(in: .global).origin
+                Color.clear.contentShape(Rectangle())
+                    .frame(width: tile.width, height: tile.height)
+                    .onTapGesture { state.tileTaps += 1 }
+                    .position(x: tile.midX - corner.x, y: tile.midY - corner.y)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// The tile and what turns on it. A tap stops the die at once on the same number, a second one clears it.
 private struct DieTile: View {
+    let state: TableViewState
     let token: RollToken
     let dock: CGFloat
     let middle: CGFloat
@@ -67,6 +112,8 @@ private struct DieTile: View {
 
     private static let drop: CGFloat = 44
 
+    /// The one a finger means: the tile before it may still be melting.
+    private var touched: Bool { state.tileRoll == token.id }
     private var dice: [Double] { token.d20.isEmpty ? [token.total] : token.d20 }
     private var die: CGFloat { dice.count == 1 ? 150 : 128 }
     private var up: Bool { risen || !tears }
@@ -92,10 +139,16 @@ private struct DieTile: View {
         .buttonStyle(BareStyle())
         .tableGlass(in: RoundedRectangle(cornerRadius: up ? 40 : Self.drop / 2))
         .glassEffectTransition(.materialize)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(dice.map { $0.formatted(.number.grouping(.never)) }.joined(separator: " · "))
         .accessibilityIdentifier("stage")
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: {
+            if touched { state.tile = $0 }
+        }
         .offset(y: height / 2 - centre)
+        .onChange(of: state.tileTaps) { if touched { taps += 1 } }
+        .onDisappear { if touched || state.tileRoll == nil { state.tile = nil } }
         .task(id: taps) { await play() }
     }
 

@@ -24,6 +24,7 @@ struct DockView: View {
     /// The bars stood in the open dock when the table's word on its suggestions came.
     @State private var barsStood = false
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.accessibilityReduceTransparency) private var solid
 
     private var dock: DockChrome { screen.chrome.dock }
     private var ended: Bool { dock.form == "ended" }
@@ -48,9 +49,11 @@ struct DockView: View {
                 height = $0
             }
             .overlay(alignment: .bottom) {
-                Stage(
-                    screen: screen, state: state, settle: actions.settle, dock: height,
-                    middle: (state.dockBottom - state.topBarBottom) / 2)
+                if !solid {
+                    Stage(
+                        screen: screen, state: state, settle: actions.settle, dock: height,
+                        middle: (state.dockBottom - state.topBarBottom) / 2)
+                }
             }
             // The dock and the die's tile are one glass while they touch. The portrait's circle and the bar of
             // four stay out of it: at rest they would run together with the dock.
