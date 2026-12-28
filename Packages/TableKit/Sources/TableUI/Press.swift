@@ -53,7 +53,17 @@ extension ButtonStyle where Self == PressStyle<RoundedRectangle> {
     }
 }
 
-/// The press as it is drawn. The shortest tap is still seen, so the way back waits until 0.1 s have passed.
+/// How a press looks, and how long it stands.
+enum PressLook {
+    /// A button shrinks to this under the finger; a row does not, and nothing does under Reduce Motion.
+    static func size(down: Bool, shrinks: Bool, still: Bool) -> Double { down && shrinks && !still ? 0.97 : 1 }
+
+    /// The shortest tap is still seen: a finger lifted after `seen` seconds leaves the button down until 0.1 s
+    /// have passed.
+    static func wait(after seen: Double) -> Double { max(0, 0.1 - seen) }
+}
+
+/// The press as it is drawn.
 private struct Pressing<S: Shape>: ViewModifier {
     let pressed: Bool
     let style: PressStyle<S>
@@ -68,7 +78,7 @@ private struct Pressing<S: Shape>: ViewModifier {
                 style.shape.fill(style.ground.step).padding(style.inset).opacity(down ? 1 : 0)
                     .allowsHitTesting(false).accessibilityHidden(true)
             }
-            .scaleEffect(down && style.shrinks && !still ? 0.97 : 1)
+            .scaleEffect(PressLook.size(down: down, shrinks: style.shrinks, still: still))
             // As the system's plain style shows a button that can't be pressed now.
             .opacity(enabled ? 1 : 0.5)
             .onChange(of: pressed) { _, pressed in
@@ -77,7 +87,7 @@ private struct Pressing<S: Shape>: ViewModifier {
                     withAnimation(.easeOut(duration: 0.08)) { down = true }
                 } else {
                     let seen = landed.duration(to: .now) / .seconds(1)
-                    withAnimation(.fieldSpring.delay(max(0, 0.1 - seen))) { down = false }
+                    withAnimation(.fieldSpring.delay(PressLook.wait(after: seen))) { down = false }
                 }
             }
     }
