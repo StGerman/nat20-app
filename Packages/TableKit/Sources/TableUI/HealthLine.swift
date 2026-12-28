@@ -12,6 +12,8 @@ struct HealthLine: View {
     /// The line is 28 high; the dock's padding above it and most of the gap under it make its touch
     /// area 44, never the row below.
     static let touch = EdgeInsets(top: 12, leading: 0, bottom: 4, trailing: 0)
+    /// Under a finger the line darkens inside the dock's glass, clear of its edge.
+    private static let darkens = EdgeInsets(top: 6, leading: -8, bottom: 0, trailing: -8)
 
     var body: some View {
         Button(action: open) {
@@ -31,7 +33,7 @@ struct HealthLine: View {
             .padding(Self.touch)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 12), on: .other, inset: Self.darkens, shrinks: false))
         .padding(.top, -Self.touch.top)
         .padding(.bottom, -Self.touch.bottom)
         .accessibilityLabel(hero.spoken)

@@ -42,7 +42,6 @@ struct HeroBeside: ViewModifier {
             Portrait(handle: hero.handle, name: hero.name, size: 40, art: hero.art)
                 .frame(width: max(size, 44), height: max(size, 44)).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(hero.name)
         .accessibilityHint(hero.hint)
         // No name either while they are off: the UI tests find a hidden view by it, a reader does not.
@@ -50,10 +49,10 @@ struct HeroBeside: ViewModifier {
         .accessibilityHidden(gone)
         .allowsHitTesting(!gone)
         if glass {
-            button.tableGlass(in: Circle())
+            button.glassButton(in: Circle())
         } else {
             // A finger's 44 around a circle of 40, whose edge stands on the lines' edge.
-            button.padding(.trailing, -2)
+            button.buttonStyle(PressStyle(in: Circle().inset(by: 2), on: .other)).padding(.trailing, -2)
         }
     }
 }

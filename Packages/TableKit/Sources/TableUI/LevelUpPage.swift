@@ -55,7 +55,7 @@ struct LevelUpPage: View {
                 RoundedRectangle(cornerRadius: 14).stroke(option.suggested ? Theme.accent : Theme.rule, lineWidth: option.suggested ? 2 : 1)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 14)))
         .accessibilityHint(option.suggested ? words.suggested : "")
     }
 }

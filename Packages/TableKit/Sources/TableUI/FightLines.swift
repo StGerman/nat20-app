@@ -33,7 +33,7 @@ struct FightLine: View {
             .background(Theme.fill, in: RoundedRectangle(cornerRadius: 16))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 16)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             [move.moveName ?? label.title, move.targetName ?? label.target, band, label.note, move.usesLeft ?? move.cost].compactMap(\.self)
@@ -111,6 +111,6 @@ struct FightHalves: View {
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.rule))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 14), on: .other))
     }
 }

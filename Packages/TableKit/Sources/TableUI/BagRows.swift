@@ -90,7 +90,7 @@ private struct BagButton: View {
                 .background(leads ? Theme.accent.opacity(0.12) : Theme.fill, in: Capsule())
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Capsule(), on: leads ? .other : .fill))
     }
 }
 
@@ -123,7 +123,7 @@ struct GivePanel: View {
                         .frame(minHeight: 56)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressRow)
                     .accessibilityIdentifier("give.\(friend.handle)")
                     Rectangle().fill(Theme.rule).frame(height: 1)
                 }
@@ -133,7 +133,7 @@ struct GivePanel: View {
                     Text(words.keep).font(.callout.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
                         .background(Theme.fill, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle(in: Capsule()))
                 .padding(.top, 8)
             }
             .padding(24)
@@ -165,7 +165,7 @@ struct SearchRow: View {
             .background(Theme.fill, in: RoundedRectangle(cornerRadius: 16))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 16)))
         .accessibilityIdentifier("dock.search")
     }
 }
@@ -185,7 +185,7 @@ struct FoundLine: View {
             .frame(minHeight: 32)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressRow)
         .accessibilityIdentifier("story.found")
     }
 }

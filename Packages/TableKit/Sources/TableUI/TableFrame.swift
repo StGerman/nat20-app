@@ -175,7 +175,7 @@ struct TopBar: View {
             Button(action: actions.leave) {
                 Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
             }
-            .tableGlass(in: Circle())
+            .glassButton(in: Circle())
             .accessibilityLabel(words.leave)
             .accessibilityIdentifier("table.leave")
             Spacer()
@@ -190,10 +190,9 @@ struct TopBar: View {
                 Label(words.settings, systemImage: "gearshape").font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12).frame(height: 44)
             }
-            .tableGlass(in: Capsule())
+            .glassButton(in: Capsule())
             .accessibilityIdentifier("table.settings")
         }
-        .buttonStyle(.plain)
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 12)
     }
@@ -236,7 +235,7 @@ struct BottomBar: View {
                 // The chosen page sits under a lens of glass, not a flat fill.
                 .modifier(Lens(on: state.page == page))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Capsule(), on: .other, shrinks: false))
         .accessibilityAddTraits(state.page == page ? .isSelected : [])
         .accessibilityValue(dot ?? "")
         .accessibilityIdentifier("bar.\(mark.rawValue)")

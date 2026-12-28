@@ -63,7 +63,7 @@ struct OpeningRow<Details: View>: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressRow)
         .accessibilityValue(open ? words.opened : words.closed)
         .accessibilityIdentifier(identifier)
         if open { details().padding(.bottom, 12).transition(.opacity) }

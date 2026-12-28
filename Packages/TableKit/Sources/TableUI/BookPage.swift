@@ -46,7 +46,7 @@ public struct BookPage: View {
                         Text(words.close).font(.body.weight(.semibold)).foregroundStyle(Theme.onAccent)
                             .frame(maxWidth: .infinity, minHeight: 56).background(Theme.accent, in: Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle(in: Capsule(), on: .other))
                     .accessibilityIdentifier("book.close")
                     Text(words.kept).font(.subheadline).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
                         .frame(minHeight: 44)
@@ -92,7 +92,7 @@ public struct BookPage: View {
             Button(action: actions.leave) {
                 Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 44, height: 44)
             }
-            .tableGlass(in: Circle())
+            .glassButton(in: Circle())
             .accessibilityLabel(words.leave)
             .accessibilityIdentifier("book.leave")
             Spacer()
@@ -100,9 +100,8 @@ public struct BookPage: View {
                 Label(words.settings, systemImage: "gearshape").font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12).frame(height: 44)
             }
-            .tableGlass(in: Capsule())
+            .glassButton(in: Capsule())
         }
-        .buttonStyle(.plain)
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 12)
     }
@@ -158,7 +157,7 @@ public struct BookPage: View {
                 .frame(minHeight: 44)
                 .overlay(alignment: .bottom) { Rectangle().fill(Theme.rule).frame(height: 1) }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressRow)
             .accessibilityLabel("\(words.strike): \(line.text)")
         } else {
             small(line.text, struck: line.struck)
@@ -191,7 +190,7 @@ public struct BookPage: View {
                         .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14))
                         .overlay { RoundedRectangle(cornerRadius: 14).stroke(Theme.rule) }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 14)))
             }
         }
         .accessibilityIdentifier("book.answers")
