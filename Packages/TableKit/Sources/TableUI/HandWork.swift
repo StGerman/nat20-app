@@ -185,7 +185,7 @@ struct Signature: View {
             }
             if holds { return }
             try? await Task.sleep(for: Self.stands)
-            if !Task.isCancelled { read() }
+            if !Task.isCancelled { withAnimation(speed.motion(0.35, still: still)) { read() } }
         }
     }
 }
