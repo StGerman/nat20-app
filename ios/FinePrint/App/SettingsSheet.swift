@@ -108,21 +108,23 @@ private struct SpeedSection: View {
     }
 }
 
-/// What moves at the table and how fast (design decisions 60 and 62). With Reduce Motion nothing moves, and
-/// there is nothing to choose.
+/// What the player may turn off at the table, and how fast it moves (design decisions 60 and 62). With Reduce
+/// Motion nothing moves, and there is no speed to choose.
 private struct GameSection: View {
     let words: SettingsWords
     @AppStorage(Preferences.animationSpeed) private var speed = AnimationSpeed.usual
+    @AppStorage(Preferences.lightEndTurn) private var lightEndTurn = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if !reduceMotion {
-            Section(words.inGame) {
+        Section(words.inGame) {
+            if !reduceMotion {
                 LabeledContent(words.animation, value: words.animations[speed] ?? "")
                 Slider(value: stop, in: 0...Double(AnimationSpeed.allCases.count - 1), step: 1) { Text(words.animation) }
                     .accessibilityValue(words.animations[speed] ?? "")
                     .accessibilityIdentifier("settings.animation")
             }
+            Toggle(words.lightEndTurn, isOn: $lightEndTurn)
         }
     }
 
