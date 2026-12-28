@@ -15,7 +15,7 @@ extension Sounds {
 
     /// The bass begins in so many seconds, in place of what it was playing. While another app plays, it steps aside.
     public func tune(_ what: Tune, after wait: Double = 0) {
-        if !out.othersPlay { bass(what, after: wait) }
+        if !out.othersPlay() { bass(what, after: wait) }
     }
 
     /// The low note in Settings: the player asks to hear it, whatever else plays.
@@ -28,6 +28,6 @@ extension Sounds {
     private func bass(_ what: Tune, after wait: Double) {
         let volume = volume(Self.music)
         guard volume > 0, let (take, _) = next(what.rawValue) else { return }
-        out.tune(Playing(take: take, waits: wait, gain: volume))
+        out.play(Playing(take: take, part: .bass, waits: wait, gain: volume))
     }
 }

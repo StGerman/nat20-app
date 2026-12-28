@@ -6,17 +6,21 @@ import Testing
 @testable import TableUI
 
 /// A speaker that writes down what it is given.
-@MainActor private final class Listener: SoundOut {
+@MainActor private final class Listener {
     var played: [Playing] = []
     var hushes = 0
     var tunes: [Playing] = []
-    var strokes: [Playing] = []
     var othersPlay = false
-    func stroke(_ playing: Playing) { strokes.append(playing) }
-    func tune(_ playing: Playing) { tunes.append(playing) }
-    func fade() {}
-    func play(_ playing: Playing) { played.append(playing) }
+    var pens: [Playing] = []
+    func play(_ playing: Playing) {
+        switch playing.part {
+        case .things: played.append(playing)
+        case .bass: tunes.append(playing)
+        case .pen: pens.append(playing)
+        }
+    }
     func hush() { hushes += 1 }
+    var out: SoundOut { SoundOut(play: play, hush: hush, fade: {}, othersPlay: { self.othersPlay }) }
     /// The files played, without their folder and ending.
     var names: [String] { played.map { $0.take.file.deletingPathExtension().lastPathComponent } }
 }
@@ -39,7 +43,7 @@ import Testing
         for name in Sound.allCases.flatMap(\.choices) + Tune.allCases.map(\.rawValue) + ["pen"] {
             takes[name] = (1...3).map { .init(file: URL(filePath: "/\(name)-\($0).wav"), lands: ["die", "sign"].contains(name) ? 0.5 : 0) }
         }
-        return Sounds(saved: saved, shelf: SoundShelf(takes: takes), out: tape, clock: { self.now }, told: told)
+        return Sounds(saved: saved, shelf: SoundShelf(takes: takes), out: tape.out, clock: { self.now }, told: told)
     }
 
     @Test func noTakeComesTwiceInARow() {
@@ -67,15 +71,16 @@ import Testing
         #expect(tape.names.last == "turn-knock-2")
     }
 
-    /// The last knock of the die is on the frame it stops: the file starts late, or waits.
+    /// The last knock of the die is on the frame it stops, at whatever rate this take runs: the file starts late, or waits.
     @Test func theDieLandsWhenItStops() {
         let table = table()
-        table.play(.die, landsIn: 0.4)
-        #expect(abs(tape.played[0].skips - 0.1) < 1e-9 && tape.played[0].waits == 0)
-        now += 5
-        table.play(.die, landsIn: 1.6)
-        #expect(tape.played[1].skips == 0 && abs(tape.played[1].waits - 1.1) < 1e-9)
-        now += 5
+        for lead in [0.4, 1.6] {
+            table.play(.die, landsIn: lead)
+            let playing = tape.played[tape.played.count - 1]
+            #expect(playing.rate != 1 && abs((playing.waits + 0.5 - playing.skips) / playing.rate - lead) < 1e-9)
+            #expect((playing.skips > 0) == (lead < 0.5) && (playing.waits > 0) == (lead > 0.5))
+            now += 5
+        }
         table.play(.die)
         #expect(abs(tape.played[2].skips - 0.48) < 1e-9, "where nothing moves only the last knock is heard")
     }
@@ -156,14 +161,14 @@ import Testing
         #expect(strokes.count == 4 && strokes.first == now, "a dash is no word")
         #expect(state.strokes(after: strokes[1] + 0.06) == Array(strokes[2...]), "what was written in silence stays silent")
         await state.scratch { .distantFuture }
-        #expect(tape.strokes.isEmpty)
+        #expect(tape.pens.isEmpty)
         for start in strokes { #expect(state.strokes(after: start).first == start) }
         saved.set(true, forKey: Sounds.pen)
         state.sounds?.stroke()
-        #expect(tape.strokes.count == 1 && tape.played.isEmpty && tape.tunes.isEmpty)
+        #expect(tape.pens.count == 1 && tape.played.isEmpty && tape.tunes.isEmpty)
         saved.set(0.0, forKey: Sounds.music)
         state.sounds?.stroke()
-        #expect(tape.strokes.count == 1)
+        #expect(tape.pens.count == 1)
     }
 
     /// By the table's own word for the place; a table without one has day.
@@ -207,7 +212,7 @@ import Testing
     @Test func aBuildWithoutTheFilesIsSilent() {
         #expect(SoundShelf(folder: nil).takes.isEmpty)
         #expect(SoundShelf(folder: URL(filePath: "/no/such/folder")).takes.isEmpty)
-        Sounds(saved: saved, shelf: SoundShelf(), out: tape).play(.turn)
+        Sounds(saved: saved, shelf: SoundShelf(), out: tape.out).play(.turn)
         #expect(tape.played.isEmpty)
     }
 

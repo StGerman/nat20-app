@@ -5,7 +5,9 @@ extension Sounds {
     /// The iPhone's things, from the files the build copied in. A build without them is silent (design §8.2).
     static let phone: Sounds = {
         let shelf = SoundShelf(folder: Bundle.main.url(forResource: "Sounds", withExtension: nil))
-        return Sounds(shelf: shelf, out: Speaker(shelf), told: { if Hooks.testing { Played.shared.sounds.append($0) } })
+        let speaker = Speaker(shelf)
+        let out = SoundOut(play: speaker.play, hush: speaker.hush, fade: speaker.fade, othersPlay: { speaker.othersPlay })
+        return Sounds(shelf: shelf, out: out, told: { if Hooks.testing { Played.shared.sounds.append($0) } })
     }()
 }
 

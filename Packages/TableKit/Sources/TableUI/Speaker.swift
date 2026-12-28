@@ -3,7 +3,7 @@ import AVFoundation
 /// The phone's speaker (design §8.2, "How it plays"): a few voices into one mixer, a little louder than the files
 /// are, and a limiter after it, as on the page the sounds were chosen on. The bass has a voice of its own.
 /// The files are read when it is made.
-@MainActor public final class Speaker: SoundOut {
+@MainActor public final class Speaker {
     private struct Voice {
         let player = AVAudioPlayerNode()
         let speed = AVAudioUnitVarispeed()
@@ -38,18 +38,17 @@ import AVFoundation
     }
 
     public func play(_ playing: Playing) {
-        sound(playing, with: voices[next])
-        next = (next + 1) % voices.count
-    }
-
-    public func stroke(_ playing: Playing) {
-        sound(playing, with: pens[nextPen])
-        nextPen = (nextPen + 1) % pens.count
-    }
-
-    public func tune(_ playing: Playing) {
-        fading?.cancel()
-        sound(playing, with: bass)
+        switch playing.part {
+        case .things:
+            sound(playing, with: voices[next])
+            next = (next + 1) % voices.count
+        case .bass:
+            fading?.cancel()
+            sound(playing, with: bass)
+        case .pen:
+            sound(playing, with: pens[nextPen])
+            nextPen = (nextPen + 1) % pens.count
+        }
     }
 
     private func sound(_ playing: Playing, with voice: Voice) {

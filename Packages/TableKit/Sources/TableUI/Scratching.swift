@@ -7,7 +7,7 @@ extension Sounds {
     public nonisolated static let pen = "sound.pen"
 
     func stroke() {
-        if saved.bool(forKey: Self.pen), !out.othersPlay { scratch() }
+        if saved.bool(forKey: Self.pen), !out.othersPlay() { scratch() }
     }
 
     /// The pen as it is turned on in Settings: four words.
@@ -22,9 +22,9 @@ extension Sounds {
     private func scratch() {
         let volume = volume(Self.music)
         guard volume > 0, let (take, count) = next("pen") else { return }
-        var playing = Playing(take: take)
-        vary(&playing, count, volume)
-        out.stroke(playing)
+        var playing = varied(take, count, volume)
+        playing.part = .pen
+        out.play(playing)
     }
 }
 

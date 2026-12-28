@@ -86,10 +86,14 @@ public struct SoundShelf: Equatable, Sendable {
 
 /// One playing of a take: from where in it, after how long, and how it differs from the time before.
 public struct Playing: Equatable, Sendable {
+    /// Who plays it. The bass plays one tune at a time.
+    public enum Part: Sendable { case things, bass, pen }
+
     public let take: SoundShelf.Take
+    public var part = Part.things
     /// Seconds of the file left out, so that it lands in time.
     public var skips = 0.0
-    /// Seconds of silence before it.
+    /// Seconds of silence before it, at the file's own rate.
     public var waits = 0.0
     /// How much faster it runs, and so how much higher it is: 1 is as recorded.
     public var rate = 1.0
@@ -98,18 +102,20 @@ public struct Playing: Equatable, Sendable {
 }
 
 /// What plays them: the phone's speaker, or a test's list.
-@MainActor public protocol SoundOut: AnyObject {
-    func play(_ playing: Playing)
-    /// What sounds now goes out at once; the bass goes on.
-    func hush()
-    /// The bass, one tune at a time.
-    func tune(_ playing: Playing)
-    /// The Narrator's pen on the paper.
-    func stroke(_ playing: Playing)
+@MainActor public struct SoundOut {
+    let play: (Playing) -> Void
+    /// What sounds of the things goes out at once.
+    let hush: () -> Void
     /// The bass goes out, not at once.
-    func fade()
+    let fade: () -> Void
     /// The player listens to something of their own.
-    var othersPlay: Bool { get }
+    let othersPlay: () -> Bool
+
+    public init(
+        play: @escaping (Playing) -> Void, hush: @escaping () -> Void, fade: @escaping () -> Void, othersPlay: @escaping () -> Bool
+    ) {
+        (self.play, self.hush, self.fade, self.othersPlay) = (play, hush, fade, othersPlay)
+    }
 }
 
 /// The things on the table (design §8.2): which take plays, how loud, and that two at once are one.
@@ -122,7 +128,7 @@ public struct Playing: Equatable, Sendable {
 
     let saved: UserDefaults
     private let shelf: SoundShelf
-    let out: any SoundOut
+    let out: SoundOut
     private let clock: () -> Date
     /// Told of every sound asked for, heard or not: a simulator has no ear.
     private let told: (String) -> Void
@@ -131,7 +137,7 @@ public struct Playing: Equatable, Sendable {
     private var played: [String: Int] = [:]
 
     public init(
-        saved: UserDefaults = .standard, shelf: SoundShelf, out: any SoundOut, clock: @escaping () -> Date = { .now },
+        saved: UserDefaults = .standard, shelf: SoundShelf, out: SoundOut, clock: @escaping () -> Date = { .now },
         told: @escaping (String) -> Void = { _ in }
     ) {
         (self.saved, self.shelf, self.out, self.clock, self.told) = (saved, shelf, out, clock, told)
@@ -167,18 +173,19 @@ public struct Playing: Equatable, Sendable {
     private func sound(_ name: String, landsIn lead: Double?) {
         let volume = volume(Self.effects)
         guard volume > 0, let (take, count) = next(name) else { return }
-        var playing = Playing(take: take)
+        var playing = varied(take, count, volume)
         if let lead, take.lands > 0 {
+            // In seconds of the file, which run at the playing's own rate, the silence before it too.
+            let lead = lead * playing.rate
             (playing.skips, playing.waits) = (max(0, take.lands - max(lead, Self.breath)), max(0, lead - take.lands))
         }
-        vary(&playing, count, volume)
         out.play(playing)
     }
 
     /// Each round of the takes is a little off the last: no die is thrown for it (Rule 4).
-    func vary(_ playing: inout Playing, _ count: Int, _ volume: Double) {
-        playing.rate = 1 + 0.04 * (Self.drift(count, by: 0.618) - 0.5)
-        playing.gain = volume * (1 - 0.16 * Self.drift(count, by: 0.414))
+    func varied(_ take: SoundShelf.Take, _ count: Int, _ volume: Double) -> Playing {
+        let rate = 1 + 0.04 * (Self.drift(count, by: 0.618) - 0.5)
+        return Playing(take: take, rate: rate, gain: volume * (1 - 0.16 * Self.drift(count, by: 0.414)))
     }
 
     /// How loud the player set it, from 0 to 1, as the ear hears a slider.
