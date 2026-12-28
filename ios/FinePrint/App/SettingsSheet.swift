@@ -9,7 +9,6 @@ struct SettingsSheet: View {
     let account: Account
     let developer: () -> Void
     @AppStorage(Preferences.appearance) private var appearance = Preferences.Appearance.phone
-    @AppStorage(Preferences.vibrate) private var vibrate = true
     @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
     @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
     @State private var taps = 0
@@ -39,7 +38,6 @@ struct SettingsSheet: View {
                         Text(words.settings.light).tag(Preferences.Appearance.light)
                         Text(words.settings.dark).tag(Preferences.Appearance.dark)
                     }
-                    Toggle(words.settings.vibrate, isOn: $vibrate)
                 }
                 SpeedSection(words: words.settings)
                 GameSection(words: words.settings)
@@ -113,6 +111,7 @@ private struct SpeedSection: View {
 private struct GameSection: View {
     let words: SettingsWords
     @AppStorage(Preferences.animationSpeed) private var speed = AnimationSpeed.usual
+    @AppStorage(Preferences.vibrate) private var vibrate = true
     @AppStorage(Preferences.lightEndTurn) private var lightEndTurn = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -124,6 +123,7 @@ private struct GameSection: View {
                     .accessibilityValue(words.animations[speed] ?? "")
                     .accessibilityIdentifier("settings.animation")
             }
+            Toggle(words.vibrate, isOn: $vibrate).accessibilityIdentifier("settings.vibrate")
             Toggle(words.lightEndTurn, isOn: $lightEndTurn).accessibilityIdentifier("settings.lightEndTurn")
         }
     }

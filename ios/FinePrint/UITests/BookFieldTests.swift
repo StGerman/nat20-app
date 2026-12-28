@@ -52,6 +52,7 @@ final class BookFieldTests: AppTestCase {
         XCTAssertTrue(signature.waitForExistence(timeout: patience))
         XCTAssertEqual(signature.label, "Ann")
         XCTAssertFalse(app.buttons["book.close"].exists, "the title page waits for the signature")
+        XCTAssertTrue(settles { felt(app) == "signed" }, felt(app))
         keep(app, "the book is signed")
     }
 
