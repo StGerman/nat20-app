@@ -8,6 +8,7 @@ enum Preferences {
     static let voice = "voice"
     static let textSpeed = "textSpeed"
     static let animationSpeed = "animationSpeed"
+    static let lightEndTurn = "lightEndTurn"
     /// The developer's, until Stas has chosen how the die's tile comes in (design decision 61).
     static let dieInPlace = "dieInPlace"
 

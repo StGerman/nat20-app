@@ -14,6 +14,8 @@ struct DockLines: View {
     let art: ArtCache?
     let actions: TableActions
 
+    @Environment(\.lightsEndTurn) private var lights
+
     private var dock: DockChrome { screen.chrome.dock }
 
     var body: some View {
@@ -116,7 +118,7 @@ struct DockLines: View {
         VStack(spacing: 6) {
             // The turn's main move is made: one told line, no list (decision 32).
             if dock.mainMade {
-                Text(dock.bonusLeft ? words.mainMade : words.mainMadeAlone)
+                Text(dock.saysMore(lights) ? words.mainMade : words.mainMadeAlone)
                     .font(.subheadline).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("dock.mainMade")
@@ -125,10 +127,21 @@ struct DockLines: View {
                 FightLine(move: move, band: band(move), art: art) { actions.send(.option(.init(number: move.number))) }
             }
             FightHalves(
-                more: dock.more, endTurn: dock.endTurn, openMore: { state.overlay = .moves },
+                more: dock.more, endTurn: dock.endTurn, lit: state.endTurnLights(screen, on: lights),
+                openMore: { state.overlay = .moves },
                 end: { actions.send(.option(.init(number: $0))) })
         }
     }
+}
+
+extension DockChrome {
+    /// The turn's main move is made and the dock has no line to offer, neither a strike nor a healing: "End
+    /// turn" lights up (decision 57). What stands in "What else" does not count.
+    var nothingOffered: Bool { mainMade && (fightLines ?? chips).isEmpty }
+
+    /// "You still have time for something small." Beside a lit "End turn" it would be a second answer, so there
+    /// it stands only over a line the dock offers.
+    func saysMore(_ lights: Bool) -> Bool { bonusLeft && !(lights && nothingOffered) }
 }
 
 extension DockLines {

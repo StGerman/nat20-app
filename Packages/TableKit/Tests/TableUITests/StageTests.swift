@@ -35,8 +35,10 @@ import Testing
         #expect(StoryItem.all(screen, heldFrom: state.held(screen)).count == 1)
         state.dieStopped(on: "r6")
         #expect(state.held(screen) == line, "another roll's die")
+        #expect(state.dieTurns(screen), "\"End turn\" waits for it too")
         state.dieStopped(on: "r7")
         #expect(state.held(screen) == nil)
+        #expect(!state.dieTurns(screen))
         #expect(StoryItem.all(screen, heldFrom: state.held(screen)).count == 2)
     }
 

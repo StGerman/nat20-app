@@ -29,6 +29,68 @@ final class MotionTests: AppTestCase {
         XCTAssertTrue(die.waitForNonExistence(timeout: patience))
     }
 
+    /// Decisions 57 and 60: the main move is made and the dock has nothing to offer, so "End turn" fills with the
+    /// accent, until the player turns that off in Settings.
+    func testEndTurnLightsUpUntilThePlayerTurnsItOff() throws {
+        let choices =
+            #"[{"about":{"id":"end_turn"},"act":{"kind":"end_turn"},"label":"End turn","number":1},"#
+            + #"{"about":{"id":"dash"},"act":{"decision":{"option_id":"dash"},"kind":"submit"},"label":"Dash","number":2}]"#
+        let budget = #"{"action":0,"bonus_action":1,"movement_ft":30,"reaction":1,"speed_ft":30}"#
+        let table = try FakeTable(
+            party: Tale.party,
+            Tale.told + [
+                #"{"seq":15,"event":{"kind":"options","lines":[],"budget":\#(budget),"choices":\#(choices)}}"#,
+                #"{"message":{"id":"a1","prompt":{"kind":"combat_turn"},"type":"ask"}}"#,
+            ])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        let end = app.buttons["End turn"]
+        // All of it is read, so the moves open by themselves; "Read on" shows only while the phone catches up.
+        XCTAssertTrue(hittable(end))
+        let made = app.staticTexts["dock.mainMade"]
+        XCTAssertTrue(settles { accented(end) }, "the app starts with the light on")
+        XCTAssertEqual(made.label, "Your main move this turn is made.")
+        keep(app, "End turn lights up")
+
+        turnsTheLight(app, to: "0")
+        XCTAssertTrue(settles { inView(end) && !accented(end) }, "quiet, as it was")
+        XCTAssertEqual(made.label, "Your main move this turn is made. You still have time for something small.")
+        keep(app, "End turn quiet")
+        // On comes last: it is what the app starts with.
+        turnsTheLight(app, to: "1")
+        XCTAssertTrue(settles { inView(end) && accented(end) })
+    }
+
+    /// Settings, and back to the table.
+    private func turnsTheLight(_ app: XCUIApplication, to value: String) {
+        app.buttons["table.settings"].tap()
+        let light = app.switches["settings.lightEndTurn"]
+        for _ in 0..<4 where !inView(light) { app.swipeUp() }
+        // The row is the switch to the tests, and only its trailing end turns it.
+        light.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertTrue(settles { light.value as? String == value }, "it says \(light.value ?? "nothing")")
+        app.buttons["Done"].tap()
+    }
+
+    /// Whether a button is filled with the accent, an orange in light and dark, near its leading edge, where it
+    /// has neither mark nor word. The glass and the paper behind it are all but grey.
+    private func accented(_ button: XCUIElement) -> Bool {
+        guard let picture = button.screenshot().image.cgImage,
+            let spot = picture.cropping(to: CGRect(x: picture.width / 12, y: picture.height / 2, width: 1, height: 1)),
+            let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { return false }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let drawn = pixel.withUnsafeMutableBytes { bytes in
+            let page = CGContext(
+                data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            page?.draw(spot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return page != nil
+        }
+        return drawn && Int(pixel[0]) - Int(pixel[2]) > 100
+    }
+
     /// Decision 62: four stops, and the app starts at "fast".
     func testTheAnimationSpeedIsChosenInSettings() throws {
         let table = try FakeTable(party: Tale.party, [Tale.saying(1, "I knock.")])
