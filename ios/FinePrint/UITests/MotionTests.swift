@@ -132,6 +132,10 @@ final class MotionTests: AppTestCase {
         XCTAssertTrue(settles { knock.isSelected })
         app.buttons["Done"].tap()
         XCTAssertTrue(settles { heard(app) == "turn-dice turn-dice turn-knock" }, heard(app))
+        // The Narrator's pen writes four words as it is turned on (decision 67), and is off again after.
+        turns(app, "settings.pen", to: "1")
+        XCTAssertTrue(settles { heard(app).hasSuffix("turn-knock pen pen pen pen") }, heard(app))
+        turns(app, "settings.pen", to: "0")
     }
 
     /// Decision 62: four stops, and the app starts at "fast".

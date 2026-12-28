@@ -10,7 +10,9 @@ import Testing
     var played: [Playing] = []
     var hushes = 0
     var tunes: [Playing] = []
+    var strokes: [Playing] = []
     var othersPlay = false
+    func stroke(_ playing: Playing) { strokes.append(playing) }
     func tune(_ playing: Playing) { tunes.append(playing) }
     func fade() {}
     func play(_ playing: Playing) { played.append(playing) }
@@ -34,7 +36,7 @@ import Testing
 
     private func table(told: @escaping (String) -> Void = { _ in }) -> Sounds {
         var takes: [String: [SoundShelf.Take]] = [:]
-        for name in Sound.allCases.flatMap(\.choices) + Tune.allCases.map(\.rawValue) {
+        for name in Sound.allCases.flatMap(\.choices) + Tune.allCases.map(\.rawValue) + ["pen"] {
             takes[name] = (1...3).map { .init(file: URL(filePath: "/\(name)-\($0).wav"), lands: ["die", "sign"].contains(name) ? 0.5 : 0) }
         }
         return Sounds(saved: saved, shelf: SoundShelf(takes: takes), out: tape, clock: { self.now }, told: told)
@@ -134,6 +136,34 @@ import Testing
         saved.set(0.0, forKey: Sounds.music)
         table.sampleTune()
         #expect(tape.tunes.count == 3 && tape.played.isEmpty)
+    }
+
+    /// The Narrator's pen (decision 67): off until it is turned on, with the bass's volume, and never for others.
+    @Test func thePenScratchesTheNarratorsWords() async {
+        func writing(_ beat: Beat) -> TableViewState {
+            var line = StoryLine(beat, "Волк — у телеги. Тихо.")
+            line.id = 1
+            let state = TableViewState()
+            state.sounds = table()
+            state.speed = .fast
+            state.tell([.line(line, look: RowLook(), key: 1)], at: now)
+            state.write(at: now)
+            return state
+        }
+        #expect(writing(.speech).strokes(after: now).isEmpty)
+        let state = writing(.narration)
+        let strokes = state.strokes(after: now)
+        #expect(strokes.count == 4 && strokes.first == now, "a dash is no word")
+        #expect(state.strokes(after: strokes[1] + 0.06) == Array(strokes[2...]), "what was written in silence stays silent")
+        await state.scratch { .distantFuture }
+        #expect(tape.strokes.isEmpty)
+        for start in strokes { #expect(state.strokes(after: start).first == start) }
+        saved.set(true, forKey: Sounds.pen)
+        state.sounds?.stroke()
+        #expect(tape.strokes.count == 1 && tape.played.isEmpty && tape.tunes.isEmpty)
+        saved.set(0.0, forKey: Sounds.music)
+        state.sounds?.stroke()
+        #expect(tape.strokes.count == 1)
     }
 
     /// By the table's own word for the place; a table without one has day.

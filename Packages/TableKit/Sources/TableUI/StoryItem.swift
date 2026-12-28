@@ -46,6 +46,11 @@ enum StoryItem: Identifiable {
         return [.narration, .speech, .act].contains(line.beat) ? line.text : nil
     }
 
+    /// The Narrator's own words.
+    var narrated: Bool {
+        if case .line(let line, _, _) = self { line.beat == .narration } else { false }
+    }
+
     /// The line's own id in the story; nil for a held one and for every other row.
     var line: Int? {
         if case .line(let line, _, _) = self { line.id } else { nil }

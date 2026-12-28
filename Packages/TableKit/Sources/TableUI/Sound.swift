@@ -104,6 +104,8 @@ public struct Playing: Equatable, Sendable {
     func hush()
     /// The bass, one tune at a time.
     func tune(_ playing: Playing)
+    /// The Narrator's pen on the paper.
+    func stroke(_ playing: Playing)
     /// The bass goes out, not at once.
     func fade()
     /// The player listens to something of their own.
@@ -112,13 +114,13 @@ public struct Playing: Equatable, Sendable {
 
 /// The things on the table (design §8.2): which take plays, how loud, and that two at once are one.
 @MainActor public final class Sounds {
-    /// The volume of the things, from 0 to 100. The bass has its own (`music`).
+    /// The volume of the things, from 0 to 100. The bass and the pen have their own (`music`).
     public nonisolated static let effects = "sound.effects"
     public nonisolated static let usualVolume = 70.0
     /// Two within this many seconds are one, the heavier.
     private static let together = 0.5
 
-    private let saved: UserDefaults
+    let saved: UserDefaults
     private let shelf: SoundShelf
     let out: any SoundOut
     private let clock: () -> Date
@@ -169,10 +171,14 @@ public struct Playing: Equatable, Sendable {
         if let lead, take.lands > 0 {
             (playing.skips, playing.waits) = (max(0, take.lands - max(lead, Self.breath)), max(0, lead - take.lands))
         }
-        // Each round is a little off the last: no die is thrown for it (Rule 4).
+        vary(&playing, count, volume)
+        out.play(playing)
+    }
+
+    /// Each round of the takes is a little off the last: no die is thrown for it (Rule 4).
+    func vary(_ playing: inout Playing, _ count: Int, _ volume: Double) {
         playing.rate = 1 + 0.04 * (Self.drift(count, by: 0.618) - 0.5)
         playing.gain = volume * (1 - 0.16 * Self.drift(count, by: 0.414))
-        out.play(playing)
     }
 
     /// How loud the player set it, from 0 to 1, as the ear hears a slider.

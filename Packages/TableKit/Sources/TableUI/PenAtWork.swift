@@ -33,6 +33,7 @@ struct PenAtWork: ViewModifier {
                 try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
                 if !Task.isCancelled { state.turnToNext() }
             }
+            .task(id: state.pen.until) { await state.scratch() }
     }
 
     private func tell() { state.hear(screen) }

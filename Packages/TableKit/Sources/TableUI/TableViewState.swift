@@ -61,7 +61,7 @@ public final class TableViewState {
     /// Reduce Motion or VoiceOver: every row lands whole.
     @ObservationIgnored var wholeRows = false
     /// The story as last told, for the pen to go on with when a row is done.
-    @ObservationIgnored private var story: [StoryItem] = []
+    @ObservationIgnored private(set) var story: [StoryItem] = []
     /// The last line `stand` knows of; a newer one is not laid out yet.
     private(set) var laidOut: Int?
     /// Count the taps that ask the story for its foot, and for its next page.
@@ -109,6 +109,8 @@ public final class TableViewState {
     /// What the things on the table sound with (decision 63); none in a test or a preview.
     @ObservationIgnored public var sounds: Sounds?
     @ObservationIgnored var knock = Knock()
+    /// The last word the Narrator's pen was heard at, by when it began.
+    @ObservationIgnored var stroked = Date.distantPast
 
     public init(mapSeen: Bool = false) {
         self.mapSeen = mapSeen
