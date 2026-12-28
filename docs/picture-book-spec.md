@@ -24,7 +24,7 @@ The Fine Print app is a frame around the table's web page. Stas decided on 2026-
 | A list of tables to sit at | Needs a deployed table server; designed with it (Stas, 2026-12-04) |
 | Dynamic Island, Live Activity, "Whose turn?" | No row until Stas asks (design §13) |
 | Tap the plan to move; the chrome die | Needs a wire intent with a point; die is wireframe only (decision 5) |
-| More settings: die, language, text size | Four groups: the Narrator's voice was added on Stas's ask of 2026-12-17, which changes "three groups and no more" (2026-12-04); text size, motion and language follow the phone |
+| More settings: the die's look, language, text size | Five groups: the Narrator's voice was added on Stas's ask of 2026-12-17, which changes "three groups and no more" (2026-12-04), and "In the game" on his ask of 2026-12-28; text size, motion and language follow the phone |
 | Pause, anywhere | No control, no command, no paused state (Stas, 2026-12-04: «Убираем паузу совсем она не нужна»). Session management, if it is ever needed, is its own task later; no row now |
 | Tutorials and one-time hints | None in this design; the map legend is the map's legend, not a hint (P3) |
 | Vera's two stops: a Claude Pro plan, and how the game gets onto a Mac | Decision 0091 (Stas) and Friends and Family; quoted in design §16 |
@@ -81,8 +81,11 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 | | How much of your plan is left | Opens chatgpt.com/settings/usage in a browser sheet over the app |
 | | Sign out | Signs out at once, no confirmation (nothing is lost; A1 and the notice handle it) |
 | Reading | Appearance: As on the phone, Light, Dark | Applies at once to every screen, the map's dark sheet included; kept across launches |
-| | Vibrate at big moments | On by default; one switch for five moments: a question opens for the player, the hero's own die stops, the hero loses Hit Points, the Mac's code is read, the arrivals book is signed. Nothing on buttons or others' turns (design §8.1, decision 59; until it is built: "Vibrate when it is your turn", the first moment alone) |
+| | Vibrate when it is your turn | On by default; one light vibration when a question opens for the player, nothing on others' turns. Gives way to "Vibrate at big moments" below (design decision 59) |
 | | Text speed: a slider with 120, 240, 360, 480 words a minute and "at once" | 360 by default; applies from the next word; a line under it is written at the chosen speed. Hidden under Reduce Motion and VoiceOver (from 2026-12-26, design decision 46) |
+| In the game (added 2026-12-28, design §8.1, decision 60) | Vibrate at big moments | On by default; one switch for five moments: a question opens for the player, the hero's own die stops, the hero loses Hit Points, the Mac's code is read, the arrivals book is signed. Nothing on buttons or others' turns |
+| | How long the die rolls: a slider with "at once", 0.4 s, 0.8 s and 1.6 s | 0.8 s by default; applies from the next roll; a die under it turns at the chosen length and stops on the same face each time. Hidden under Reduce Motion |
+| | Light up "End turn" in a fight | On by default; off, the button stays quiet all turn |
 | About | Version | Shows the version; seven taps turn developer mode on (§5.5) |
 | | Credits and licences | A page with the SRD 5.2.1 attribution from nat20-table `NOTICE.md` word for word, Literata's OFL, the marks' ISC licence |
 | | Developer | Only while developer mode is on |
