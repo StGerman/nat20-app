@@ -86,10 +86,14 @@ public struct SoundShelf: Equatable, Sendable {
 
 /// One playing of a take: from where in it, after how long, and how it differs from the time before.
 public struct Playing: Equatable, Sendable {
+    /// Who plays it. The bass plays one tune at a time.
+    public enum Part: Sendable { case things, bass }
+
     public let take: SoundShelf.Take
+    public var part = Part.things
     /// Seconds of the file left out, so that it lands in time.
     public var skips = 0.0
-    /// Seconds of silence before it.
+    /// Seconds of silence before it, at the file's own rate.
     public var waits = 0.0
     /// How much faster it runs, and so how much higher it is: 1 is as recorded.
     public var rate = 1.0
@@ -98,16 +102,16 @@ public struct Playing: Equatable, Sendable {
 }
 
 /// What plays them: the phone's speaker, or a test's list.
-@MainActor public protocol SoundOut: AnyObject {
-    func play(_ playing: Playing)
-    /// What sounds now goes out at once; the bass goes on.
-    func hush()
-    /// The bass, one tune at a time.
-    func tune(_ playing: Playing)
-    /// The bass goes out, not at once.
-    func fade()
+@MainActor public struct SoundOut {
+    let play: (Playing) -> Void
+    /// This part goes out: the things at once, the bass in a third of a second.
+    let hush: (Playing.Part) -> Void
     /// The player listens to something of their own.
-    var othersPlay: Bool { get }
+    let othersPlay: () -> Bool
+
+    public init(play: @escaping (Playing) -> Void, hush: @escaping (Playing.Part) -> Void, othersPlay: @escaping () -> Bool) {
+        (self.play, self.hush, self.othersPlay) = (play, hush, othersPlay)
+    }
 }
 
 /// The things on the table (design §8.2): which take plays, how loud, and that two at once are one.
@@ -120,7 +124,7 @@ public struct Playing: Equatable, Sendable {
 
     private let saved: UserDefaults
     private let shelf: SoundShelf
-    let out: any SoundOut
+    let out: SoundOut
     private let clock: () -> Date
     /// Told of every sound asked for, heard or not: a simulator has no ear.
     private let told: (String) -> Void
@@ -129,7 +133,7 @@ public struct Playing: Equatable, Sendable {
     private var played: [String: Int] = [:]
 
     public init(
-        saved: UserDefaults = .standard, shelf: SoundShelf, out: any SoundOut, clock: @escaping () -> Date = { .now },
+        saved: UserDefaults = .standard, shelf: SoundShelf, out: SoundOut, clock: @escaping () -> Date = { .now },
         told: @escaping (String) -> Void = { _ in }
     ) {
         (self.saved, self.shelf, self.out, self.clock, self.told) = (saved, shelf, out, clock, told)
@@ -142,7 +146,7 @@ public struct Playing: Equatable, Sendable {
             let ends = last.what == .die && (what == .die || what.tellsADie)
             guard ends || what.rawValue > last.what.rawValue else { return }
             // The die that has landed rings on under what it came to; one stopped halfway gives way.
-            if !ends || now.timeIntervalSince(last.lands) < -0.05 { out.hush() }
+            if !ends || now.timeIntervalSince(last.lands) < -0.05 { out.hush(.things) }
         }
         last = (what, now + lead)
         sound(chosen(what), landsIn: lead)
@@ -150,7 +154,7 @@ public struct Playing: Equatable, Sendable {
 
     /// Played in Settings to be heard: over any other, whatever came before.
     public func sample(_ what: Sound) {
-        out.hush()
+        out.hush(.things)
         last = nil
         sound(chosen(what), landsIn: nil)
     }
@@ -166,11 +170,13 @@ public struct Playing: Equatable, Sendable {
         let volume = volume(Self.effects)
         guard volume > 0, let (take, count) = next(name) else { return }
         var playing = Playing(take: take)
-        if let lead, take.lands > 0 {
-            (playing.skips, playing.waits) = (max(0, take.lands - max(lead, Self.breath)), max(0, lead - take.lands))
-        }
         // Each round is a little off the last: no die is thrown for it (Rule 4).
         playing.rate = 1 + 0.04 * (Self.drift(count, by: 0.618) - 0.5)
+        if let lead, take.lands > 0 {
+            // In seconds of the file, which run at the playing's own rate, the silence before it too.
+            let lead = lead * playing.rate
+            (playing.skips, playing.waits) = (max(0, take.lands - max(lead, Self.breath)), max(0, lead - take.lands))
+        }
         playing.gain = volume * (1 - 0.16 * Self.drift(count, by: 0.414))
         out.play(playing)
     }
