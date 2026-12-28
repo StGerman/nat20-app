@@ -72,6 +72,9 @@ private struct HealthGauge: View {
             if case .blow(let from) = change {
                 let gone = draining == number
                 LostPart(from: part, to: gone && moves ? part : from).fill(Theme.harm.opacity(0.4)).opacity(gone && !moves ? 0 : 1)
+                    // Another blow while this one drains is another part: the rest of the draining, added to it,
+                    // would carry it past the bar and over the number.
+                    .id(number)
             }
         }
         .task(id: number) {
