@@ -97,7 +97,8 @@ final class MotionTests: AppTestCase {
         let table = try FakeTable(party: Tale.party, Tale.told)
         defer { table.stop() }
         let app = try sit(at: table)
-        table.play([Tale.health(15, 12)])
+        // The health line waits for the Narrator's words on a blow, or for the table's that none will come.
+        table.play([Tale.health(15, 12), #"{"message":{"type":"unnarrated"}}"#])
         XCTAssertTrue(settles { felt(app) == "wound" }, felt(app))
         table.play([Tale.health(16, 15), Tale.telling(17)])
         XCTAssertTrue(app.staticTexts[Tale.line(17)].waitForExistence(timeout: patience))
