@@ -1,3 +1,4 @@
+import SwiftUI
 import TableUI
 import UIKit
 
@@ -7,6 +8,7 @@ extension Hand {
     private static let die = UIImpactFeedbackGenerator(style: .medium)
 
     static let phone = Hand { what in
+        if Hooks.testing { Played.shared.moments.append("\(what)") }
         switch what {
         case .question: UIImpactFeedbackGenerator(style: .light).impactOccurred()
         case .die: die.impactOccurred()
@@ -18,5 +20,23 @@ extension Hand {
     /// A die has started to turn.
     func awaitDie() {
         if on { Self.die.prepare() }
+    }
+}
+
+/// What the hand was given, for a UI test: a simulator has no vibration to look at.
+@MainActor @Observable private final class Played {
+    static let shared = Played()
+    var moments: [String] = []
+}
+
+/// The moments played since the launch, in order, as a mark no one sees. Under a UI test only.
+struct PlayedMark: View {
+    var body: some View {
+        if Hooks.testing {
+            Color.clear.frame(width: 1, height: 1).allowsHitTesting(false)
+                .accessibilityElement()
+                .accessibilityLabel(Played.shared.moments.joined(separator: " "))
+                .accessibilityIdentifier("hand.played")
+        }
     }
 }

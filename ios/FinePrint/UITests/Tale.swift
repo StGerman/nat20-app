@@ -30,13 +30,15 @@ enum Tale {
 
     /// Enough of a story to scroll back in, the hero's health, and his own words last: all of it is read.
     static var told: [String] {
+        (1...12).map(telling) + [health(13, 17), #"{"message":{"type":"unnarrated"}}"#, saying(14, "I knock.")]
+    }
+
+    /// The hero's Hit Points, of 20.
+    static func health(_ number: Int, _ hp: Int) -> String {
         let me =
-            #"{"conditions":[],"effects":[],"handle":"bren","hp":17,"hp_max":20,"life_state":"conscious","name":"Bren","temp_hp":0}"#
+            #"{"conditions":[],"effects":[],"handle":"bren","hp":\#(hp),"hp_max":20,"life_state":"conscious","name":"Bren","temp_hp":0}"#
         let panel = #"{"creatures":[],"down":[],"mode":"explore","next":[],"me":\#(me)}"#
-        return (1...12).map(telling) + [
-            #"{"seq":13,"event":{"kind":"situation","situation":\#(panel)}}"#, #"{"message":{"type":"unnarrated"}}"#,
-            saying(14, "I knock."),
-        ]
+        return #"{"seq":\#(number),"event":{"kind":"situation","situation":\#(panel)}}"#
     }
 }
 

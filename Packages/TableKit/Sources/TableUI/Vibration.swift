@@ -34,9 +34,9 @@ public struct Felt: Equatable, Sendable {
     /// Older than the four new moments, so that a choice saved for "your turn" alone holds for all five.
     public nonisolated static let key = "vibrate"
     private let saved: UserDefaults
-    private let play: (Vibration) -> Void
+    private let play: @MainActor (Vibration) -> Void
 
-    public init(saved: UserDefaults = .standard, play: @escaping (Vibration) -> Void) {
+    public init(saved: UserDefaults = .standard, play: @escaping @MainActor (Vibration) -> Void) {
         (self.saved, self.play) = (saved, play)
     }
 

@@ -24,6 +24,7 @@ final class MotionTests: AppTestCase {
         keep(app, "the die on its tile")
         XCTAssertTrue(app.staticTexts[Tale.line(16)].waitForExistence(timeout: patience), "the die has stopped, and the story goes on")
         XCTAssertTrue(die.exists, "it still stands to be read")
+        XCTAssertTrue(settles { felt(app) == "die" }, felt(app))
         // The tile is over the dock's bar, which takes no touches outside its own bounds.
         die.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(die.waitForNonExistence(timeout: patience))
@@ -50,25 +51,26 @@ final class MotionTests: AppTestCase {
         let made = app.staticTexts["dock.mainMade"]
         XCTAssertTrue(settles { accented(end) }, "the app starts with the light on")
         XCTAssertEqual(made.label, "Your main move this turn is made.")
+        XCTAssertTrue(settles { felt(app) == "question" }, felt(app))
         keep(app, "End turn lights up")
 
-        turnsTheLight(app, to: "0")
+        turns(app, "settings.lightEndTurn", to: "0")
         XCTAssertTrue(settles { inView(end) && !accented(end) }, "quiet, as it was")
         XCTAssertEqual(made.label, "Your main move this turn is made. You still have time for something small.")
         keep(app, "End turn quiet")
         // On comes last: it is what the app starts with.
-        turnsTheLight(app, to: "1")
+        turns(app, "settings.lightEndTurn", to: "1")
         XCTAssertTrue(settles { inView(end) && accented(end) })
     }
 
-    /// Settings, and back to the table.
-    private func turnsTheLight(_ app: XCUIApplication, to value: String) {
+    /// Settings, the switch, and back to the table.
+    private func turns(_ app: XCUIApplication, _ name: String, to value: String) {
         app.buttons["table.settings"].tap()
-        let light = app.switches["settings.lightEndTurn"]
-        for _ in 0..<4 where !inView(light) { app.swipeUp() }
+        let toggle = app.switches[name]
+        for _ in 0..<4 where !inView(toggle) { app.swipeUp() }
         // The row is the switch to the tests, and only its trailing end turns it.
-        light.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        XCTAssertTrue(settles { light.value as? String == value }, "it says \(light.value ?? "nothing")")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertTrue(settles { toggle.value as? String == value }, "it says \(toggle.value ?? "nothing")")
         app.buttons["Done"].tap()
     }
 
@@ -88,6 +90,24 @@ final class MotionTests: AppTestCase {
             return page != nil
         }
         return drawn && Int(pixel[0]) - Int(pixel[2]) > 100
+    }
+
+    /// Decision 59: a wound is felt, a healing is not, and nothing is with the switch off.
+    func testAWoundIsFeltAndTheSwitchSilencesIt() throws {
+        let table = try FakeTable(party: Tale.party, Tale.told)
+        defer { table.stop() }
+        let app = try sit(at: table)
+        table.play([Tale.health(15, 12)])
+        XCTAssertTrue(settles { felt(app) == "wound" }, felt(app))
+        table.play([Tale.health(16, 15), Tale.telling(17)])
+        XCTAssertTrue(app.staticTexts[Tale.line(17)].waitForExistence(timeout: patience))
+        XCTAssertEqual(felt(app), "wound")
+        turns(app, "settings.vibrate", to: "0")
+        table.play([Tale.health(18, 9), Tale.telling(19)])
+        XCTAssertTrue(app.staticTexts[Tale.line(19)].waitForExistence(timeout: patience))
+        XCTAssertEqual(felt(app), "wound")
+        // On comes last: it is what the app starts with.
+        turns(app, "settings.vibrate", to: "1")
     }
 
     /// Decision 62: four stops, and the app starts at "fast".
