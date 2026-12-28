@@ -3,7 +3,7 @@ import SwiftUI
 /// What a button of the app's own answers a finger with (design §8.1, decision 54): it shrinks a little and
 /// its ground goes one step darker, and lifted it comes back on the field's spring. Rows and tabs only darken.
 /// When the button acts stays the system's: on lifting, and a finger that slides off sends nothing.
-public struct PressStyle<S: Shape>: ButtonStyle {
+public struct PressStyle<S: Shape>: PrimitiveButtonStyle {
     let shape: S
     let ground: PressGround
     /// Where the ground stands inside the touch area; negative where a row without one darkens past its words.
@@ -18,9 +18,36 @@ public struct PressStyle<S: Shape>: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
+        PressButton(configuration: configuration, style: self)
+    }
+}
+
+/// The button itself, which counts its taps: a list holds a short one back in case it is a scroll, and then the
+/// press comes and goes in one update, where nothing can be drawn of it.
+private struct PressButton<S: Shape>: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    let style: PressStyle<S>
+    @State private var taps = 0
+
+    var body: some View {
+        Button(role: configuration.role) {
+            taps += 1
+            configuration.trigger()
+        } label: {
+            configuration.label
+        }
+        .buttonStyle(PressedStyle(style: style, taps: taps))
+    }
+}
+
+private struct PressedStyle<S: Shape>: ButtonStyle {
+    let style: PressStyle<S>
+    let taps: Int
+
+    func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .contentShape(Rectangle())
-            .modifier(Pressing(pressed: configuration.isPressed, style: self))
+            .modifier(Pressing(pressed: configuration.isPressed, taps: taps, style: style))
     }
 }
 
@@ -44,7 +71,7 @@ public enum PressGround {
     }
 }
 
-extension ButtonStyle where Self == PressStyle<RoundedRectangle> {
+extension PrimitiveButtonStyle where Self == PressStyle<RoundedRectangle> {
     /// A row of a list with no ground of its own: it only darkens, a little past its words on both sides.
     static var pressRow: Self {
         PressStyle(
@@ -61,16 +88,23 @@ enum PressLook {
     /// The shortest tap is still seen: a finger lifted after `seen` seconds leaves the button down until 0.1 s
     /// have passed.
     static func wait(after seen: Double) -> Double { max(0, 0.1 - seen) }
+
+    /// A tap whose press was never seen: the finger is not down, and was not lifted just now.
+    static func missed(held: Bool, sinceLifted: Double?) -> Bool { !held && (sinceLifted ?? 1) > 0.1 }
 }
 
 /// The press as it is drawn.
 private struct Pressing<S: Shape>: ViewModifier {
     let pressed: Bool
+    let taps: Int
     let style: PressStyle<S>
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.isEnabled) private var enabled
     @State private var down = false
+    /// A finger is on it, and when the last one came and went.
+    @State private var held = false
     @State private var landed = ContinuousClock.now
+    @State private var lifted: ContinuousClock.Instant?
 
     func body(content: Content) -> some View {
         content
@@ -82,14 +116,29 @@ private struct Pressing<S: Shape>: ViewModifier {
             // As the system's plain style shows a button that can't be pressed now.
             .opacity(enabled ? 1 : 0.5)
             .onChange(of: pressed) { _, pressed in
+                held = pressed
                 if pressed {
                     landed = .now
-                    withAnimation(.easeOut(duration: 0.08)) { down = true }
+                    withAnimation(Self.press) { down = true }
                 } else {
-                    let seen = landed.duration(to: .now) / .seconds(1)
-                    withAnimation(.fieldSpring.delay(PressLook.wait(after: seen))) { down = false }
+                    lifted = .now
+                    letGo(after: PressLook.wait(after: landed.duration(to: .now) / .seconds(1)))
                 }
             }
+            .onChange(of: taps) {
+                guard PressLook.missed(held: held, sinceLifted: lifted.map { $0.duration(to: .now) / .seconds(1) }) else { return }
+                withAnimation(Self.press) {
+                    down = true
+                } completion: {
+                    if !held { letGo(after: PressLook.wait(after: 0.08)) }
+                }
+            }
+    }
+
+    private static var press: Animation { .easeOut(duration: 0.08) }
+
+    private func letGo(after wait: Double) {
+        withAnimation(.fieldSpring.delay(wait)) { down = false }
     }
 }
 

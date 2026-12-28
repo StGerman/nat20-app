@@ -24,6 +24,14 @@ import Testing
         #expect(PressLook.wait(after: 3) == 0)
     }
 
+    /// In a list the press of a short tap comes and goes unseen: the tap itself shows it then, and never twice.
+    @Test func aTapWhosePressWasNotSeenShowsItItself() {
+        #expect(PressLook.missed(held: false, sinceLifted: nil))
+        #expect(PressLook.missed(held: false, sinceLifted: 4))
+        #expect(!PressLook.missed(held: true, sinceLifted: 4))
+        #expect(!PressLook.missed(held: false, sinceLifted: 0.01))
+    }
+
     /// `fill` darkens to `fill-2`; what stands on ink or on the accent takes another step, or the press would
     /// not show there.
     @Test func theStepShowsOnWhatItStandsOn() {
