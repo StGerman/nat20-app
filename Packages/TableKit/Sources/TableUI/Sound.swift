@@ -89,7 +89,7 @@ public struct Playing: Equatable, Sendable {
     public let take: SoundShelf.Take
     /// Seconds of the file left out, so that it lands in time.
     public var skips = 0.0
-    /// Seconds of silence before it.
+    /// Seconds of silence before it, at the file's own rate.
     public var waits = 0.0
     /// How much faster it runs, and so how much higher it is: 1 is as recorded.
     public var rate = 1.0
@@ -98,10 +98,14 @@ public struct Playing: Equatable, Sendable {
 }
 
 /// What plays them: the phone's speaker, or a test's list.
-@MainActor public protocol SoundOut: AnyObject {
-    func play(_ playing: Playing)
+@MainActor public struct SoundOut {
+    let play: (Playing) -> Void
     /// What sounds now goes out at once.
-    func hush()
+    let hush: () -> Void
+
+    public init(play: @escaping (Playing) -> Void, hush: @escaping () -> Void) {
+        (self.play, self.hush) = (play, hush)
+    }
 }
 
 /// The things on the table (design §8.2): which take plays, how loud, and that two at once are one.
@@ -114,7 +118,7 @@ public struct Playing: Equatable, Sendable {
 
     private let saved: UserDefaults
     private let shelf: SoundShelf
-    private let out: any SoundOut
+    private let out: SoundOut
     private let clock: () -> Date
     /// Told of every sound asked for, heard or not: a simulator has no ear.
     private let told: (String) -> Void
@@ -123,7 +127,7 @@ public struct Playing: Equatable, Sendable {
     private var played: [String: Int] = [:]
 
     public init(
-        saved: UserDefaults = .standard, shelf: SoundShelf, out: any SoundOut, clock: @escaping () -> Date = { .now },
+        saved: UserDefaults = .standard, shelf: SoundShelf, out: SoundOut, clock: @escaping () -> Date = { .now },
         told: @escaping (String) -> Void = { _ in }
     ) {
         (self.saved, self.shelf, self.out, self.clock, self.told) = (saved, shelf, out, clock, told)
@@ -166,10 +170,12 @@ public struct Playing: Equatable, Sendable {
         // The takes go round, and each round is a little off the last: no die is thrown for it (Rule 4).
         let take = takes[count % takes.count]
         var playing = Playing(take: take)
+        playing.rate = 1 + 0.04 * (Self.drift(count, by: 0.618) - 0.5)
         if let lead, take.lands > 0 {
+            // In seconds of the file, which run at the playing's own rate, the silence before it too.
+            let lead = lead * playing.rate
             (playing.skips, playing.waits) = (max(0, take.lands - max(lead, Self.breath)), max(0, lead - take.lands))
         }
-        playing.rate = 1 + 0.04 * (Self.drift(count, by: 0.618) - 0.5)
         playing.gain = pow(volume, 1.6) * (1 - 0.16 * Self.drift(count, by: 0.414))
         out.play(playing)
     }

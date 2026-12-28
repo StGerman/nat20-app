@@ -2,7 +2,7 @@ import AVFoundation
 
 /// The phone's speaker (design §8.2, "How it plays"): a few voices into one mixer, a little louder than the files
 /// are, and a limiter after it, as on the page the sounds were chosen on. The files are read when it is made.
-@MainActor public final class Speaker: SoundOut {
+@MainActor public final class Speaker {
     private struct Voice {
         let player = AVAudioPlayerNode()
         let speed = AVAudioUnitVarispeed()
