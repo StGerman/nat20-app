@@ -69,5 +69,5 @@ node_modules/
 # sourcekit-lsp build server for the Xcode project: machine paths, made by xcode-build-server
 buildServer.json
 
-# The sounds, brought by ci/pull-sounds.sh from a private repository: never committed here.
+# The sounds: their terms forbid giving them out as files, and this repository is public (design §8.2).
 ios/FinePrint/Sounds/
