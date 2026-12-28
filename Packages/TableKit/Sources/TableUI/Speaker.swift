@@ -56,15 +56,12 @@ import AVFoundation
         voice.player.play()
     }
 
-    public func hush(_ part: Playing.Part) {
-        switch part {
-        case .things: for voice in voices { voice.volume.outputVolume = 0 }
-        case .bass: fade()
-        }
+    public func hush() {
+        for voice in voices { voice.volume.outputVolume = 0 }
     }
 
     /// A third of a second, in steps too small to hear.
-    private func fade() {
+    public func fade() {
         fading?.cancel()
         let from = bass.volume.outputVolume
         guard bass.player.isPlaying, from > 0 else { return }

@@ -6,7 +6,7 @@ extension Sounds {
     static let phone: Sounds = {
         let shelf = SoundShelf(folder: Bundle.main.url(forResource: "Sounds", withExtension: nil))
         let speaker = Speaker(shelf)
-        let out = SoundOut(play: speaker.play, hush: speaker.hush, othersPlay: { speaker.othersPlay })
+        let out = SoundOut(play: speaker.play, hush: speaker.hush, fade: speaker.fade, othersPlay: { speaker.othersPlay })
         return Sounds(shelf: shelf, out: out, told: { if Hooks.testing { Played.shared.sounds.append($0) } })
     }()
 }

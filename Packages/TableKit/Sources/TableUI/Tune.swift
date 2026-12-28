@@ -22,7 +22,7 @@ extension Sounds {
     public func sampleTune() { bass(.end, after: 0) }
 
     /// The bass goes out in a third of a second.
-    public func fadeTune() { out.hush(.bass) }
+    public func fadeTune() { out.fade() }
 
     /// Its takes go round as the things' do, but every one is played as it was recorded: they are tuned.
     private func bass(_ what: Tune, after wait: Double) {

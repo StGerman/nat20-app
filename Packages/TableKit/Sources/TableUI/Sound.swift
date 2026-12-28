@@ -104,13 +104,17 @@ public struct Playing: Equatable, Sendable {
 /// What plays them: the phone's speaker, or a test's list.
 @MainActor public struct SoundOut {
     let play: (Playing) -> Void
-    /// This part goes out: the things at once, the bass in a third of a second.
-    let hush: (Playing.Part) -> Void
+    /// What sounds of the things goes out at once.
+    let hush: () -> Void
+    /// The bass goes out, not at once.
+    let fade: () -> Void
     /// The player listens to something of their own.
     let othersPlay: () -> Bool
 
-    public init(play: @escaping (Playing) -> Void, hush: @escaping (Playing.Part) -> Void, othersPlay: @escaping () -> Bool) {
-        (self.play, self.hush, self.othersPlay) = (play, hush, othersPlay)
+    public init(
+        play: @escaping (Playing) -> Void, hush: @escaping () -> Void, fade: @escaping () -> Void, othersPlay: @escaping () -> Bool
+    ) {
+        (self.play, self.hush, self.fade, self.othersPlay) = (play, hush, fade, othersPlay)
     }
 }
 
@@ -146,7 +150,7 @@ public struct Playing: Equatable, Sendable {
             let ends = last.what == .die && (what == .die || what.tellsADie)
             guard ends || what.rawValue > last.what.rawValue else { return }
             // The die that has landed rings on under what it came to; one stopped halfway gives way.
-            if !ends || now.timeIntervalSince(last.lands) < -0.05 { out.hush(.things) }
+            if !ends || now.timeIntervalSince(last.lands) < -0.05 { out.hush() }
         }
         last = (what, now + lead)
         sound(chosen(what), landsIn: lead)
@@ -154,7 +158,7 @@ public struct Playing: Equatable, Sendable {
 
     /// Played in Settings to be heard: over any other, whatever came before.
     public func sample(_ what: Sound) {
-        out.hush(.things)
+        out.hush()
         last = nil
         sound(chosen(what), landsIn: nil)
     }
@@ -169,16 +173,19 @@ public struct Playing: Equatable, Sendable {
     private func sound(_ name: String, landsIn lead: Double?) {
         let volume = volume(Self.effects)
         guard volume > 0, let (take, count) = next(name) else { return }
-        var playing = Playing(take: take)
-        // Each round is a little off the last: no die is thrown for it (Rule 4).
-        playing.rate = 1 + 0.04 * (Self.drift(count, by: 0.618) - 0.5)
+        var playing = varied(take, count, volume)
         if let lead, take.lands > 0 {
             // In seconds of the file, which run at the playing's own rate, the silence before it too.
             let lead = lead * playing.rate
             (playing.skips, playing.waits) = (max(0, take.lands - max(lead, Self.breath)), max(0, lead - take.lands))
         }
-        playing.gain = volume * (1 - 0.16 * Self.drift(count, by: 0.414))
         out.play(playing)
+    }
+
+    /// Each round of the takes is a little off the last: no die is thrown for it (Rule 4).
+    private func varied(_ take: SoundShelf.Take, _ count: Int, _ volume: Double) -> Playing {
+        let rate = 1 + 0.04 * (Self.drift(count, by: 0.618) - 0.5)
+        return Playing(take: take, rate: rate, gain: volume * (1 - 0.16 * Self.drift(count, by: 0.414)))
     }
 
     /// How loud the player set it, from 0 to 1, as the ear hears a slider.

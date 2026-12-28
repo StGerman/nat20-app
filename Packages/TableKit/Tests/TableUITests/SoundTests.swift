@@ -12,8 +12,8 @@ import Testing
     var tunes: [Playing] = []
     var othersPlay = false
     func play(_ playing: Playing) { if playing.part == .bass { tunes.append(playing) } else { played.append(playing) } }
-    func hush(_ part: Playing.Part) { if part == .things { hushes += 1 } }
-    var out: SoundOut { SoundOut(play: play, hush: hush, othersPlay: { self.othersPlay }) }
+    func hush() { hushes += 1 }
+    var out: SoundOut { SoundOut(play: play, hush: hush, fade: {}, othersPlay: { self.othersPlay }) }
     /// The files played, without their folder and ending.
     var names: [String] { played.map { $0.take.file.deletingPathExtension().lastPathComponent } }
 }
