@@ -141,7 +141,7 @@ public struct BookPage: View {
                     .accessibilityLabel("\(words.field("description")): \(book.description.joined(separator: " "))")
                 }
                 ForEach(Array(book.observations.enumerated()), id: \.offset) { _, line in
-                    ObservationRow(line: line, open: book.open, word: words.strike, send: actions.send)
+                    ObservationRow(line: line, open: book.open, words: words, send: actions.send)
                 }
             }
         }
@@ -242,6 +242,7 @@ struct BookWords {
     let send: String
     let clerk: String
     let strike: String
+    let struck: String
     let close: String
     let kept: String
     let writing: String
@@ -254,6 +255,7 @@ struct BookWords {
         send = ru ? "Отправить" : "Send"
         clerk = ru ? "Писарь" : "The clerk"
         strike = ru ? "Вычеркнуть" : "Strike"
+        struck = ru ? "Вычеркнуто" : "Struck out"
         close = ru ? "Закрыть книгу" : "Close the book"
         kept = ru ? "Твой герой сохранён для следующих игр." : "Your hero is kept for the games to come."
         writing = ru ? "Писарь пишет…" : "The clerk is writing…"

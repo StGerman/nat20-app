@@ -68,6 +68,26 @@ final class BookFieldTests: AppTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["book.signature"].exists)
     }
 
+    /// The table returns a line on the page as struck, and the pen crosses it, drawn or at once.
+    func testALineOnThePageIsCrossedWhenTheTableStrikesIt() throws {
+        func page(struck: Bool, _ seq: Int) -> String {
+            #"{"event":{"kind":"book","book":{"closed":false,"description":[],"fields":[{"field":"name","written":"Ann"}],"#
+                + #""observations":[{"struck":\#(struck),"text":"Owes money in three taverns."}]}},"seq":\#(seq)}"#
+        }
+        for speed in ["fast", "atOnce"] {
+            let table = try FakeTable(party: ["hero": "Ann"], [page(struck: false, 1)])
+            defer { table.stop() }
+            let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), "-animationSpeed", speed)
+            opensTheBook(app)
+            let line = app.staticTexts["Owes money in three taverns."]
+            XCTAssertTrue(line.waitForExistence(timeout: patience))
+            XCTAssertNotEqual(line.value as? String, "Struck out")
+            table.play([page(struck: true, 2)])
+            XCTAssertTrue(settles { line.value as? String == "Struck out" }, "\(speed): \(line.value ?? "nothing")")
+            keep(app, "a struck line, \(speed)")
+        }
+    }
+
     /// The book with nothing but the name in it, still open or closed.
     private func closing(_ closed: Bool, _ seq: Int) -> String {
         #"{"event":{"kind":"book","book":{"closed":\#(closed),"description":[],"observations":[],"#
