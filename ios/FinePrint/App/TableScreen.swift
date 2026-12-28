@@ -13,6 +13,8 @@ struct TableScreen: View {
     @AppStorage(Preferences.vibrate) private var vibrate = true
     @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
     @AppStorage(Preferences.textSpeed) private var speed = TextSpeed.usual
+    @AppStorage(Preferences.animationSpeed) private var animationSpeed = AnimationSpeed.usual
+    @AppStorage(Preferences.dieInPlace) private var dieInPlace = false
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -34,6 +36,9 @@ struct TableScreen: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 64)
         }
+        .environment(\.animationSpeed, animationSpeed)
+        .environment(\.dieInPlace, dieInPlace)
+        .environment(\.momentsHold, Hooks.momentsHold)
         // At the table the phone does not lock by itself: a locked phone makes the table wait.
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true

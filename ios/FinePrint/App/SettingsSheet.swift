@@ -42,6 +42,7 @@ struct SettingsSheet: View {
                     Toggle(words.settings.vibrate, isOn: $vibrate)
                 }
                 SpeedSection(words: words.settings)
+                GameSection(words: words.settings)
                 Section(words.settings.about) { about }
             }
             .navigationTitle(words.settings.title)
@@ -107,6 +108,31 @@ private struct SpeedSection: View {
     }
 }
 
+/// What moves at the table and how fast (design decisions 60 and 62). With Reduce Motion nothing moves, and
+/// there is nothing to choose.
+private struct GameSection: View {
+    let words: SettingsWords
+    @AppStorage(Preferences.animationSpeed) private var speed = AnimationSpeed.usual
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if !reduceMotion {
+            Section(words.inGame) {
+                LabeledContent(words.animation, value: words.animations[speed] ?? "")
+                Slider(value: stop, in: 0...Double(AnimationSpeed.allCases.count - 1), step: 1) { Text(words.animation) }
+                    .accessibilityValue(words.animations[speed] ?? "")
+                    .accessibilityIdentifier("settings.animation")
+            }
+        }
+    }
+
+    private var stop: Binding<Double> {
+        Binding(
+            get: { Double(AnimationSpeed.allCases.firstIndex(of: speed) ?? 0) },
+            set: { speed = AnimationSpeed.allCases[Int($0.rounded())] })
+    }
+}
+
 /// chatgpt.com/settings/usage in a browser sheet over the app.
 struct UsagePage: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> SFSafariViewController {
@@ -121,6 +147,7 @@ struct UsagePage: UIViewControllerRepresentable {
 struct DeveloperScreen: View {
     let sit: (String) -> Bool
     @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
+    @AppStorage(Preferences.dieInPlace) private var dieInPlace = false
     @State private var text = ""
     @State private var refused = false
     @Environment(\.dismiss) private var dismiss
@@ -130,6 +157,7 @@ struct DeveloperScreen: View {
         NavigationStack {
             Form {
                 Toggle("Developer mode", isOn: $developerMode)
+                Toggle("The die comes up in place", isOn: $dieInPlace)
                 Section("Table") {
                     TextField("fineprint://table?…", text: $text, axis: .vertical)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().lineLimit(1...3)

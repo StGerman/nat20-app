@@ -10,6 +10,8 @@ public struct RollToken: Equatable, Sendable, Encodable {
     public var kind: String
     /// Each d20's faces, kept and dropped: the stage shows these and nothing else (Rule 4).
     public var d20: [Double]
+    /// Swift's own (decision 55): the face the engine kept, of two rolled with advantage or disadvantage.
+    public var kept: Double?
     public var total: Double
     public var outcome: String
     /// The engine line as the seat reads it.

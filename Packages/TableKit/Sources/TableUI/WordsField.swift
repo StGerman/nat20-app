@@ -14,7 +14,10 @@ struct WordsField: View {
     /// The field's own name for the UI tests; the arrow's is this and `.send`.
     let id: String
     let submit: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.animationSpeed) private var speed
+
+    private var spring: Animation? { reduceMotion ? nil : speed.fieldSpring }
 
     var body: some View {
         // The same views either way, only their measures change: another view here would drop the keyboard.
@@ -42,9 +45,9 @@ struct WordsField: View {
             Image(systemName: "arrow.up").font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.onAccent)
                 .frame(width: 36, height: 36).background(Theme.accent, in: Circle())
                 // Its place is the field's edge's to move: at once under Reduce Motion.
-                .animation(still ? .fieldFade : .fieldSpring) {
-                    $0.scaleEffect(draft.hasWords || still ? 1 : 0.1)
-                        .blur(radius: draft.hasWords || still ? 0 : 5)
+                .animation(spring ?? .fieldFade) {
+                    $0.scaleEffect(draft.hasWords || spring == nil ? 1 : 0.1)
+                        .blur(radius: draft.hasWords || spring == nil ? 0 : 5)
                         .opacity(draft.hasWords ? 1 : 0)
                 }
                 .frame(width: height, height: height).contentShape(Rectangle())

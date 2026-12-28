@@ -20,7 +20,11 @@ struct HeroBeside: ViewModifier {
     let gone: Bool
     /// The portrait is its own circle of glass, beside the glass that is the field.
     var glass = false
-    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.animationSpeed) private var speed
+
+    /// Nil where nothing moves: the portrait fades where it stands.
+    private var spring: Animation? { reduceMotion ? nil : speed.fieldSpring }
 
     func body(content: Content) -> some View {
         content
@@ -28,11 +32,11 @@ struct HeroBeside: ViewModifier {
             .overlay(alignment: .bottomTrailing) {
                 if let hero {
                     portrait(hero)
-                        .modifier(Leaving(gone: gone ? 1 : 0, way: still ? 0 : size + 12))
-                        .animation(still ? .fieldFade : .fieldSpring, value: gone)
+                        .modifier(Leaving(gone: gone ? 1 : 0, way: spring == nil ? 0 : size + 12))
+                        .animation(spring ?? .fieldFade, value: gone)
                 }
             }
-            .animation(still ? nil : .fieldSpring, value: gone)
+            .animation(spring, value: gone)
     }
 
     private var size: CGFloat { glass ? 48 : 40 }
