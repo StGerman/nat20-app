@@ -7,7 +7,8 @@ import SwiftUI
 /// words). What the hero said stands whole in the ink hand, the clerk's own lines under a short rule in
 /// the second ink, then what he says, and the answers in the scene's dock with own words under them
 /// (Stas, 2026-12-18: the same component as a scene's). At the reading each of his "but"s is a strike;
-/// signed, the book closes on the title page with the hero's name. It draws a `BookScreen` and nothing else.
+/// closed by the table, the page is signed at its foot and gives way to the title page with the hero's
+/// name. It draws a `BookScreen` and nothing else.
 public struct BookPage: View {
     let book: BookScreen
     /// The table's view state: own words typed and not sent live in its draft, which a refused send
@@ -18,10 +19,13 @@ public struct BookPage: View {
     let art: ArtCache?
     let actions: TableActions
     @FocusState private var typing: Bool
+    /// The title page has the screen. A book that was closed before the page opened starts with it.
+    @State private var titled: Bool
     @Environment(\.colorScheme) private var scheme
 
     public init(book: BookScreen, state: TableViewState, language: String, art: ArtCache? = nil, actions: TableActions) {
         (self.book, self.state, self.language, self.art, self.actions) = (book, state, language, art, actions)
+        _titled = State(initialValue: book.closed)
     }
 
     private var words: BookWords { BookWords(language) }
@@ -34,10 +38,12 @@ public struct BookPage: View {
                 guard let art, let doodle = book.doodle else { return }
                 for path in [doodle.light, doodle.dark] { _ = try? await art.image(path, pixels: ArtAhead.drawingPixels) }
             }
+            // The next visit's book opens again.
+            .onChange(of: book.closed) { _, closed in if !closed { titled = false } }
     }
 
     @ViewBuilder private var pages: some View {
-        if book.closed {
+        if book.closed, titled || book.name == nil {
             TitlePage(
                 name: book.name ?? book.title, line: book.says.last ?? "", doodle: book.doodle?.path(dark: scheme == .dark), art: art
             ) {
@@ -78,7 +84,9 @@ public struct BookPage: View {
         .background(Theme.ground.ignoresSafeArea())
         .safeAreaBar(edge: .top, spacing: 0) { top }
         .safeAreaBar(edge: .bottom, spacing: 8) {
-            if !book.open {
+            if book.closed, let name = book.name {
+                Signature(name: name) { withAnimation(.easeInOut(duration: 0.35)) { titled = true } }
+            } else if !book.open {
                 writing
             } else if docked || book.ownWords != nil {
                 dock
@@ -123,46 +131,20 @@ public struct BookPage: View {
                 if !book.description.isEmpty {
                     // One thing to the screen reader, under the field's name the page no longer prints.
                     VStack(alignment: .leading, spacing: 2) {
-                        ForEach(Array(book.description.enumerated()), id: \.offset) { _, line in small(line, struck: false) }
+                        ForEach(Array(book.description.enumerated()), id: \.offset) { _, line in ClerksLine(text: line) }
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(words.field("description")): \(book.description.joined(separator: " "))")
                 }
-                ForEach(Array(book.observations.enumerated()), id: \.offset) { _, line in observation(line) }
+                ForEach(Array(book.observations.enumerated()), id: \.offset) { _, line in
+                    ObservationRow(line: line, open: book.open, word: words.strike, send: actions.send)
+                }
             }
         }
     }
 
     /// The clerk wrote something of his own: the description, or a "but".
     private var hisLines: Bool { !book.description.isEmpty || !book.observations.isEmpty }
-
-    /// One of the clerk's lines: the small hand in the second ink, a struck one crossed.
-    private func small(_ text: String, struck: Bool) -> some View {
-        Text(text).font(Typeface.hand(19).weight(.medium)).strikethrough(struck, color: Theme.ink2)
-            .foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// One of his "but"s; at the reading each one still standing strikes when touched.
-    @ViewBuilder
-    private func observation(_ line: BookScreen.Line) -> some View {
-        if let number = line.strike, book.open {
-            Button {
-                actions.send(.option(.init(number: number)))
-            } label: {
-                HStack(spacing: 8) {
-                    small(line.text, struck: line.struck)
-                    Text(words.strike).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
-                }
-                .frame(minHeight: 44)
-                .overlay(alignment: .bottom) { Rectangle().fill(Theme.rule).frame(height: 1) }
-            }
-            .buttonStyle(.pressRow)
-            .accessibilityLabel("\(words.strike): \(line.text)")
-        } else {
-            small(line.text, struck: line.struck)
-        }
-    }
 
     /// What the clerk says now, under his pen.
     private var clerkSays: some View {
@@ -199,7 +181,7 @@ public struct BookPage: View {
     /// No question open: he is writing, so the page is not silent while the table thinks.
     private var writing: some View {
         HStack(spacing: 10) {
-            ProgressView().controlSize(.small)
+            WritingFeather()
             Text(words.writing).font(.subheadline).foregroundStyle(Theme.ink2)
         }
         .frame(maxWidth: .infinity, minHeight: 44)

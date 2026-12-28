@@ -40,4 +40,20 @@ final class BookFieldTests: AppTestCase {
         table.play([#"{"message":{"type":"refused","why":"Not now."}}"#])
         XCTAssertTrue(send.waitForExistence(timeout: patience), "the words are back")
     }
+    /// The table closes the book: the page is signed at its foot, and the title page follows by itself.
+    func testTheSignedBookGivesWayToItsTitlePage() throws {
+        func page(closed: Bool) -> String {
+            #"{"event":{"kind":"book","book":{"closed":\#(closed),"description":[],"observations":[],"#
+                + #""fields":[{"field":"name","written":"Ann"}]}},"#
+        }
+        let table = try FakeTable(party: ["hero": "Ann"], [page(closed: false) + #""seq":1}"#])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["book.writing"].waitForExistence(timeout: patience))
+        table.play([page(closed: true) + #""seq":2}"#])
+        XCTAssertTrue(app.buttons["book.close"].waitForExistence(timeout: patience))
+        XCTAssertTrue(app.staticTexts["Ann"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["book.signature"].exists)
+    }
 }
