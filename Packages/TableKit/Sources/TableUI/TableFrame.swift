@@ -47,7 +47,6 @@ public struct TableFrame: View {
                     state.dockTop = $0
                 }
             }
-            .overlay { Stage(screen: screen, settle: actions.settle) }
             // An open level-up choice is its own page over the table (CON-88), with the top bar on it, so
             // the player can still leave or open Settings.
             .overlay {
@@ -147,7 +146,7 @@ public struct TableFrame: View {
                     screen: screen, state: state, art: art, words: words, openRoll: { state.overlay = .rolls($0) },
                     showNote: { state.show($0.fresh, on: $0.fresh.first?.split(separator: ".").first.map(String.init)) },
                     openBag: { state.overlay = .hero },
-                    heldFrom: state.heldFrom, bars: (state.topBarBottom, state.dockTop)
+                    heldFrom: state.held(screen), bars: (state.topBarBottom, state.dockTop)
                 )
                 .tag(TableViewState.Page.story)
                 WherePage(screen: screen, art: art, bars: (state.topBarBottom, state.dockTop)) { state.page = .map }

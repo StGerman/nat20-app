@@ -98,8 +98,8 @@ private struct GlassButton<S: InsettableShape>: ViewModifier {
     }
 }
 
-/// The label alone: the glass around it is what answers.
-private struct BareStyle: ButtonStyle {
+/// The label alone: the glass around it is what answers, or a tile that answers in its own way.
+struct BareStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.contentShape(Rectangle())
     }

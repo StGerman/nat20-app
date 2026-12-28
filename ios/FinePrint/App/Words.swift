@@ -129,6 +129,10 @@ struct SettingsWords {
     let noLimit: String
     /// The line written at the chosen speed.
     let speedSample: String
+    let inGame: String
+    let animation: String
+    /// The animation's stops, from slow to at once.
+    let animations: [AnimationSpeed: String]
     let storyteller: String
     let voice: String
     let voiceChange: String
@@ -144,6 +148,8 @@ struct SettingsWords {
         vibrate: "Вибрация, когда твой ход",
         speed: "Скорость текста", wordsAMinute: "слов в минуту", noLimit: "сразу",
         speedSample: "С такой скоростью появляется рассказ. Не хочешь ждать? Коснись текста, и абзац появится целиком.",
+        inGame: "В игре", animation: "Скорость анимаций",
+        animations: [.slow: "медленно", .medium: "средне", .fast: "быстро", .atOnce: "сразу"],
         storyteller: "Рассказчик", voice: "Манера",
         voiceChange: "Менять можно в любой момент: история останется той же.",
         voices: .russian, about: "О приложении", version: "Версия", credits: "Авторы и лицензии")
@@ -154,6 +160,8 @@ struct SettingsWords {
         vibrate: "Vibrate when it is your turn",
         speed: "Text speed", wordsAMinute: "words a minute", noLimit: "at once",
         speedSample: "The story appears at this speed. Don't want to wait? Tap the text and you get the whole paragraph.",
+        inGame: "In the game", animation: "Animation speed",
+        animations: [.slow: "slow", .medium: "medium", .fast: "fast", .atOnce: "at once"],
         storyteller: "Storyteller", voice: "Manner",
         voiceChange: "Change it whenever you like: the story stays the same.",
         voices: .english, about: "About", version: "Version", credits: "Credits and licences")

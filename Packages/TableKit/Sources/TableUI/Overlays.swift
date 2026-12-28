@@ -123,35 +123,3 @@ struct HeroSheet: View {
         }
     }
 }
-
-/// The die on the stage for the player's own roll, once per roll id, with the engine's number; then
-/// the token stays in the story (`settle`). It is the engine's number and never one of the app's own.
-struct Stage: View {
-    let screen: Screen
-    let settle: (String) -> Void
-
-    var body: some View {
-        if let id = screen.view.stage, let token = screen.view.rolls[id] {
-            Text(face(token))
-                .font(Typeface.literata(56, relativeTo: .largeTitle).weight(.semibold))
-                .minimumScaleFactor(0.4)
-                .lineLimit(1)
-                .foregroundStyle(Theme.accent)
-                .padding(.horizontal, 16)
-                .frame(minWidth: 120, maxWidth: 260, minHeight: 120, maxHeight: 120)
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
-                .accessibilityIdentifier("stage")
-                .task(id: id) {
-                    // Cancelled (another roll took the stage, or the view went): this roll does not settle.
-                    do { try await Task.sleep(for: .seconds(1.4)) } catch { return }
-                    settle(id)
-                }
-        }
-    }
-
-    /// Every face the engine rolled, in its order (advantage and disadvantage roll two).
-    private func face(_ token: RollToken) -> String {
-        let faces = token.d20.isEmpty ? [token.total] : token.d20
-        return faces.map { $0 == $0.rounded() ? String(Int($0)) : String($0) }.joined(separator: " · ")
-    }
-}

@@ -17,6 +17,13 @@ struct TableGlass<S: InsettableShape>: ViewModifier {
     }
 }
 
+/// Glass shapes inside, closer than a drop's neck, run together as one.
+struct OneGlass: ViewModifier {
+    func body(content: Content) -> some View {
+        GlassEffectContainer(spacing: 28) { content }
+    }
+}
+
 extension View {
     /// Regular glass in `shape`, solid paper under Reduce Transparency.
     public func tableGlass<S: InsettableShape>(in shape: S) -> some View {

@@ -20,6 +20,7 @@ struct DockView: View {
     @State private var health = HealthStand()
     /// The hero's health as it is shown: it changes after the last word of what was told (decision 56).
     @State private var shown = HealthShown()
+    @State private var height: CGFloat = 0
     /// The bars stood in the open dock when the table's word on its suggestions came.
     @State private var barsStood = false
     @Environment(\.accessibilityReduceMotion) private var still
@@ -41,6 +42,19 @@ struct DockView: View {
                 }
             }
             .tableGlass(in: shape)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                height = $0
+            }
+            .overlay(alignment: .bottom) {
+                Stage(
+                    screen: screen, state: state, settle: actions.settle, dock: height,
+                    middle: (state.dockBottom - state.topBarBottom) / 2)
+            }
+            // The dock and the die's tile are one glass while they touch. The portrait's circle and the bar of
+            // four stay out of it: at rest they would run together with the dock.
+            .modifier(OneGlass())
             .modifier(HeroBeside(hero: alone ? hero : nil, gone: parts.side == .send, glass: true))
             .onGeometryChange(for: CGFloat.self) {
                 $0.frame(in: .global).maxY

@@ -19,6 +19,9 @@ public enum AnimationSpeed: String, CaseIterable, Sendable {
         }
     }
 
+    /// The field's spring (decision 52). As it was built and accepted it is the `fast` one.
+    var fieldSpring: Animation? { time(0.66).map { .spring(response: $0, dampingFraction: 0.9) } }
+
     /// The same as a motion that slows to its end; `still` is Reduce Motion.
     func motion(_ seconds: Double, still: Bool) -> Animation? {
         still ? nil : time(seconds).map { .easeOut(duration: $0) }
@@ -27,4 +30,6 @@ public enum AnimationSpeed: String, CaseIterable, Sendable {
 
 extension EnvironmentValues {
     @Entry public var animationSpeed = AnimationSpeed.usual
+    /// The developer's switch: the die's tile comes up in place instead of tearing off the dock (decision 61).
+    @Entry public var dieInPlace = false
 }
