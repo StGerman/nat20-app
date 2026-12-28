@@ -33,24 +33,29 @@ struct HealthShown: Equatable {
     private(set) var changes = 0
     private var toldBefore = 0
 
-    mutating func see(_ moment: Moment) {
+    /// True when the hero took a blow by it.
+    @discardableResult
+    mutating func see(_ moment: Moment) -> Bool {
         let caughtUp = moment.toldBefore != toldBefore
         toldBefore = moment.toldBefore
         guard let new = moment.hero, let old = hero, !caughtUp, new.name == old.name, new.hpMax == old.hpMax else {
             (hero, change) = (moment.hero, .none)
-            return
+            return false
         }
-        guard !moment.writes, new != old else { return }
+        guard !moment.writes, new != old else { return false }
         hero = new
-        guard new.hp != old.hp else { return }
+        guard new.hp != old.hp else { return false }
         changes += 1
         if new.hp > old.hp {
             change = .healing
-        } else if case .blow(let from) = change {
+            return false
+        }
+        if case .blow(let from) = change {
             change = .blow(from: max(from, old.part))
         } else {
             change = .blow(from: old.part)
         }
+        return true
     }
 
     /// The lost part of this change has drained: the next blow drains from where the bar stands then.

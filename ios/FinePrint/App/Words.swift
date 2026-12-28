@@ -122,7 +122,6 @@ struct SettingsWords {
     let asPhone: String
     let light: String
     let dark: String
-    let vibrate: String
     let speed: String
     /// After the number: "360 words a minute".
     let wordsAMinute: String
@@ -133,6 +132,7 @@ struct SettingsWords {
     let animation: String
     /// The animation's stops, from slow to at once.
     let animations: [AnimationSpeed: String]
+    let vibrate: String
     let lightEndTurn: String
     let storyteller: String
     let voice: String
@@ -146,11 +146,11 @@ struct SettingsWords {
     static let russian = SettingsWords(
         title: "Настройки", done: "Готово", plan: "Игра идёт на твоём плане ChatGPT.", planLeft: "Сколько осталось на твоём плане",
         reading: "Чтение", appearance: "Оформление", asPhone: "Как на телефоне", light: "Светлое", dark: "Тёмное",
-        vibrate: "Вибрация, когда твой ход",
         speed: "Скорость текста", wordsAMinute: "слов в минуту", noLimit: "сразу",
         speedSample: "С такой скоростью появляется рассказ. Не хочешь ждать? Коснись текста, и абзац появится целиком.",
         inGame: "В игре", animation: "Скорость анимаций",
         animations: [.slow: "медленно", .medium: "средне", .fast: "быстро", .atOnce: "сразу"],
+        vibrate: "Вибрация в важные моменты",
         lightEndTurn: "Подсветка «Закончить ход» в бою",
         storyteller: "Рассказчик", voice: "Манера",
         voiceChange: "Менять можно в любой момент: история останется той же.",
@@ -159,11 +159,11 @@ struct SettingsWords {
     static let english = SettingsWords(
         title: "Settings", done: "Done", plan: "Playing on your ChatGPT plan.", planLeft: "How much of your plan is left",
         reading: "Reading", appearance: "Appearance", asPhone: "As on the phone", light: "Light", dark: "Dark",
-        vibrate: "Vibrate when it is your turn",
         speed: "Text speed", wordsAMinute: "words a minute", noLimit: "at once",
         speedSample: "The story appears at this speed. Don't want to wait? Tap the text and you get the whole paragraph.",
         inGame: "In the game", animation: "Animation speed",
         animations: [.slow: "slow", .medium: "medium", .fast: "fast", .atOnce: "at once"],
+        vibrate: "Vibrate at big moments",
         lightEndTurn: "Light up “End turn” in a fight",
         storyteller: "Storyteller", voice: "Manner",
         voiceChange: "Change it whenever you like: the story stays the same.",

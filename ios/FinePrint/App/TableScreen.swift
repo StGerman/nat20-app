@@ -3,14 +3,13 @@ import SwiftUI
 import TableUI
 import UIKit
 
-/// The table: the native frame over the store's screen (spec §5.6), the notices over it (F7), and
-/// one light vibration when a question opens for the player (spec §5.4).
+/// The table: the native frame over the store's screen (spec §5.6), the notices over it (F7), and what
+/// the hand feels at the big moments (design decision 59).
 struct TableScreen: View {
     let store: TableStore
     let account: Account
     let leave: () -> Void
     let settings: () -> Void
-    @AppStorage(Preferences.vibrate) private var vibrate = true
     @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
     @AppStorage(Preferences.textSpeed) private var speed = TextSpeed.usual
     @AppStorage(Preferences.animationSpeed) private var animationSpeed = AnimationSpeed.usual
@@ -46,8 +45,11 @@ struct TableScreen: View {
             store.phase(.active)
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-        .onChange(of: store.view.questions) { _, _ in
-            if vibrate { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        .onChange(of: store.view.felt) { _, felt in
+            if let what = felt.what { Hand.feel(what) }
+        }
+        .onChange(of: store.screen?.view.stage) { _, roll in
+            if roll != nil { Hand.awaitDie() }
         }
         .onChange(of: phase) { _, now in store.phase(now) }
         .onChange(of: store.carrier.state) { _, now in
