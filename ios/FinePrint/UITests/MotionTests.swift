@@ -46,7 +46,8 @@ final class MotionTests: AppTestCase {
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
         app.buttons["link.last"].tap()
         let end = app.buttons["End turn"]
-        XCTAssertTrue(reads(app, to: end))
+        // All of it is read, so the moves open by themselves; "Read on" shows only while the phone catches up.
+        XCTAssertTrue(hittable(end))
         let made = app.staticTexts["dock.mainMade"]
         XCTAssertTrue(settles { accented(end) }, "the app starts with the light on")
         XCTAssertEqual(made.label, "Your main move this turn is made.")
