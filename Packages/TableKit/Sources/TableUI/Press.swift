@@ -89,7 +89,10 @@ enum PressLook {
     /// have passed.
     static func wait(after seen: Double) -> Double { max(0, 0.1 - seen) }
 
-    /// A tap whose press was never seen: the finger is not down, and was not lifted just now.
+    /// A press that came and went inside one frame, as a list sends a short tap's: nothing of it was drawn.
+    static func drawn(after seen: Double) -> Bool { seen > 0.008 }
+
+    /// A tap whose press was never seen: the finger is not down, and no press that was drawn ended just now.
     static func missed(held: Bool, sinceLifted: Double?) -> Bool { !held && (sinceLifted ?? 1) > 0.1 }
 }
 
@@ -101,7 +104,7 @@ private struct Pressing<S: Shape>: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.isEnabled) private var enabled
     @State private var down = false
-    /// A finger is on it, and when the last one came and went.
+    /// A finger is on it, when the last one came, and when the last press that was drawn ended.
     @State private var held = false
     @State private var landed = ContinuousClock.now
     @State private var lifted: ContinuousClock.Instant?
@@ -121,8 +124,9 @@ private struct Pressing<S: Shape>: ViewModifier {
                     landed = .now
                     withAnimation(Self.press) { down = true }
                 } else {
-                    lifted = .now
-                    letGo(after: PressLook.wait(after: landed.duration(to: .now) / .seconds(1)))
+                    let seen = landed.duration(to: .now) / .seconds(1)
+                    if PressLook.drawn(after: seen) { lifted = .now }
+                    letGo(after: PressLook.wait(after: seen))
                 }
             }
             .onChange(of: taps) {
