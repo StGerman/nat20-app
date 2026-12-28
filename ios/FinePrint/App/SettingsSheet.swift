@@ -124,7 +124,7 @@ private struct GameSection: View {
                     .accessibilityValue(words.animations[speed] ?? "")
                     .accessibilityIdentifier("settings.animation")
             }
-            Toggle(words.lightEndTurn, isOn: $lightEndTurn)
+            Toggle(words.lightEndTurn, isOn: $lightEndTurn).accessibilityIdentifier("settings.lightEndTurn")
         }
     }
 

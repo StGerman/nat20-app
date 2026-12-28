@@ -127,7 +127,7 @@ struct DockLines: View {
                 FightLine(move: move, band: band(move), art: art) { actions.send(.option(.init(number: move.number))) }
             }
             FightHalves(
-                more: dock.more, endTurn: dock.endTurn, lit: lights && dock.nothingOffered && !state.dieTurns(screen),
+                more: dock.more, endTurn: dock.endTurn, lit: state.endTurnLights(screen, on: lights),
                 openMore: { state.overlay = .moves },
                 end: { actions.send(.option(.init(number: $0))) })
         }
