@@ -402,7 +402,7 @@ Asked for by Stas on 2026-12-04, and decided by him the same day on four points:
 | ChatGPT | "Signed in" with "Playing on your ChatGPT plan." under it; "How much of your plan is left", which opens chatgpt.com/settings/usage; "Sign out" |
 | Storyteller | "Manner" (not "Voice": Vera took that for sound): "Plain", "Fireside", "Appetite", "Defence", "Dare", with a line under it on who is telling the story and that it may change at any time. Sent to the table before each `resume` and on a change; the Narrator takes it up at its next call |
 | Reading | "Appearance": "As on the phone", "Light", "Dark"; "Vibrate when it is your turn" (the one haptic of §8; it moves to "In the game" with decision 60); "Text speed", a slider with five stops, its value beside it, and under it a line of the story's type written at the chosen speed (§7.2, decision 46); it hides under Reduce Motion and VoiceOver, where the story lands whole |
-| In the game (decision 60) | "Vibrate at big moments"; "How long the die rolls", a slider with four stops and a die under it that turns as set; "Light up "End turn" in a fight" (§8.1) |
+| In the game (decisions 60 and 62) | "Animation speed", a slider with four stops, its value beside it, and a die under it that turns as set; "Vibrate at big moments"; "Light up "End turn" in a fight" (§8.1) |
 | About | "Version"; "Credits and licences": the SRD 5.2.1 attribution from nat20-table's `NOTICE.md`, Literata's OFL, the marks' ISC. Rule 7 asks for the attribution, and the app shows none today |
 
 Text size, Reduce Motion and the language follow the phone and get no row. Of the game only the Narrator's voice is set here; the die is one. From decision 60 three effects of the game are set here too, because a source speaks against each.
@@ -432,7 +432,7 @@ A recording is the seat's messages and the app's own actions (§5) in the order 
 
 ### 8.1 The answer to a hand
 
-Added 2026-12-28 (decisions 54 to 61). The app waits and tells well: the pen, the bars, the rings, the page that stands still. It answers least where the player does something: a press, a roll, a blow taken, a signature. Six small answers, each tried on a [moving page](https://claude.ai/artifact/TTRkNCvR8e7xWyfU2D2NTG) beside what the app does today. For all six:
+Added 2026-12-28 (decisions 54 to 62). The app waits and tells well: the pen, the bars, the rings, the page that stands still. It answers least where the player does something: a press, a roll, a blow taken, a signature. Six small answers, each tried on a [moving page](https://claude.ai/artifact/TTRkNCvR8e7xWyfU2D2NTG) beside what the app does today. For all six:
 
 - **Nothing the player can do waits for them.** A tap counts from its first frame, and what the table sends is applied as it comes.
 - **They show what is already true.** No motion hints at a result before the table has told it, and none can change one (Rules 3 and 4).
@@ -449,7 +449,7 @@ Added 2026-12-28 (decisions 54 to 61). The app waits and tells well: the pen, th
 
 **The die** (decision 55; the wireframe d20 is decision 5, and the build has only its number).
 
-- **It turns for 0.8 s and stops on a face,** slowing all the way, and that face takes the accent and the number in Literata 38. It stands for 1 s more and goes back into the dock. The tile is 176, against 120 today.
+- **It turns for 0.8 s and stops on a face,** slowing all the way, and that face takes the accent and the number in Literata 38. It stands for 1 s more and falls away. The tile is 176, against 120 today.
 - **A tap on the tile stops it at once** on the same number; a second tap clears it. Nothing else on the screen is covered from touch.
 - **The hero's own line waits for it.** Today "Bren rolls an attack roll vs wolf 3: 1d20 (9) = 14, hit." stands in the story while the number is still on the stage, and a turning die would come after its own answer. The line comes up when the die has stopped.
 - **The number is the engine's,** in hand before the first turn. The turning is the same for every number, and the other faces carry none, so nothing is hinted or made up. A 20 and a 1 stop as any other.
@@ -460,13 +460,13 @@ Added 2026-12-28 (decisions 54 to 61). The app waits and tells well: the pen, th
 
 - **It is the dock's own glass,** regular and untinted, with corners of 40. The story's letters blur under it and bend at its rim, which is what shows it is glass. The die and its number stay flat ink on top.
 - **It tears off the dock.** A drop swells at the middle of the dock's top edge, lets go and rises to the middle of the page, growing to 176 on the way. The spring has a response of 0.52 and a damping of 0.8, so it is loose by about 0.2 s and still by about 0.5 s. The die shows inside it from the moment it lets go.
-- **It adds no wait.** The die turns from the first frame, so the rise is part of the 0.8 s. With the slider at "at once" the die rises already on its face.
-- **It goes back the same way,** in 0.36 s, once the second has passed or on the second tap. A new roll that comes meanwhile takes the tile where it is.
+- **It adds no wait.** The die turns from the first frame, so the rise is part of the 0.8 s. At "at once" (below) the tile fades in at its place with the die on its face, and both fade out there.
+- **The die leaves by falling,** once the second has passed or on the second tap. It lifts by 9 points, the glass lets go and melts in place in 0.3 s, and the die drops under its own weight behind the dock, turning again as it goes, its number gone from the first moment of the fall. All of it takes half a second. A new roll that comes meanwhile starts its own tile from the dock.
 - **One tile for two d20s,** as high and wider.
 - **The dock does not wait for it.** It folds, opens and takes taps as ever; the drop leaves from its top edge as it stands at that moment, on every page.
 - **Built from the system's glass:** the dock and the tile share one `GlassEffectContainer`, each with its `glassEffectID`; the bar of four stays out of it, or the two would melt together at rest. The system joins shapes only when they stand within the container's spacing, so the tile is put in at the dock's edge and then moved.
 - **If the phone tears it badly,** the tile comes up in place with the system's `materialize`, the second choice on the card, and Stas sees both on his iPhone before it stays. A browser cannot draw this glass, so the [page](https://claude.ai/artifact/TTRkNCvR8e7xWyfU2D2NTG) only comes close.
-- **Reduce Motion:** the tile fades in at its place. **Reduce Transparency:** solid paper with a hairline, as the dock, and it fades too.
+- **Reduce Motion:** the tile fades in and out at its place. **Reduce Transparency:** solid paper with a hairline, as the dock, and it fades too.
 
 **The hero's health** (decision 56). The bar and "17 of 20" jump, and they jump while the eye is on the story.
 
@@ -504,19 +504,21 @@ Added 2026-12-28 (decisions 54 to 61). The app waits and tells well: the pen, th
 - **One switch** for all five, on by default, "Vibrate at big moments" («Вибрация в важные моменты»). A Mac has none.
 - **The die and the wound are the ones to watch.** The yard's recorded fight has five rolls of his and four wounds. If it tires the hand in a real game, these two go first.
 
-**What can be turned off** (decision 60). Where a source speaks against an effect, the player can turn it off in Settings, by a switch or by a slider of its length. Three of the six have one against them (§15), and they make a group of their own, "In the game" («В игре»):
+**What can be turned off** (decision 60). Where a source speaks against an effect, the player can turn it off in Settings, by a switch or by the slider "Animation speed" (decision 62). Three of the six have one against them (§15). The rows make a group of their own, "In the game" («В игре»):
 
 | Row | What it does | Against it |
 |---|---|---|
 | "Vibrate at big moments" (on) | All five vibrations or none | Tiresome when frequent (Apple) |
-| "How long the die rolls": "at once", 0.4 s, 0.8 s (set), 1.6 s | The time it turns; "at once", it stands on its face from the start, for 1.4 s. A die under the slider turns at the chosen length and always stops on the same face, since the app has no random number (Rule 4) | Do not make people wait for an animation (Apple) |
+| "Animation speed": slow, usual (set), fast, at once | One pace for everything in this section that moves, below. A die under the slider turns at the chosen pace and always stops on the same face, since the app has no random number (Rule 4) | Do not make people wait for an animation (Apple) |
 | "Light up "End turn" in a fight" (on) | Off, the button and the told line are as decisions 19 and 32 have them | A touch by mistake (decision 19), and Vera's "the colour has made it already" |
 
-- **Each applies at once** and is kept on the phone, as the other rows are. The slider hides under Reduce Motion, where the die already stands still.
+- **Each applies at once** and is kept on the phone, as the other rows are. The slider hides under Reduce Motion, where nothing moves already.
+- **What the speed sets:** the die's turn and its tile, the health line, "End turn" filling, the book's strike and name, and the portrait giving way to the arrow (decision 52). "Slow" doubles the times written here, "fast" halves them (the die turns for 1.6 s, 0.8 s or 0.4 s), and "at once" is the app as it is under Reduce Motion.
+- **What it leaves alone:** the press, which is the answer itself; the story's words and page, which have "Text speed"; the signs that someone is thinking or loading, which move while there is something to wait for; the system's own sheets and tabs; and the time a thing stands to be read, such as the die's second.
 - **No row for the other three.** Apple's guide asks for the press, and nothing found speaks against the health line or the book, which a player sees once a hero.
 - **The rule holds from here on:** an effect that comes with a source against it comes with its row in Settings.
 
-**In order,** each its own `app:` PR and a row in nat20-table's `tasks/` once this is accepted: the press; the health line; the die with its slider; "End turn" with its switch; the arrivals book; the vibrations last, since three of them hang on the others.
+**In order,** each its own `app:` PR and a row in nat20-table's `tasks/` once this is accepted: the press; the health line; the die with "Animation speed", which from then on sets the health line and the field too; "End turn" with its switch; the arrivals book; the vibrations last, since three of them hang on the others.
 
 **Beside them, not decided:** votes that arrive on a card one by one, late pictures that fade in, the scanner's corners closing on the code.
 
@@ -530,7 +532,7 @@ The screens before the table (§7.6) add these lines, in English here; the Russi
 - "Playing on your ChatGPT plan." From the same table.
 - "Start the game on your Mac and scan the round code it shows.", "Scan the code", "Point the camera at your Mac's screen.", "Fine Print needs the camera to read the code on your Mac.", "Allow the camera". Vera read them with the spec (its §11); the first line and the camera's line changed after her read. Gone from the player's screens: "Link to the table", "Paste", "That is not a link to a table. Copy it again on the Mac."
 - "Legend", the folded legend's button (§7.4).
-- "How much of your plan is left", "Settings", "Done", "Reading", "Appearance", "As on the phone", "Light", "Dark", "Vibrate when it is your turn", "About", "Version", "Credits and licences". With decisions 59 and 60 the switch reads "Vibrate at big moments" («Вибрация в важные моменты») and stands under "In the game" («В игре») with "How long the die rolls" («Сколько крутится кубик»), its stops "at once", "0.4 s", "0.8 s" and "1.6 s" («сразу», «0,4 с», «0,8 с», «1,6 с»), and "Light up "End turn" in a fight" («Подсветка «Закончить ход» в бою»).
+- "How much of your plan is left", "Settings", "Done", "Reading", "Appearance", "As on the phone", "Light", "Dark", "Vibrate when it is your turn", "About", "Version", "Credits and licences". With decisions 59 and 60 the switch reads "Vibrate at big moments" («Вибрация в важные моменты») and stands under "In the game" («В игре») with "Animation speed" («Скорость анимаций»), its stops "slow", "usual", "fast" and "at once" («медленно», «обычно», «быстро», «сразу»), and "Light up "End turn" in a fight" («Подсветка «Закончить ход» в бою»).
 
 The marks these screens use that the guide's 16 lack (settings, the code to scan, a link that leaves the app, a row's arrow, the check, the developer capsule's) join the guide first. The six the fight turn adds (`sword`, `sparkles`, `hand`, `hourglass`, `ellipsis`, `handshake`) joined it on 2026-12-05. The fight turn adds no sentence: "walk", "another target", "What else", "End turn" and the cost words are the table's own, now set apart instead of joined into one label. Decisions 32 to 35 add two marks, `book-open` for "Turn the page" and `dice-5` for "what was rolled", which join the guide first, and these words, which are the table's and were read by Vera (§16): the told line after the main move, the two reasons "Used up; it comes back after a rest." and "Too far to walk this turn.", "unconscious", "Turn the page" and "what was rolled". The ChatGPT mark is not one of ours and is bundled as OpenAI provides it (§7.6).
 
@@ -568,8 +570,8 @@ Decision 38 adds the `feather` mark, which joins the guide first, and these word
 | Each page matches the prototype in light and dark, English and Russian, at default and largest text, with Reduce Motion | Simulator tour pictures in the PR, by a person |
 | §8.1: the hero's own line, the health line's change and each vibration come after the die or the last word they wait for; nothing of what was told before the phone caught up moves or vibrates; two vibrations within half a second are one | Test with no model, SwiftPM (recorded fights, the pen's clock) |
 | §8.1: "End turn" fills exactly when the main move is made and the dock has no line, and the told line is then its first sentence | Test with no model, SwiftPM (the recorded fights: 9 of 12 moments) |
-| §8.1: a tap lands the die, and Reduce Motion stills all six | UI test on the simulator, and a recording in the PR |
-| §8.1: the die's tile leaves the dock and goes back into it as one glass, in light and dark, and the dock and the bar stay apart at rest | A person: Stas, on his iPhone; the simulator does not draw the glass as the phone does |
+| §8.1: a tap lands the die, and Reduce Motion and "at once" still all that the speed sets | UI test on the simulator, and a recording in the PR |
+| §8.1: the die's tile leaves the dock as one glass, in light and dark, the die falls behind the dock, and the dock and the bar stay apart at rest | A person: Stas, on his iPhone; the simulator does not draw the glass as the phone does |
 | §8.1: five vibrations do not tire the hand over a fight | A person: Stas, on his iPhone |
 | Vera gets through a scene's worth of screens alone | Vera (subagent), then a person |
 | Stas plays Mill s1 and s3 on his iPhone on the native table | A person |
@@ -747,8 +749,9 @@ On 2026-12-28, after a designer he knows advised a look at micro-interactions, f
 | 57 | "End turn" is equally quiet all turn; narrows decision 19 | It fills with the accent once the dock has nothing left to offer (§8.1) | Later: the first three only |
 | 58 | The arrivals book's strike, wait and closing | The strike and the name are written, a feather in place of the spinner (§8.1) | Later: the first three only |
 | 59 | One vibration in the app | Five: a question, his die, his wound, the code read, the book signed (§8.1) | Later: the first three only |
-| 60 | What if a player dislikes one | «Там где есть совет против мы должны иметь возможность отлючить через настройки, это может быть слайдер продолжительности или тоггл»: a slider for the die, a switch for "End turn" beside the one for vibration (§8.1) | Not asked: his own rule |
-| 61 | «А кубика мне чуть-чуть не хватает liquid glass подложки и эффекта на появления»: three grounds and three ways in, live on the page | The dock's own glass, torn from the dock and going back into it (§8.1) | The same |
+| 60 | What if a player dislikes one | «Там где есть совет против мы должны иметь возможность отлючить через настройки, это может быть слайдер продолжительности или тоггл»: a slider for the die (now one for all motion, decision 62), a switch for "End turn" beside the one for vibration (§8.1) | Not asked: his own rule |
+| 61 | «А кубика мне чуть-чуть не хватает liquid glass подложки и эффекта на появления»: three grounds, three ways in and three ways out, live on the page | The dock's own glass, torn from the dock; the die leaves by falling: «Появление - Как док, Уход - Падает» (§8.1) | The same glass and way in; back into the dock on the way out |
+| 62 | What the slider in Settings sets | «Единвственной что в сеттингах настройки скорости анимации пожалайста»: one slider, "Animation speed", for every motion of ours and not for the die alone (§8.1) | A slider for the die alone |
 
 What they rest on, each page opened on 2026-12-28:
 
@@ -758,7 +761,7 @@ What they rest on, each page opened on 2026-12-28:
 - **57:** Hearthstone lights its End Turn button when every possible action is taken ([wiki](https://hearthstone.wiki.gg/wiki/Gameplay)). Against it: decision 19's risk of a touch by mistake, and Vera (§16).
 - **58:** the stamp in Papers, Please on phones, which its author would not give up ([Lucas Pope](https://dukope.com/devlogs/papers-please/mobile)). No study of a drawn strike or a signature was found: this one is taste, on a page seen once a hero.
 - **59:** a haptic feels right "when it happens occasionally, but become tiresome when it plays frequently", and one pattern never serves good and bad news (Apple, [Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)), which is why a wound is an impact and "success" is kept for the code and the signature. A haptic on every button "would be excessive" ([FanDuel's guide](https://fanduel.design/formation/guidelines/haptics)).
-- **61:** a menu that opens out of its button shows "a very clear and direct relationship between the button and the content contained within", and glass should not fade: "Instead of fading, Liquid Glass objects materialize in and out" (Apple, [Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)); how shapes tear and join is in [Applying Liquid Glass to custom views](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views). In Owlbear Rodeo a new die "bubbles underneath the roll button" ([Designing for Fun](https://blog.owlbear.rodeo/designing-for-fun/)). Against it: "Don't use Liquid Glass in the content layer" (Apple, [Materials](https://developer.apple.com/design/human-interface-guidelines/materials)); the tile floats over the story with the controls, takes a tap and is gone in two seconds. And "delight turns into distraction on the tenth, twentieth, or hundredth time" ([Nielsen Norman Group](https://www.nngroup.com/articles/liquid-glass/)); hence short, inside the die's own time, and with the slider. Not taken: glass that comes up in place; a dark tile, the heaviest thing on a light page; the die itself of glass, which the system cannot cut into faces; a die that falls. Clear glass was not offered: over our paper it turned grey on his phone (decision 20).
+- **61:** a menu that opens out of its button shows "a very clear and direct relationship between the button and the content contained within", and glass should not fade: "Instead of fading, Liquid Glass objects materialize in and out" (Apple, [Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)); how shapes tear and join is in [Applying Liquid Glass to custom views](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views). In Owlbear Rodeo a new die "bubbles underneath the roll button" ([Designing for Fun](https://blog.owlbear.rodeo/designing-for-fun/)). Against it: "Don't use Liquid Glass in the content layer" (Apple, [Materials](https://developer.apple.com/design/human-interface-guidelines/materials)); the tile floats over the story with the controls, takes a tap and is gone in two seconds. And "delight turns into distraction on the tenth, twentieth, or hundredth time" ([Nielsen Norman Group](https://www.nngroup.com/articles/liquid-glass/)); hence short, inside the die's own time, and with the slider. Not taken: glass that comes up in place; a dark tile, the heaviest thing on a light page; the die itself of glass, which the system cannot cut into faces; a die that falls in; a tile that goes back into the dock, or melts with the die on it. Clear glass was not offered: over our paper it turned grey on his phone (decision 20).
 
 ## 16. Read by
 
@@ -885,11 +888,12 @@ Kept: "Into the fight" for a tap that decides nothing, since the fight has begun
 - With the keyboard up the lines are gone: "if I had wanted to reread one of them, I would wonder how to get them back." Kept: they come back when the keyboard goes, as the table's moves do (decision 18).
 - "What else" read as half a sentence again ("I read the two as one broken sentence"), as on 2026-12-04. The word is the table's and waits for Stas.
 
-**Vera on the filled "End turn" and the switch** (the `vera` subagent, 2026-12-28, three times; the screen as text in both languages, not a run). The first time the told line was the long one and the switch "Vibration"; both changed after it.
+**Vera on the filled "End turn" and the switch** (the `vera` subagent, 2026-12-28, four times; the screen as text in both languages, not a run). The first time the told line was the long one and the switch "Vibration"; both changed after it.
 
 - The long line beside the orange button: "The sentence offers me a choice, the colour has made it already. I would press it and not feel I had decided anything." With the first sentence alone she took the button as "the game pointing with its finger", and stopped "for a second" over "What else": "'main move' makes me think there is also a smaller move, and that I may be giving something up." Both times: "By the third fight I would press orange without looking." Kept, with its price named in §8.1.
 - "Vibration", in the group "Reading": "Does it buzz with the letters as they appear?" As "Vibrate at big moments": "the telephone buzzes in my hand when something important happens in the story. A heavy blow, somebody falls, perhaps a lucky throw of the dice."
-- The rows of "In the game", read a third time as "At the table": "which table? I am on a sofa with a phone", so the group is "In the game". The die: "I assume it changes only the waiting, not my luck." The last row was "when your main move is made", which she took for the blow and read twice; it is "in a fight" now, and she has not read that wording. She would leave the light on, turn the vibration off, and move the die's slider once "to see the die turn".
+- The rows of "In the game", read a third time as "At the table": "which table? I am on a sofa with a phone", so the group is "In the game". The die: "I assume it changes only the waiting, not my luck." The last row was "when your main move is made", which she took for the blow and read twice; it is "in a fight" now, and reading that wording last she took it right ("it glows when I have done all I can"), though the Russian line "stumbles in my ear". She would leave the light on, turn the vibration off, and move the die's slider once "to see the die turn".
+- "Animation speed", with a die under it: "Only the die, or everything that moves? I took it as the die for certain, the rest of the fight probably", and not the narrator's words, "because they have their own slider". "At once": "just the number lying there"; «сразу» made her pause, since it "could also mean 'starts right away'". Kept: "Text speed" ends in the same word, and the die shows it.
 - "What else", in English: "What else what? What else can I do, or what else happened?", as on 2026-12-04 and 2026-12-26. The Russian one answers it. The word is the table's and still waits for Stas.
 - «Главное дело этого хода сделано»: "the same root twice, close together". The table's line, not changed here.
 
