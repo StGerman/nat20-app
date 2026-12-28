@@ -97,6 +97,16 @@ jobs:
           print(next(d["udid"] for k in ios for d in runtimes[k] if d["name"].startswith("iPhone")))
           ')"
           "$GITHUB_WORKSPACE/ci/ui-tests.sh" "$device"
+      - name: Pictures the tests kept
+        if: always()
+        run: |
+          mkdir -p kept
+          for r in build-sim/Logs/Test/*.xcresult; do xcrun xcresulttool export attachments --path "$r" --output-path kept; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: kept
+          path: ios/FinePrint/kept
       - name: The UI test log
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
