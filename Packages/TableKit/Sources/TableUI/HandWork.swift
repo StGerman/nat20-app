@@ -154,6 +154,8 @@ struct WritingFeather: View {
 /// moment to be read, and then the title page takes the screen.
 struct Signature: View {
     let name: String
+    /// The name's last stroke is done.
+    let signed: () -> Void
     let read: () -> Void
     @State private var written = 0.0
     @Environment(\.animationSpeed) private var speed
@@ -182,6 +184,8 @@ struct Signature: View {
             } else {
                 written = 1
             }
+            guard !Task.isCancelled else { return }
+            signed()
             try? await Task.sleep(for: Self.stands)
             if !Task.isCancelled { read() }
         }

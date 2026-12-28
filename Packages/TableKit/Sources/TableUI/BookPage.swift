@@ -85,7 +85,11 @@ public struct BookPage: View {
         .safeAreaBar(edge: .top, spacing: 0) { top }
         .safeAreaBar(edge: .bottom, spacing: 8) {
             if book.closed, let name = book.name {
-                Signature(name: name) { withAnimation(.easeInOut(duration: 0.35)) { titled = true } }
+                Signature(name: name) {
+                    state.feel(.signed)
+                } read: {
+                    withAnimation(.easeInOut(duration: 0.35)) { titled = true }
+                }
             } else if !book.open {
                 writing
             } else if docked || book.ownWords != nil {

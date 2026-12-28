@@ -64,7 +64,7 @@ struct DockView: View {
             .padding(.horizontal, 12)
             // Around the glass, so that the dock grows and closes from its foot and the field stands still.
             .animation(suggestMotion, value: screen.view.suggest)
-            .onChange(of: HealthShown.Moment(screen, writes: writes(face)), initial: true) { shown.see($1) }
+            .onChange(of: HealthShown.Moment(screen, writes: writes(face)), initial: true) { if shown.see($1) { state.feel(.wound) } }
             .onChange(of: HealthStand.Moment(screen, hero: me), initial: true) { health.see($1) }
             .onChange(of: barsStand(face), initial: true) { barsStood = $1 }
             .onChange(of: suggestedAt(face), initial: true) { if let question = $1 { state.draft.see(at: question) } }

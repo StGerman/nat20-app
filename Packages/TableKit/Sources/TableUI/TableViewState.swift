@@ -100,8 +100,8 @@ public final class TableViewState {
     /// The ask «Лист» last asked a fresh sheet at, so it asks once per question.
     var sheetAsked: String?
     var seenAsk: String?
-    /// Counts the questions that opened for the player: the app vibrates once for each (spec §5.4).
-    public private(set) var questions = 0
+    /// What the phone vibrates for (decision 59); the app plays it.
+    public private(set) var felt = Felt()
 
     public init(mapSeen: Bool = false) {
         self.mapSeen = mapSeen
@@ -175,7 +175,13 @@ public final class TableViewState {
         return min(line, heldFrom ?? line)
     }
 
-    func dieStopped(on roll: String) { stoppedOn = roll }
+    func dieStopped(on roll: String) {
+        guard stoppedOn != roll else { return }
+        stoppedOn = roll
+        feel(.die)
+    }
+
+    func feel(_ what: Vibration, at now: Date = .now) { felt.feel(what, at: now) }
 
     /// Something told is not written out yet.
     func writes(_ screen: Screen) -> Bool { pen.writes(StoryItem.all(screen, heldFrom: held(screen))) }
@@ -206,7 +212,7 @@ public final class TableViewState {
         guard let id, id != seenAsk else { return false }
         seenAsk = id
         draft.nextQuestion()
-        questions += 1
+        feel(.question)
         if page != .story { storyDot = true }
         return true
     }
