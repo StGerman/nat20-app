@@ -49,7 +49,7 @@ struct WordsField: View {
                 }
                 .frame(width: height, height: height).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Circle().inset(by: (height - 36) / 2), on: .other))
         .accessibilityLabel(send)
         // No name either while it is off: the UI tests find a hidden view by it, a reader does not.
         .accessibilityIdentifier(draft.hasWords ? "\(id).send" : "")

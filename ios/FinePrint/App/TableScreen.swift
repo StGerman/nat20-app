@@ -69,12 +69,11 @@ struct TableScreen: View {
             Button(action: leave) {
                 Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
             }
-            .tableGlass(in: Circle())
+            .glassButton(in: Circle())
             .accessibilityLabel(store.words.leave)
             .accessibilityIdentifier("table.leave")
             Spacer()
         }
-        .buttonStyle(.plain)
         .padding(.horizontal, 12)
     }
 }

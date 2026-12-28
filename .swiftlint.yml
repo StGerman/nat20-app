@@ -85,6 +85,13 @@ custom_rules:
     match_kinds: [identifier, keyword, typeidentifier]
     message: "Screen is pure: no clock, random number, UUID, URLSession, DispatchQueue or Task."
     severity: warning
+  # Every button the player touches answers the finger (picture-book design §8.1, decision 54).
+  button_answers:
+    name: "A button answers the finger"
+    included: "(Packages/TableKit/Sources/TableUI|ios/FinePrint/App)/.*\\.swift"
+    regex: "\\.buttonStyle\\(\\s*(\\.plain|PlainButtonStyle\\(\\))\\s*\\)"
+    message: "Use PressStyle, .pressRow or glassButton(in:): the plain style shows no press."
+    severity: warning
 
 # Formatting is swift-format's, which puts trailing commas in multi-line literals.
 disabled_rules:

@@ -24,7 +24,7 @@ struct SignInScreen: View {
                     .foregroundStyle(scheme == .dark ? Color.black : Color.white)
                     .background(scheme == .dark ? Color.white : Color.black, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle(in: Capsule(), on: .ink))
             .disabled(account.status == .signingIn)
             .accessibilityIdentifier("signin.button")
         }

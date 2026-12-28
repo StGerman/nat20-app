@@ -22,7 +22,7 @@ struct PickHead: View {
                 .background(Theme.fill, in: Capsule())
                 .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle(in: Capsule()))
             .fixedSize()
             .accessibilityIdentifier("dock.back")
             if let title {
@@ -66,7 +66,7 @@ struct GoLine: View {
             .background(Theme.fill, in: RoundedRectangle(cornerRadius: 16))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 16)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([name, going.under, going.reachLine].compactMap(\.self).joined(separator: ", "))
         .accessibilityAddTraits(.isButton)

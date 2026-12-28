@@ -153,6 +153,8 @@ struct MoveLine: View {
     var under: String?
     var votes: [DockChrome.Card.Vote] = []
     let style: Style
+    /// A line of the dock shrinks under a finger, a row of a sheet's list only darkens.
+    var shrinks = true
     let action: () -> Void
 
     var body: some View {
@@ -178,7 +180,7 @@ struct MoveLine: View {
             .background(background, in: RoundedRectangle(cornerRadius: 18))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 18), on: style == .plain ? .fill : .other, shrinks: shrinks))
     }
 
     private var background: Color {

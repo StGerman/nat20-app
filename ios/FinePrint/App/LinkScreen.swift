@@ -46,9 +46,8 @@ struct LinkScreen: View {
             Label(words.settings.title, systemImage: "gearshape").font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14).frame(height: 44)
         }
-        .buttonStyle(.plain)
         .foregroundStyle(Theme.ink)
-        .tableGlass(in: Capsule())
+        .glassButton(in: Capsule())
         .accessibilityIdentifier("link.settings")
     }
 
@@ -65,7 +64,7 @@ struct LinkScreen: View {
             Text(refused ? words.allowCamera : words.scan).font(.headline).frame(maxWidth: .infinity, minHeight: 56)
                 .foregroundStyle(Theme.onAccent).background(Theme.accent, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Capsule(), on: .other))
         .accessibilityIdentifier(refused ? "camera.allow" : "link.scan")
     }
 

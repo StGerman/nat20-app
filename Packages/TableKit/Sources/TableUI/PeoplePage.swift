@@ -44,6 +44,9 @@ struct PeoplePage: View {
         return order.map { title, test in (title, people.filter(test)) }.filter { !$0.1.isEmpty }
     }
 
+    /// A face darkens a little past itself under a finger.
+    private static let around = EdgeInsets(top: -6, leading: -6, bottom: -6, trailing: -6)
+
     private func tile(_ person: Person) -> some View {
         Button {
             open(person.id)
@@ -53,7 +56,7 @@ struct PeoplePage: View {
                 Text(person.name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.center).lineLimit(2)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 16), on: .other, inset: Self.around, shrinks: false))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(person.name)
         .accessibilityValue(words.states[person.state] ?? "")

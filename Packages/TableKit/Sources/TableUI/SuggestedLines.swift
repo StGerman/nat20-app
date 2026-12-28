@@ -62,7 +62,7 @@ private struct SuggestedLine: View {
             .background(Theme.fill, in: RoundedRectangle(cornerRadius: 18))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 18)))
         // Not `disabled`, which would dim the row: the bars stand on the lines' own ground.
         .allowsHitTesting(text != nil)
         .accessibilityHidden(text == nil)

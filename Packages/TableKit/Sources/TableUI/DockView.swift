@@ -162,7 +162,7 @@ struct DockView: View {
             .frame(maxWidth: .infinity, minHeight: Self.lineHeight)
             .background(Theme.accent, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Capsule(), on: .other))
     }
 
     /// The same line where the reader only turns the page or opens the moves (decision 41): it decides
@@ -179,7 +179,7 @@ struct DockView: View {
             .background(Theme.fill, in: Capsule())
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Capsule()))
     }
 
     /// The game is over or has stopped, and the story's last line says why: the way out (design §7.2, §11).
@@ -189,7 +189,7 @@ struct DockView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(Theme.fill2, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Capsule(), on: .other))
         .accessibilityIdentifier("dock.leave")
     }
 
@@ -202,7 +202,7 @@ struct DockView: View {
             PartyRow(waiting: waiting, line: said.line(waiting, on: screen.view.busy, footInSight: inSight), art: art)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressRow)
         .allowsHitTesting(!inSight)
         .accessibilityLabel(said.spoken(waiting))
         .accessibilityRemoveTraits(inSight ? .isButton : [])
@@ -221,7 +221,7 @@ struct DockView: View {
                 .lineLimit(ended ? 2 : 1).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressRow)
         .disabled(!dock.open && !ended)
         .accessibilityIdentifier("dock.folded")
     }

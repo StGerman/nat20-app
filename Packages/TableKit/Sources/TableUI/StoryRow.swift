@@ -137,7 +137,7 @@ struct RolledLine: View {
             .frame(minHeight: 24)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressRow)
         .accessibilityLabel(words.whatRolled)
         .accessibilityValue(ids.map(words.roll).joined(separator: ", "))
     }
