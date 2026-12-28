@@ -99,11 +99,11 @@ public struct Playing: Equatable, Sendable {
 
 /// What plays them: the phone's speaker, or a test's list.
 @MainActor public struct SoundOut {
-    let play: (Playing) -> Void
+    let play: @MainActor (Playing) -> Void
     /// What sounds now goes out at once.
-    let hush: () -> Void
+    let hush: @MainActor () -> Void
 
-    public init(play: @escaping (Playing) -> Void, hush: @escaping () -> Void) {
+    public init(play: @escaping @MainActor (Playing) -> Void, hush: @escaping @MainActor () -> Void) {
         (self.play, self.hush) = (play, hush)
     }
 }
