@@ -88,7 +88,7 @@ public struct BookPage: View {
                 Signature(name: name) {
                     state.feel(.signed)
                 } read: {
-                    withAnimation(.easeInOut(duration: 0.35)) { titled = true }
+                    titled = true
                 }
             } else if !book.open {
                 writing
