@@ -38,6 +38,7 @@ struct TableScreen: View {
         }
         .environment(\.animationSpeed, animationSpeed)
         .environment(\.dieInPlace, dieInPlace)
+        .environment(\.momentsHold, Hooks.momentsHold)
         // At the table the phone does not lock by itself: a locked phone makes the table wait.
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true

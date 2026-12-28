@@ -116,6 +116,7 @@ private struct DieTile: View {
     /// The dock's top edge as it stood when the drop left it.
     @State private var from: CGFloat?
     @Environment(\.animationSpeed) private var speed
+    @Environment(\.momentsHold) private var holds
 
     private static let drop: CGFloat = 44
 
@@ -176,7 +177,7 @@ private struct DieTile: View {
         if taps == 0 || !landed {
             landed = true
             stopped()
-            guard await wait(moves ? 1 : 1.4) else { return }
+            guard await wait(holds ? 3600 : moves ? 1 : 1.4) else { return }
         }
         done()
     }
