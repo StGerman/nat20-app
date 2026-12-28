@@ -179,6 +179,9 @@ public final class TableViewState {
         return min(line, heldFrom ?? line)
     }
 
+    /// The player's own die is on its way: nothing in the dock speaks before it has stopped.
+    func dieTurns(_ screen: Screen) -> Bool { screen.view.stage.map { $0 != stoppedOn } ?? false }
+
     func dieStopped(on roll: String) { stoppedOn = roll }
 
     /// Something told is not written out yet.
