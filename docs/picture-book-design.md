@@ -187,11 +187,11 @@ All sizes are points on a 390 × 844 phone. The boards carry no status bar. On a
 - A fight turn uses the same whole lines, with a mark (Stas, 2026-12-05, picked from three drawn on the prototype's Fight dock page: even tiles, lines with a mark, and four tiles in a row led by their marks). He had played a fight on his phone, where the tiles came out in different sizes and a move read "Longsword strike → goblin 1 (walk)". The arrow and the brackets go: a move's name, its target and its cost are three things, each in its own place.
   - A line is 48 high. At the left, the mark for the kind of move, in a 30 circle. Then the move's name, with what it costs under it in `ink-2` ("Action", "Bonus Action"). At the right, whom it is aimed at: the target's face (20) and name, and under them `footprints` with the table's word "walk" when the target is out of reach. A move that opens a pick of targets says "another target" there, with the row's arrow, and has no face.
   - The marks, by the kind of move: `sword` a strike, `flask-round` a potion, `heart-pulse` healing yourself, `shield` defending, `footprints` going somewhere, `sparkles` a spell, and `hand` for anything else, so a move the app does not know still gets a mark. The mark never replaces the name: two potions have one mark and differ by their targets.
-  - Under the lines stand two quiet halves of one row: "What else" with `ellipsis` at the left and "End turn" with `hourglass` at the right. "End turn" was a bold line of the full width, the heaviest thing in the dock; it is now no louder than "What else". It keeps the right half when the table has no more moves to show, so it never moves under the thumb.
+  - Under the lines stand two quiet halves of one row: "What else" with `ellipsis` at the left and "End turn" with `hourglass` at the right. "End turn" was a bold line of the full width, the heaviest thing in the dock; it is now no louder than "What else". It keeps the right half when the table has no more moves to show, so it never moves under the thumb. From decision 57 it fills with the accent once the dock has no line left to offer (§8.1).
   - When foes are ready to give up, the table's line that accepts it comes first and takes `handshake` (AGT-169 in nat20-table); "Fight on" takes `swords`, here and in the surrender question.
   - What it needs: the move's name apart from its target, the target (who, and whether in reach) and the kind of move. The table already sends the target and the kind with a choice that has them, and the name only joined into the label. The app never cuts the table's label apart to find the name; the table sends it as a field of its own, which is an addition to the seat wire and no change to the page. The Swift screen's move gains the three, under "Swift first, page frozen" (§4).
 - **Once the turn's main move is made** (Stas, 2026-12-05, decisions 32 and 33, after a first-time player's first fight on the phone; the Fight dock page's lower rows). The dock said "Dash, Disengage, Dodge, …, Longsword strike, Unarmed strike: no strength or charges are left for this", and she asked where her strength and charges had gone; under it stood a healing potion for the hero, who was unhurt, and she did not see why she would want one.
-  - **One told line, no list.** When the turn's action is spent the dock opens with one line in the system font, `ink-2`: "Your main move this turn is made. You still have time for something small." (Russian: «Главное дело этого хода сделано. Осталось время на что-то небольшое.», which addresses nobody.) With no Bonus Action left it is the first sentence alone. The moves that are closed are not listed in the dock; they stand in "What else" under "Not now", each with its own reason.
+  - **One told line, no list.** When the turn's action is spent the dock opens with one line in the system font, `ink-2`: "Your main move this turn is made. You still have time for something small." (Russian: «Главное дело этого хода сделано. Осталось время на что-то небольшое.», which addresses nobody.) With no Bonus Action left it is the first sentence alone; from decision 57 it is that whenever the dock has no line to offer (§8.1). The moves that are closed are not listed in the dock; they stand in "What else" under "Not now", each with its own reason.
   - **The reason is the true one.** The engine closes a move with one reason, `insufficient_resource`, whether the turn's action is gone, the move's own uses ran out or the walk is too long, and the table had one sentence for all three; the English seat showed the engine's own sentence, "The actor lacks the resources this option costs." The table tells the three apart by the turn's `budget` and the move's `cost`, in both languages: "No time left for this on this turn." (in Russian the sentence `action_already_used` has today), "Used up; it comes back after a rest.", "Too far to walk this turn." The table has such sentences in Russian only; the English ones are new No engine sentence reaches a player.
   - **A line needs a reason.** After the main move, the dock's lines hold only a move the dock can give a reason for: a strike the hero can still make at a foe, and healing for someone hurt. Healing (a potion, Second Wind, a healing spell) stands in the dock only for a creature the table shows as bloodied or down, the hero included, and that rule holds before the main move too. The reason stands at the right, under the target's name, in `harm`: the table's band word for bloodied, and "unconscious" («без сознания») for down, because the band's Russian word «вне боя» under a potion was read as "the potion works only out of combat". What is left of a move that runs out stands under its name in place of its cost: "2 left".
   - **Nobody hurt, no strike left:** no lines. The dock is the told line, "What else" and "End turn", and the field. Every move the table offers is still in "What else"; Action Surge is there too, and coming forward after the main move is a question for later, not decided here.
@@ -312,7 +312,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
   - **The speed** is the player's, a slider in Settings (§7.6): 120, 240, 360 (the default), 480 words a minute, and "at once" («сразу»), where the words show as the table sends them. A full stop takes about one word's time more, a comma a third of one; the average over a game is the number on the slider.
   - **What is written:** the Narrator's words, what companions and everyone met say, and the lines of their deeds. The player's own words, the engine's fine print and the fight's block land whole; the rolls of a line show after its last word.
   - **A tap on the story** finishes the paragraph.
-  - **After the last word, and not before:** the moves, "Turn the page", "Into the fight", the way out at the end, the dot on Story and the vibration. Until then the dock shows the party as it does while the table waits (§7.1).
+  - **After the last word, and not before:** the moves, "Turn the page", "Into the fight", the way out at the end, the dot on Story, the vibration and, from decision 56, a change of the hero's Hit Points on the health line (§8.1). Until then the dock shows the party as it does while the table waits (§7.1).
   - **Whole at once:** what was told before the phone caught up with the table, what lands while the player is on another page, and everything under Reduce Motion or VoiceOver.
   - **What it needs from the table:** nothing new. The table sends the Narrator's line while he writes it, by whole sentences, each past the narration guard (nat20-table CON-125, `preview`), and the pen starts on the first one. A line taken back is taken off the page.
 - **A stop before every fight** (Stas, 2026-12-25, decision 42). The yard's opening and its first blows were seven seconds apart. Now the story stops when a fight begins, and the fight begins on the reader's tap.
@@ -335,7 +335,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 - **Drop cap** (3 lines, in `accent`, Literata) is a paragraph view built on TextKit exclusion paths: `UIViewRepresentable` on the phone, `NSViewRepresentable` on the Mac. SwiftUI's `Text` cannot wrap text around a shape.
 - **Names** are tappable (link attributes) and open the person's card (§7.5).
 - **What was rolled** (decision 35; replaces the roll tokens). A told line that had rolls gets one quiet line under it: the die mark and "what was rolled" («что выпало»), in the system font, `ink-3`. It opens the fine print for all of that line's rolls at once: each as "Roll no. 11", what was rolled, by whom. The story no longer shows "Roll no. 56  Roll no. 57" in the accent under every blow. Rule 4 is kept where it binds: the record cites every roll by its id, the audit reads the record, and the player can still open every roll that touched the line.
-- **The die** appears on the stage for the player's own roll, once per roll id, showing the engine's number. It is the wireframe d20, drawn in a SwiftUI `Canvas`; no chrome die is planned (decision 5).
+- **The die** appears on the stage for the player's own roll, once per roll id, showing the engine's number. It is the wireframe d20, drawn in a SwiftUI `Canvas`; no chrome die is planned (decision 5). The build shows the bare number on a glass tile until decision 55 lands; how the die falls is in §8.1.
 - **The waiting row** (decision 38; the Thinking page's "B + C" boards). While the table waits on a model, the story's last row is held open for the words that will come, so nothing jumps when they land:
   - **A companion thinking:** their 28 face and name, as their line will stand, with "is thinking" («думает») beside the name in italic `ink-3`, and under it three dots of 7 in `ink-2` that light in turn, 1.5 s a round. Their line replaces the dots in place and fades in. The words do not change on a long wait: "still thinking" and "thinking it over" both read to Vera as a phone that had stuck, so after 8 s the dots only slow to 2.6 s a round.
   - **The Narrator thinking, before the first word:** his own row, made like a companion's: the quill mark (`feather`, 16, `ink-2`) in a 28-point `fill-2` disc where a face would be, "The Narrator" («Рассказчик»), italic `ink-3` "is thinking" («думает») and the three dots under it. Stas asked for it on 2026-12-25: the Narrator thinks as long as anyone at the table, and his wait must show as plainly as theirs.
@@ -401,7 +401,7 @@ Asked for by Stas on 2026-12-04, and decided by him the same day on four points:
 |---|---|
 | ChatGPT | "Signed in" with "Playing on your ChatGPT plan." under it; "How much of your plan is left", which opens chatgpt.com/settings/usage; "Sign out" |
 | Storyteller | "Manner" (not "Voice": Vera took that for sound): "Plain", "Fireside", "Appetite", "Defence", "Dare", with a line under it on who is telling the story and that it may change at any time. Sent to the table before each `resume` and on a change; the Narrator takes it up at its next call |
-| Reading | "Appearance": "As on the phone", "Light", "Dark"; "Vibrate when it is your turn" (the one haptic of §8); "Text speed", a slider with five stops, its value beside it, and under it a line of the story's type written at the chosen speed (§7.2, decision 46); it hides under Reduce Motion and VoiceOver, where the story lands whole |
+| Reading | "Appearance": "As on the phone", "Light", "Dark"; "Vibrate at big moments" (the five of §8.1; "Vibrate when it is your turn" until decision 59 is built); "Text speed", a slider with five stops, its value beside it, and under it a line of the story's type written at the chosen speed (§7.2, decision 46); it hides under Reduce Motion and VoiceOver, where the story lands whole |
 | About | "Version"; "Credits and licences": the SRD 5.2.1 attribution from nat20-table's `NOTICE.md`, Literata's OFL, the marks' ISC. Rule 7 asks for the attribution, and the app shows none today |
 
 Text size, Reduce Motion and the language follow the phone and get no row. Of the game only the Narrator's voice is set here; the die is one.
@@ -427,7 +427,73 @@ A recording is the seat's messages and the app's own actions (§5) in the order 
 - **Colour:** the guide's tokens as one asset catalog with light and dark values; the map's paper, pencil and ink tokens only on the Map page.
 - **Glass:** the system's regular glass (`glassEffect(.regular)`), untinted, on the bar, the top and the dock and nowhere else; the chosen tab is a soft `fill-2` capsule inside the bar's glass. Decision 20 picked clear glass and a glass lens for the chosen tab; on a real iPhone the clear glass over the light paper dimmed itself to grey and glass on glass drew darker still, which the simulator does not show, so app #41 (2026-12-05, Stas: «Почему не clear glass а вот это странное серое») built the regular glass and the fill. The story's paper stays bare: the page's ambient washes are not brought over (decision 21), and glass is never laid behind the story; the story and «Лист» are paper. The pages run edge to edge under the bars (app #42): the story scrolls under the glass with the system's soft edge and the first place's picture rises to the top of the screen, so no paper fade sits under the top bar. Under Reduce Transparency the glass becomes solid paper with a hairline (the guide's `glass-solid`). Not built for now (decision 30): the party's map behind the story, blurred or at about a tenth of its strength; it stays drawn on the canvas's Glass page.
 - **Motion:** the story's page glides in 0.45 s, slow at both ends, once for each paragraph, and its words fade in over 0.28 s each (decision 46); any other new row fades in over 0.2 s; under Reduce Motion it only fades, the parallax is off and the map piece appears without drawing in.
-- **Haptics:** one light impact when a question opens for the player; nothing on others' turns.
+- **Haptics:** one light impact when a question opens for the player; nothing on others' turns. Decision 59 adds four moments (§8.1).
+
+### 8.1 The answer to a hand
+
+Added 2026-12-28 (decisions 54 to 59). The app waits and tells well: the pen, the bars, the rings, the page that stands still. It answers least where the player does something: a press, a roll, a blow taken, a signature. Six small answers, each tried on a [moving page](https://claude.ai/artifact/TTRkNCvR8e7xWyfU2D2NTG) beside what the app does today. For all six:
+
+- **Nothing the player can do waits for them.** A tap counts from its first frame, and what the table sends is applied as it comes.
+- **They show what is already true.** No motion hints at a result before the table has told it, and none can change one (Rules 3 and 4).
+- **They need nothing new from the table.** The data is on the wire today.
+- **What was told before the phone caught up** is simply there: no die, no moving bar, no vibration.
+
+**A press** (decision 54). Every button the app draws itself uses the `plain` style, so a finger gets the system's dimming and nothing else. (Settings is the system's own list and keeps its look.)
+
+- **One style for all of them,** `PressStyle` in `TableUI`. As the finger lands, the button shrinks to 0.97 and its ground goes one step darker (`fill` to `fill-2`; an outline or `accent` takes a tenth of `ink`), within 0.08 s. Lifted, it returns on the field's spring (response 0.33, damping 0.9). The shortest tap still shows for 0.1 s.
+- **Rows of a list only darken** (People, «Лист», the bag, "What else"), and so do the bar's four tabs: a row that shrinks pulls its edges out of line with its neighbours.
+- **Round glass buttons** (leave, Settings) take the system's own interactive glass.
+- **When it acts** does not change: on lifting, and a finger that slides off sends nothing.
+- **Reduce Motion:** the ground darkens, nothing shrinks. The Mac's menu keeps the system's look.
+
+**The die** (decision 55; the wireframe d20 is decision 5, and the build has only its number).
+
+- **It turns for 0.8 s and stops on a face,** slowing all the way, and that face takes the accent and the number in Literata 38. It stands for 1 s more and fades. The tile is 176, against 120 today.
+- **A tap on the tile stops it at once** on the same number; a second tap clears it. Nothing else on the screen is covered from touch.
+- **The hero's own line waits for it.** Today "Bren rolls an attack roll vs wolf 3: 1d20 (9) = 14, hit." stands in the story while the number is still on the stage, and a turning die would come after its own answer. The line comes up when the die has stopped.
+- **The number is the engine's,** in hand before the first turn. The turning is the same for every number, and the other faces carry none, so nothing is hinted or made up. A 20 and a 1 stop as any other.
+- **Two d20s** (advantage, disadvantage) turn side by side, 128 each. When they stop, the one that counts takes the accent and the other goes to `ink-3`; the wire marks it (`kept`).
+- **Reduce Motion:** the die stands on its face from the start, for 1.4 s.
+
+**The hero's health** (decision 56). The bar and "17 of 20" jump, and they jump while the eye is on the story.
+
+- **A blow:** the bar shortens at once and the lost part stays, in `harm` at two fifths, for half a second, then drains in 0.4 s. The number rolls down (the system's numeric text transition, 0.34 s). For that second the bar has two colours, the one exception to decision 40.
+- **A healing:** the bar fills in 0.5 s and the number rolls up. The turn to red or green at half fades over 0.3 s.
+- **It moves after the last word** of what was told, with the moves and the vibration (§7.2). Today the bar changes when the table's frame lands, which can be while the pen is still writing the blow.
+- **Reduce Motion:** bar and number change at once; the lost part stands half a second and fades.
+
+**"End turn"** (decision 57). It is equally quiet all turn, so the player checks the list to see whether something is left.
+
+- **It fills with `accent`** over 0.35 s once the main move is made and the dock has no line to offer: no strike still open, nobody hurt to heal. Until then it is the quiet half of decision 19, and it neither moves nor grows.
+- **Not "when nothing is left at all".** The moving page said that, and in play it hardly ever comes: in the 12 such moments of the recorded fights the Bonus Action was unspent every time, and Second Wind, Action Surge and a potion stood in "What else". By the dock's own lines it fills in 9 of the 12.
+- **The told line agrees with it.** "You still have time for something small." stands only over a line the dock offers; with none, the line is "Your main move this turn is made." alone. Vera read the longer line beside the filled button as two answers at once: "The sentence offers me a choice, the colour has made it already" (§16).
+- **What it costs:** a filled button is pressed more readily, and Action Surge stands only in "What else". It was open in all 12 moments. Whether it comes forward as a line after the main move is the question §7.1 left for later, and it now weighs more.
+
+**The arrivals book** (decision 58). The page is written by hand, and three things on it are not.
+
+- **The strike** is drawn along the words from left to right, line after line, in 0.55 s, when the table returns the line as struck.
+- **The clerk's wait:** the `feather` mark making short strokes, 0.7 s each, in place of the system's spinner, beside the same words, "The clerk is writing…". After 8 s it slows, as the three dots do (decision 38).
+- **The signature:** when the table closes the book, a rule and the hero's name in the ink hand (Caveat 38) appear at the foot of the page, the name written in 0.85 s; then the title page fades in. The table has already closed the book, so a refused answer never leaves a signature.
+- **Reduce Motion:** the strike and the name stand at once, the feather is still.
+
+**Vibration** (decision 59). Four moments join the one there is.
+
+| Moment | What the hand feels | When |
+|---|---|---|
+| A question opens for the player (today's) | a light impact | after the last word |
+| The hero's own die stops | a medium impact | on the frame it stops |
+| The hero loses Hit Points | a heavy impact | as the bar shortens |
+| The Mac's code is read | the system's "success" | as the camera closes |
+| The arrivals book is signed | the system's "success" | on the name's last stroke |
+
+- **Everything else is silent:** buttons, text, others' turns and blows, a healing, a refusal.
+- **One at a time.** Two within half a second are one, the heavier: a wound told last and the question after it come together.
+- **One switch** for all five, on by default, now "Vibrate at big moments" («Вибрация в важные моменты»). A Mac has none.
+- **The die and the wound are the ones to watch.** The yard's recorded fight has five rolls of his and four wounds. If it tires the hand in a real game, these two go first.
+
+**In order,** each its own `app:` PR and a row in nat20-table's `tasks/` once this is accepted: the press; the health line; the die; "End turn"; the arrivals book; the vibrations last, since three of them hang on the others.
+
+**Beside them, not decided:** votes that arrive on a card one by one, late pictures that fade in, the scanner's corners closing on the code.
 
 ## 9. Words
 
@@ -439,7 +505,7 @@ The screens before the table (§7.6) add these lines, in English here; the Russi
 - "Playing on your ChatGPT plan." From the same table.
 - "Start the game on your Mac and scan the round code it shows.", "Scan the code", "Point the camera at your Mac's screen.", "Fine Print needs the camera to read the code on your Mac.", "Allow the camera". Vera read them with the spec (its §11); the first line and the camera's line changed after her read. Gone from the player's screens: "Link to the table", "Paste", "That is not a link to a table. Copy it again on the Mac."
 - "Legend", the folded legend's button (§7.4).
-- "How much of your plan is left", "Settings", "Done", "Reading", "Appearance", "As on the phone", "Light", "Dark", "Vibrate when it is your turn", "About", "Version", "Credits and licences".
+- "How much of your plan is left", "Settings", "Done", "Reading", "Appearance", "As on the phone", "Light", "Dark", "Vibrate when it is your turn", "About", "Version", "Credits and licences". With decision 59 the switch reads "Vibrate at big moments" («Вибрация в важные моменты»).
 
 The marks these screens use that the guide's 16 lack (settings, the code to scan, a link that leaves the app, a row's arrow, the check, the developer capsule's) join the guide first. The six the fight turn adds (`sword`, `sparkles`, `hand`, `hourglass`, `ellipsis`, `handshake`) joined it on 2026-12-05. The fight turn adds no sentence: "walk", "another target", "What else", "End turn" and the cost words are the table's own, now set apart instead of joined into one label. Decisions 32 to 35 add two marks, `book-open` for "Turn the page" and `dice-5` for "what was rolled", which join the guide first, and these words, which are the table's and were read by Vera (§16): the told line after the main move, the two reasons "Used up; it comes back after a rest." and "Too far to walk this turn.", "unconscious", "Turn the page" and "what was rolled". The ChatGPT mark is not one of ours and is bundled as OpenAI provides it (§7.6).
 
@@ -475,6 +541,10 @@ Decision 38 adds the `feather` mark, which joins the guide first, and these word
 | Every recorded message decodes; an unknown event kind is skipped and the next message still applies; a known kind that does not decode stops the screen on the version line and `seq` does not move | Test with no model, SwiftPM |
 | The golden files in nat20-app match the table commit they name | Test with no model, the script's check in nat20-table CI |
 | Each page matches the prototype in light and dark, English and Russian, at default and largest text, with Reduce Motion | Simulator tour pictures in the PR, by a person |
+| §8.1: the hero's own line, the health line's change and each vibration come after the die or the last word they wait for; nothing of what was told before the phone caught up moves or vibrates; two vibrations within half a second are one | Test with no model, SwiftPM (recorded fights, the pen's clock) |
+| §8.1: "End turn" fills exactly when the main move is made and the dock has no line, and the told line is then its first sentence | Test with no model, SwiftPM (the recorded fights: 9 of 12 moments) |
+| §8.1: a tap lands the die, and Reduce Motion stills all six | UI test on the simulator, and a recording in the PR |
+| §8.1: five vibrations do not tire the hand over a fight | A person: Stas, on his iPhone |
 | Vera gets through a scene's worth of screens alone | Vera (subagent), then a person |
 | Stas plays Mill s1 and s3 on his iPhone on the native table | A person |
 
@@ -641,6 +711,26 @@ What decision 52 rests on: his recording, and Apple's [Motion](https://developer
 
 What decision 53 rests on: room taken at once keeps the page from jumping ([web.dev](https://web.dev/articles/cls)), and motion that starts by itself beside other content and lasts more than five seconds needs a way to stop it ([WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide)), hence three passes. Against it: in a test with 136 people a page of grey bars felt slower (2.82 s) than a spinner (2.41 s) and than a blank page (2.29 s) ([Viget 2017](https://viget.com/articles/a-bone-to-pick-with-skeleton-screens)). So the bars are there to hold the place, not to make the wait feel short, and the first answer to the wait is to ask early.
 
+On 2026-12-28, after a designer he knows advised a look at micro-interactions, from a [page](https://claude.ai/artifact/TTRkNCvR8e7xWyfU2D2NTG) with each one moving beside what the app does today («Все шесть»):
+
+| # | Question | Decided | Recommended was |
+|---|---|---|---|
+| 54 | What a button does under a finger | One press style for every button: it shrinks and darkens as the finger lands (§8.1) | The same |
+| 55 | The player's own roll, a bare number in the build | The wireframe d20 of decision 5 turns and stops on the engine's number; a tap stops it at once (§8.1) | The same |
+| 56 | The health line jumps | The lost part lingers, the number rolls, after the last word (§8.1) | The same |
+| 57 | "End turn" is equally quiet all turn; narrows decision 19 | It fills with the accent once the dock has nothing left to offer (§8.1) | Later: the first three only |
+| 58 | The arrivals book's strike, wait and closing | The strike and the name are written, a feather in place of the spinner (§8.1) | Later: the first three only |
+| 59 | One vibration in the app | Five: a question, his die, his wound, the code read, the book signed (§8.1) | Later: the first three only |
+
+What they rest on, each page opened on 2026-12-28:
+
+- **54:** "Always include a press state for a custom button" (Apple, [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)); the 0.97 is Emil Kowalski's ([advice](https://emilkowal.ski/ui/7-practical-animation-tips)).
+- **55:** Baldur's Gate 3 lets a roll be skipped and still shows its total ([patch 8](https://steamdb.info/patchnotes/9069716)). Against a long one: "don't make people wait for an animation to complete before they can do anything" (Apple, [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)). Nothing was found on how long a die should turn; 0.8 s is a guess to try on the phone.
+- **56:** a second bar that "lags behind showing the player how much damage they received" ([Derek Daniels](https://derek-daniels.squarespace.com/blog/2013/3/1/damage-presentation), on fighting games), and animated transitions in place of changes that are easy to miss ([Nielsen Norman Group](https://www.nngroup.com/articles/change-blindness/)).
+- **57:** Hearthstone lights its End Turn button when every possible action is taken ([wiki](https://hearthstone.wiki.gg/wiki/Gameplay)). Against it: decision 19's risk of a touch by mistake, and Vera (§16).
+- **58:** the stamp in Papers, Please on phones, which its author would not give up ([Lucas Pope](https://dukope.com/devlogs/papers-please/mobile)). No study of a drawn strike or a signature was found: this one is taste, on a page seen once a hero.
+- **59:** a haptic feels right "when it happens occasionally, but become tiresome when it plays frequently", and one pattern never serves good and bad news (Apple, [Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)), which is why a wound is an impact and "success" is kept for the code and the signature. A haptic on every button "would be excessive" ([FanDuel's guide](https://fanduel.design/formation/guidelines/haptics)).
+
 ## 16. Read by
 
 **Vera** (the `vera` subagent, 2026-12-04) read only the words of the four screens, a person card and the "New ink" line, as text. The narration and the card line in her sample were mine, not a run. She understood the bar at once ("The tabs make sense to me: a drawing of who is standing where, a map, and a list of people") and the legend ("pencil is someone else's notes and ink is ours. I liked that the moment I read it"). Nothing was dull. What she would ask aloud, quoted:
@@ -765,6 +855,13 @@ Kept: "Into the fight" for a tap that decides nothing, since the fight has begun
 - The portrait: "I think it opens something about Bren [...] I would not tap it in the middle of a sentence, for fear of losing what I wrote." It is there only while nothing is written. She read it in the arrow's corner; it stands beside the field since (decision 50).
 - With the keyboard up the lines are gone: "if I had wanted to reread one of them, I would wonder how to get them back." Kept: they come back when the keyboard goes, as the table's moves do (decision 18).
 - "What else" read as half a sentence again ("I read the two as one broken sentence"), as on 2026-12-04. The word is the table's and waits for Stas.
+
+**Vera on the filled "End turn" and the switch** (the `vera` subagent, 2026-12-28, twice; the screen as text in both languages, not a run). The first time the told line was the long one and the switch "Vibration"; both changed after it.
+
+- The long line beside the orange button: "The sentence offers me a choice, the colour has made it already. I would press it and not feel I had decided anything." With the first sentence alone she took the button as "the game pointing with its finger", and stopped "for a second" over "What else": "'main move' makes me think there is also a smaller move, and that I may be giving something up." Both times: "By the third fight I would press orange without looking." Kept, with its price named in §8.1.
+- "Vibration", in the group "Reading": "Does it buzz with the letters as they appear?" As "Vibrate at big moments": "the telephone buzzes in my hand when something important happens in the story. A heavy blow, somebody falls, perhaps a lucky throw of the dice."
+- "What else", in English: "What else what? What else can I do, or what else happened?", as on 2026-12-04 and 2026-12-26. The Russian one answers it. The word is the table's and still waits for Stas.
+- «Главное дело этого хода сделано»: "the same root twice, close together". The table's line, not changed here.
 
 ## 17. Sources
 
