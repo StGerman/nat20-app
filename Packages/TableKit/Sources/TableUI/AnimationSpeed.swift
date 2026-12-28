@@ -34,4 +34,6 @@ extension EnvironmentValues {
     @Entry public var lightsEndTurn = true
     /// The developer's switch: the die's tile comes up in place instead of tearing off the dock (decision 61).
     @Entry public var dieInPlace = false
+    /// A UI test's: what stands a moment to be read stands on, so that a slow machine sees it too.
+    @Entry public var momentsHold = false
 }

@@ -182,6 +182,9 @@ public final class TableViewState {
     /// The player's own die is on its way: nothing in the dock speaks before it has stopped.
     func dieTurns(_ screen: Screen) -> Bool { screen.view.stage.map { $0 != stoppedOn } ?? false }
 
+    /// "End turn" is lit now; `on` is the player's own switch.
+    func endTurnLights(_ screen: Screen, on: Bool) -> Bool { on && screen.chrome.dock.nothingOffered && !dieTurns(screen) }
+
     func dieStopped(on roll: String) {
         guard stoppedOn != roll else { return }
         stoppedOn = roll
