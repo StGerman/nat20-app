@@ -26,7 +26,7 @@ struct PenAtWork: ViewModifier {
                 state.wholeRows = whole
                 tell()
             }
-            .onChange(of: Told(screen, heldFrom: state.heldFrom), initial: true) { tell() }
+            .onChange(of: Told(screen, heldFrom: state.held(screen)), initial: true) { tell() }
             .onChange(of: state.speed) { tell() }
             .task(id: state.pen.until) {
                 guard let until = state.pen.until else { return }

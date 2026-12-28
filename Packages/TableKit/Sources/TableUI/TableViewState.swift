@@ -86,6 +86,12 @@ public final class TableViewState {
     var dockBottom: CGFloat = 0
     /// The line id of a new place held until the reader turns the page (decision 34).
     public var heldFrom: Int?
+    /// The player's own roll whose die has stopped: its line may come up (decision 55).
+    private(set) var stoppedOn: String?
+    /// Where the die's tile stands on the screen while it does, whose roll it is, and the taps on it.
+    var tile: CGRect?
+    var tileRoll: String?
+    var tileTaps = 0
     /// The keyboard is up: the bar of four steps aside and the dock sits on the keyboard.
     var keyboardUp = false {
         // Whoever types has read: the last line moves up with the keyboard, clear of the dock.
@@ -144,7 +150,7 @@ public final class TableViewState {
     }
 
     /// What the table has told by now, for the pen.
-    public func hear(_ screen: Screen) { tell(StoryItem.all(screen, heldFrom: heldFrom)) }
+    public func hear(_ screen: Screen) { tell(StoryItem.all(screen, heldFrom: held(screen))) }
 
     /// The story as it is told now. The pen writes only under the player's eyes: on another page all of
     /// it lands whole, and waits there as unread text does.
@@ -166,8 +172,17 @@ public final class TableViewState {
         tell(story, at: now)
     }
 
+    /// The line id the story waits at: a new place, or the player's own roll while its die still turns.
+    func held(_ screen: Screen) -> Int? {
+        guard let roll = screen.view.stage, roll != stoppedOn, let line = screen.view.story.last(where: { $0.rolls.contains(roll) })?.id
+        else { return heldFrom }
+        return min(line, heldFrom ?? line)
+    }
+
+    func dieStopped(on roll: String) { stoppedOn = roll }
+
     /// Something told is not written out yet.
-    func writes(_ screen: Screen) -> Bool { pen.writes(StoryItem.all(screen, heldFrom: heldFrom)) }
+    func writes(_ screen: Screen) -> Bool { pen.writes(StoryItem.all(screen, heldFrom: held(screen))) }
 
     func told(upTo line: Int?) {
         if laidOut != line { laidOut = line }
