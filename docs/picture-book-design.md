@@ -395,7 +395,7 @@ Asked for by Stas on 2026-12-04, and decided by him the same day on four points:
 - What each state does, and how it is accepted, is the product spec's (`docs/picture-book-spec.md` §5.3, nat20-app #14).
 - **This screen is still a stage** (Stas, 2026-12-04): a deployed table server is to give the player a table with nothing to carry or scan. Then this page shows the tables the player can sit at, and that page is designed with the deployment.
 
-**Settings** (a sheet; from the link screen, and at the table from the top right). Four groups, five with decision 60: the storyteller's voice joined on 2026-12-17 (Stas: «в настройки переключение голоса рассказчика из пяти возможных»).
+**Settings** (a sheet; from the link screen, and at the table from the top right). Four groups, five with decision 60, six with decision 63: the storyteller's voice joined on 2026-12-17 (Stas: «в настройки переключение голоса рассказчика из пяти возможных»).
 
 | Group | Rows |
 |---|---|
@@ -403,9 +403,10 @@ Asked for by Stas on 2026-12-04, and decided by him the same day on four points:
 | Storyteller | "Manner" (not "Voice": Vera took that for sound): "Plain", "Fireside", "Appetite", "Defence", "Dare", with a line under it on who is telling the story and that it may change at any time. Sent to the table before each `resume` and on a change; the Narrator takes it up at its next call |
 | Reading | "Appearance": "As on the phone", "Light", "Dark"; "Vibrate when it is your turn" (the one haptic of §8; it moves to "In the game" with decision 60); "Text speed", a slider with five stops, its value beside it, and under it a line of the story's type written at the chosen speed (§7.2, decision 46); it hides under Reduce Motion and VoiceOver, where the story lands whole |
 | In the game (decisions 60 and 62) | "Animation speed", a slider with four stops, its value beside it, and a die under it that turns as set; "Vibrate at big moments"; "Light up "End turn" in a fight" (§8.1) |
+| Sound (decisions 63 to 67) | "Effects", a slider; "Your turn", "It worked" and "You feel better", three sounds each; "Music", a slider; "The Narrator's pen", a switch (§8.2) |
 | About | "Version"; "Credits and licences": the SRD 5.2.1 attribution from nat20-table's `NOTICE.md`, Literata's OFL, the marks' ISC. Rule 7 asks for the attribution, and the app shows none today |
 
-Text size, Reduce Motion and the language follow the phone and get no row. Of the game only the Narrator's voice is set here; the die is one. From decision 60 three effects of the game are set here too, because a source speaks against each.
+Text size, Reduce Motion and the language follow the phone and get no row. Of the game only the Narrator's voice is set here; the die is one. From decision 60 three effects of the game are set here too, because a source speaks against each, and from decision 63 its sound.
 
 **Developer.** English only. No player meets it, so its words are not Vera's.
 
@@ -429,6 +430,7 @@ A recording is the seat's messages and the app's own actions (§5) in the order 
 - **Glass:** the system's regular glass (`glassEffect(.regular)`), untinted, on the bar, the top and the dock, and on the die's tile for the seconds it stands (decision 61), and nowhere else; the chosen tab is a soft `fill-2` capsule inside the bar's glass. Decision 20 picked clear glass and a glass lens for the chosen tab; on a real iPhone the clear glass over the light paper dimmed itself to grey and glass on glass drew darker still, which the simulator does not show, so app #41 (2026-12-05, Stas: «Почему не clear glass а вот это странное серое») built the regular glass and the fill. The story's paper stays bare: the page's ambient washes are not brought over (decision 21), and glass is never laid behind the story; the story and «Лист» are paper. The pages run edge to edge under the bars (app #42): the story scrolls under the glass with the system's soft edge and the first place's picture rises to the top of the screen, so no paper fade sits under the top bar. Under Reduce Transparency the glass becomes solid paper with a hairline (the guide's `glass-solid`). Not built for now (decision 30): the party's map behind the story, blurred or at about a tenth of its strength; it stays drawn on the canvas's Glass page.
 - **Motion:** the story's page glides in 0.45 s, slow at both ends, once for each paragraph, and its words fade in over 0.28 s each (decision 46); any other new row fades in over 0.2 s; under Reduce Motion it only fades, the parallax is off and the map piece appears without drawing in.
 - **Haptics:** one light impact when a question opens for the player; nothing on others' turns. Decision 59 adds four moments (§8.1).
+- **Sound:** short sounds of real things, and a few notes of a double bass when a chapter opens (§8.2).
 
 ### 8.1 The answer to a hand
 
@@ -523,6 +525,65 @@ Added 2026-12-28 (decisions 54 to 62). The app waits and tells well: the pen, th
 
 **Beside them, not decided:** votes that arrive on a card one by one, late pictures that fade in, the scanner's corners closing on the code.
 
+### 8.2 Sound
+
+Added 2026-12-28 (decisions 63 to 67). The app makes no sound today. From here on, what happens is told by things: paper, wood, iron, glass. A double bass is heard in two places only, «совсем чуть-чуть». Every sound can be played, and a short scene with all of them, on a [page](https://claude.ai/artifact/FETbdy5MD9DQkh6inNceAN).
+
+| Moment | What sounds | When |
+|---|---|---|
+| A new chapter | A sheet of paper turns, then the day theme (3.7 s) or the night theme (4.6 s) on the bass | The paper as the chapter page comes (§7.2), the theme half a second later |
+| The turn comes to the player | Knuckles on the table, twice | With the light vibration, after the last word |
+| The hero's own die | Bone rolls over wood | While it turns; the last knock is on the frame it stops |
+| It worked | A bolt slides home and the steel sings | With the hero's own line, as the die has stopped |
+| It did not | A heavy thud on the floor | The same |
+| The hero loses Hit Points | A dull blow | As the bar shortens |
+| The hero gets Hit Points back | One vial rings, and a breath goes out | As the bar fills |
+| The arrivals book is signed | A pen stroke, the book shuts, one low note of the bass | The stroke as the name is written, the note after the book |
+
+- **Everything else is silent:** buttons, tabs, votes, refusals, others' rolls, turns and blows. A thing that sounds for everybody tells the player nothing.
+- **Nothing plays under the Narrator's words.** The theme fills the wait for his first line: in two recorded games of Stas's the table named nine new places on the way, and the first telling was logged 11.5 to 22 s after each. Its first words reach the phone sooner than that, and no log says how much, so the first build measures it. If the words come before the theme is over, the theme fades in 0.3 s. If they are already there when the reader turns the page, the paper turns alone.
+- **The bass answers no roll, wound or healing.** It says where and when, never how it went.
+- **A turn knocks once.** In a fight the table asks again after each thing the hero does (19 and 20 times in those two games), and a second knock in the same turn would call a player who is already there. A question that follows the player's own tap at once, such as a target to pick, does not knock either. That leaves 29 and 42 knocks in about 50 minutes, against 54 and 80 questions.
+- **One at a time,** as the vibrations: two within half a second are one, the heavier. The die and its outcome count as one sound.
+- **No sound says a thing the screen does not.** The outcome is the table's own (`hit`, `miss`, `success`, `failure`), it sounds together with the line that tells it, and never before the die has stopped (Rules 3 and 4). A 20 and a 1 sound as any other.
+- **What was told before the phone caught up** is silent, as in §8.1.
+- **"Animation speed" moves the die's sound with the die.** At "at once" and under Reduce Motion only its last knock is heard.
+- **No sound twice in a row the same.** Each has at least three takes, the page and the die more, and each playing differs a little in pitch and loudness. The two themes get three endings each.
+
+**The Narrator's pen** scratches one short stroke for each word he writes. It is the one sound under the text, so it is off until the player turns it on. Its volume is that of "Music" (decision 67): at zero the pen is silent too, and its switch is dimmed.
+
+**Settings, "Sound"** («Звук»), a group after "In the game":
+
+| Row | What it does |
+|---|---|
+| "Effects" (70 of 100) | The volume of everything in the table above but the bass. At zero they are silent |
+| "Your turn": "Knock" (set), "Dice", "Inkwell" | Knuckles on the table; dice shaken and set down; a pen tapped twice on an inkwell |
+| "It worked": "Steel" (set), "Tankards", "Coin" | The bolt and the steel; two tankards meet; a coin drops into a purse |
+| "You feel better": "Breath" (set), "Vials", "Gulp" | One vial and a breath; three vials, each higher; a cork, a gulp and a breath |
+| "Music" (70 of 100) | The volume of the bass and of the pen. At zero both are silent |
+| "The Narrator's pen" (off) | The scratching of the pen |
+
+- **The three choices stand in the row,** as a segmented control. A tap plays a sound and sets it, as the phone's own ringtones do; the three stay in sight, so they can be compared. Not a menu, which closes after each one, and not a page of its own for three words.
+- **A slider plays a sample when it is let go:** the chosen "Your turn" for "Effects", the low note for "Music". The pen, turned on, writes four strokes.
+- **Both sliders work under the phone's own volume.** Three grey lines stand in the group: "Tap a sound to hear it." under the choices, "Its volume follows "Music"." under the pen, and "When the phone is on silent, the game makes no sound." at the foot, left out on a Mac, which has no such switch.
+- **Each is kept on the phone** and applies from the next sound.
+
+**How it plays.** The audio session is `ambient`: the silent switch silences the game, the player's own music goes on, and nothing plays in the background. While another app plays (`secondaryAudioShouldBeSilencedHint`), the bass and the pen step aside and the effects stay. The system's short-sound service cannot be used: it has no volume, and we have two. So one player in `TableUI` holds two mixers, effects and music, with the files loaded when the table opens. A Mac has no audio session and plays as it is.
+
+**What it needs from the table:** `SeatPlace` gains an optional `daylight`, `day` or `night`. The table has the value already and picks the place's picture by it (`daylight_of`): night and the small hours are night, everything else and a run with no world clock is day. So the evening has the day theme, as it has the day picture. A table that does not send it gets the day theme. Night falling in the middle of a scene plays nothing.
+
+**Where the files come from, and where they may lie.**
+
+- **The things** were made with ElevenLabs Sound Effects v3 through fal. Its [terms](https://elevenlabs.io/sound-effects-terms) allow them inside a game, sold too where the plan allows commercial use, and forbid making them available "as isolated audio files or samples". This repository is public and MIT, so **they never go into it.**
+- **The bass** is cut from solos of Stable Audio 3 Medium. Stability says that whoever generates the sound owns it, free under a million dollars of revenue a year ([its comparison](https://stability.ai/explainers/stable-audio-vs-competitors-licensing-export-rights-and-self-hosting-compared)). It could lie here, and is kept with the rest for one path.
+- **All of it lies in a private repository,** with a list that names each file's model, prompt and date. We read those terms as holding for sounds made through fal as well. The build copies the files into the app. A build without them, such as CI's or a stranger's, is silent and otherwise the same; a release stops if one is missing.
+- **Not taken:** making the things again with an open model or with a microphone, which would let them lie here in the open. Stas picked these by ear.
+- nat20-table's Rule 7 names no source for sound yet. It gets a line before the first file goes into a build.
+
+**In order,** each its own PR and a row in nat20-table's `tasks/` once this is accepted: `table:` `daylight` with a recording; `app:` the player, the effects and the group in Settings; `app:` the two themes and the closing note; `app:` the pen. The further takes are made before the second.
+
+**The ones to watch:** the knock, by far the most frequent, and the steel, which has to stay a pleasure on the tenth hit. If a real game tires the ear, the knock stays in fights only (11 in each of those games).
+
 ## 9. Words
 
 No new sentence at the table. The bar uses the four existing page words; People uses `PEOPLE_WORDS`; the map uses the lines of party-map-design.md §6.3; the app's own lines (`Words.swift`: connection, version, leave) are unchanged. A picture that fails to load shows its `shows` line in italics in its place. A change to this section goes to Vera first.
@@ -534,6 +595,7 @@ The screens before the table (§7.6) add these lines, in English here; the Russi
 - "Start the game on your Mac and scan the round code it shows.", "Scan the code", "Point the camera at your Mac's screen.", "Fine Print needs the camera to read the code on your Mac.", "Allow the camera". Vera read them with the spec (its §11); the first line and the camera's line changed after her read. Gone from the player's screens: "Link to the table", "Paste", "That is not a link to a table. Copy it again on the Mac."
 - "Legend", the folded legend's button (§7.4).
 - "How much of your plan is left", "Settings", "Done", "Reading", "Appearance", "As on the phone", "Light", "Dark", "Vibrate when it is your turn", "About", "Version", "Credits and licences". With decisions 59 and 60 the switch reads "Vibrate at big moments" («Вибрация в важные моменты») and stands under "In the game" («В игре») with "Animation speed" («Скорость анимаций»), its stops "slow", "medium", "fast" and "at once" («медленно», «средне», «быстро», «сразу»), and "Light up "End turn" in a fight" («Подсветка «Закончить ход» в бою»).
+- Of the group "Sound" («Звук»; decisions 63 to 67): "Effects" («Эффекты»); "Your turn" («Твой ход») with "Knock", "Dice", "Inkwell" («Стук», «Кубики», «Чернильница»); "It worked" («Получилось») with "Steel", "Tankards", "Coin" («Сталь», «Кружки», «Монета»); "You feel better" («Полегчало») with "Breath", "Vials", "Gulp" («Выдох», «Склянки», «Глоток»); "Tap a sound to hear it." («Нажми, чтобы послушать.»); "Music" («Музыка»); "The Narrator's pen" («Перо Рассказчика») with "Its volume follows "Music"." («Громкость как у «Музыки».»); "When the phone is on silent, the game makes no sound." («Когда телефон в беззвучном режиме, игра молчит.»). Not "Things" («Вещи»), the word used while the sounds were picked: in the game that is what the hero carries, and Vera read it as luggage (§16).
 
 The marks these screens use that the guide's 16 lack (settings, the code to scan, a link that leaves the app, a row's arrow, the check, the developer capsule's) join the guide first. The six the fight turn adds (`sword`, `sparkles`, `hand`, `hourglass`, `ellipsis`, `handshake`) joined it on 2026-12-05. The fight turn adds no sentence: "walk", "another target", "What else", "End turn" and the cost words are the table's own, now set apart instead of joined into one label. Decisions 32 to 35 add two marks, `book-open` for "Turn the page" and `dice-5` for "what was rolled", which join the guide first, and these words, which are the table's and were read by Vera (§16): the told line after the main move, the two reasons "Used up; it comes back after a rest." and "Too far to walk this turn.", "unconscious", "Turn the page" and "what was rolled". The ChatGPT mark is not one of ours and is bundled as OpenAI provides it (§7.6).
 
@@ -574,6 +636,11 @@ Decision 38 adds the `feather` mark, which joins the guide first, and these word
 | §8.1: a tap lands the die, and Reduce Motion and "at once" still all that the speed sets | UI test on the simulator, and a recording in the PR |
 | §8.1: the die's tile leaves the dock as one glass, in light and dark, and the dock and the bar stay apart at rest | A person: Stas, on his iPhone; the simulator does not draw the glass as the phone does |
 | §8.1: five vibrations do not tire the hand over a fight | A person: Stas, on his iPhone |
+| §8.2: each sound comes with its moment and not before it; a turn knocks once; nothing told before the phone caught up sounds; two within half a second are one | Test with no model, SwiftPM (the same recorded fights and clock; the player is a list) |
+| §8.2: no theme over the Narrator's words: it fades at the first one, and does not start when the telling is already there | Test with no model, SwiftPM (a recorded chapter, with the page turned early and late) |
+| §8.2: a missing file is silence, and a release with one missing stops | Test with no model, SwiftPM, and the release script |
+| §8.2: the silent switch silences the game, the player's own music goes on, and both sliders and all nine choices do what they say | A person: Stas, on his iPhone; the simulator has no switch |
+| §8.2: the sounds do not tire the ear over a game | A person: Stas, on his iPhone |
 | Vera gets through a scene's worth of screens alone | Vera (subagent), then a person |
 | Stas plays Mill s1 and s3 on his iPhone on the native table | A person |
 
@@ -753,6 +820,11 @@ On 2026-12-28, after a designer he knows advised a look at micro-interactions, f
 | 60 | What if a player dislikes one | «Там где есть совет против мы должны иметь возможность отлючить через настройки, это может быть слайдер продолжительности или тоггл»: a slider for the die (now one for all motion, decision 62), a switch for "End turn" beside the one for vibration (§8.1) | Not asked: his own rule |
 | 61 | «А кубика мне чуть-чуть не хватает liquid glass подложки и эффекта на появления»: three grounds, three ways in and three ways out, live on the page | The dock's own glass, torn from the dock; the die and the glass melt in place (his screenshot of the page, set to «Из дока», «Тает», «Быстро»; §8.1) | The same glass and way in; back into the dock on the way out |
 | 62 | What the slider in Settings sets | «Единвственной что в сеттингах настройки скорости анимации пожалайста»: one slider, "Animation speed", for every motion of ours and not for the die alone, set to "fast" (§8.1) | A slider for the die alone, set to 0.8 s |
+| 63 | What the app sounds like (it was silent) | «Вещи точно да», then «Давай так вещи и контрабас» and «но контабас должен быть совсем чуть-чуть»: things tell what happens, the bass opens a chapter and closes the book (§8.2). Lute, guitar, piano and bright notes in Duolingo's manner were heard and left | Not asked: his own words. How little is «чуть-чуть» is Claude's reading |
+| 64 | One volume or two | «Давай два отдельных регулятора громкости для вещей и для музыки» (§8.2) | Not asked: his own |
+| 65 | One theme or more | «Можешь сделать night and day темы» (§8.2) | Not asked: his own |
+| 66 | Which sound for a turn, a success and a healing, three of each on the page | Knock, steel, one vial and a breath: «Берем вот это как дефол остальное относим в settings» (his screenshot of the page; §8.2). The third is his own from the start: «для лечения сделай "одна склянка + выдох"» | Dice and tankards; his own for the healing |
+| 67 | Whose volume the pen has | «Берем громность от музыки не от вещей» (§8.2) | That of the things |
 
 What they rest on, each page opened on 2026-12-28:
 
@@ -763,6 +835,15 @@ What they rest on, each page opened on 2026-12-28:
 - **58:** the stamp in Papers, Please on phones, which its author would not give up ([Lucas Pope](https://dukope.com/devlogs/papers-please/mobile)). No study of a drawn strike or a signature was found: this one is taste, on a page seen once a hero.
 - **59:** a haptic feels right "when it happens occasionally, but become tiresome when it plays frequently", and one pattern never serves good and bad news (Apple, [Playing haptics](https://developer.apple.com/design/human-interface-guidelines/playing-haptics)), which is why a wound is an impact and "success" is kept for the code and the signature. A haptic on every button "would be excessive" ([FanDuel's guide](https://fanduel.design/formation/guidelines/haptics)).
 - **61:** a menu that opens out of its button shows "a very clear and direct relationship between the button and the content contained within", and glass should not fade: "Instead of fading, Liquid Glass objects materialize in and out" (Apple, [Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)); how shapes tear and join is in [Applying Liquid Glass to custom views](https://developer.apple.com/documentation/swiftui/applying-liquid-glass-to-custom-views). In Owlbear Rodeo a new die "bubbles underneath the roll button" ([Designing for Fun](https://blog.owlbear.rodeo/designing-for-fun/)). Against it: "Don't use Liquid Glass in the content layer" (Apple, [Materials](https://developer.apple.com/design/human-interface-guidelines/materials)); the tile floats over the story with the controls, takes a tap and is gone in two seconds. And "delight turns into distraction on the tenth, twentieth, or hundredth time" ([Nielsen Norman Group](https://www.nngroup.com/articles/liquid-glass/)); hence short, inside the die's own time, and with the slider. Not taken: glass that comes up in place; a dark tile, the heaviest thing on a light page; the die itself of glass, which the system cannot cut into faces; a die that falls in; a tile that goes back into the dock; a die that falls behind the dock as its glass melts. Clear glass was not offered: over our paper it turned grey on his phone (decision 20).
+
+What the sound rests on (63 to 67), each page opened on 2026-12-28:
+
+- **63, the things:** "The sound of things coming together or locking into place is satisfying and rewarding" ([Joseph Marchuk](https://www.audiokinetic.com/en/approaching-ui-audio-ui-design-perspective-2), a game sound designer: advice).
+- **63, how little of the bass:** music that repeats each action "draws attention to itself. Don't do it." ([Soundfly](https://flypaper.soundfly.com/write/film-music-mickey-mouse-operation/), a film-music teacher: advice). Disco Elysium's music follows the place and the time of day, "more about setting the right mood than supporting or narrating the action" ([its composers](https://techradar.com/news/disco-elysium-how-cult-heroes-british-sea-power-wrote-its-bafta-nominated-score): example). Against anything under the text: background noise, speech and music have "a small but reliably detrimental effect on reading performance" ([a review of 65 studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC6139986): study), which is why the pen is off until asked for.
+- **64, the session and the silent switch:** on silent, people "also want to silence nonessential sounds, such as keyboard clicks, sound effects, game soundtracks", and `ambient` is for "a game that lets people play music from another app during gameplay" (Apple, [Playing audio](https://developer.apple.com/design/human-interface-guidelines/playing-audio): rule). Muting the soundtrack and keeping the effects while another app plays is Apple's own example ([`secondaryAudioShouldBeSilencedHint`](https://developer.apple.com/documentation/avfaudio/avaudiosession/secondaryaudioshouldbesilencedhint)). The same guide points short sounds to the system's sound services, which have no volume of their own.
+- **66, the row:** "Tap a ringtone or alert tone to hear it and set it as the new sound" (Apple, [tones on iPhone](https://support.apple.com/118402): example), and "no more than about five segments on iPhone" with "content with a similar size in each segment" (Apple, [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls): rule). Nina found no guideline, study or game on choosing among sounds, and no source for a sample on letting go of a slider; the latter is ours, after the live samples under the other two sliders.
+- **Repetition:** "Create 8-12 variations by varying pitch, volume, timing, or mix" ([Not Boring](https://notbor.ing/words/the-sound-of-software): advice), and Apple's "randomize a sound file's pitch and volume during playback, instead of creating different files" (the same guide, on visionOS). We do both, with fewer files.
+- **What was checked, and how.** Claude does not hear. The clips were measured, and a listening model was asked. With no names given, it told the picked three and the miss apart in four random orders of four, and day from night in every pair. The verdict by ear is Stas's.
 
 ## 16. Read by
 
@@ -897,6 +978,16 @@ Kept: "Into the fight" for a tap that decides nothing, since the fight has begun
 - "Animation speed", with a die under it: "Only the die, or everything that moves? I took it as the die for certain, the rest of the fight probably", and not the narrator's words, "because they have their own slider". "At once": "just the number lying there"; «сразу» made her pause, since it "could also mean 'starts right away'". Kept: "Text speed" ends in the same word, and the die shows it. "Fast" from the start, read last: "does not trouble me. I came to read, not to watch a cube."
 - "What else", in English: "What else what? What else can I do, or what else happened?", as on 2026-12-04 and 2026-12-26. The Russian one answers it. The word is the table's and still waits for Stas.
 - «Главное дело этого хода сделано»: "the same root twice, close together". The table's line, not changed here.
+
+**Vera on the group "Sound"** (the `vera` subagent, 2026-12-28, three times; the screen as text in both languages). She never became a passenger: "With the three rows of buttons I would be choosing by ear, not by the words." What changed between the reads:
+
+- "Things" («Вещи»): "In a game I first thought of belongings, what I carry in my bag. In Russian it is worse: «Вещи» is clothes and luggage." Then "Sounds", under the heading "Sound": "Is that the same thing twice?" It is "Effects" now, which she took right in both languages; the Russian word made her think of flashes first, and "the heading «Звук» put me right".
+- "A success" («Удача»): "Is this luck or success?" So "It worked" («Получилось»). "A healing" («Лечение»): "a course of treatment, a clinic, drops three times a day". So "You feel better" («Полегчало»): "that is what one says aloud after a pill or a small glass".
+- "Potion" beside "Vials": "Isn't the potion in the vial?" So "Gulp" («Глоток»): "I heard it before I touched it". «Кости»: "Bones or dice?" So «Кубики».
+- "The pen scratches as it writes": "Which pen? Who is writing?" So it is the Narrator's.
+- Kept against her: "Inkwell" («Чернильница»), "What does an inkwell sound like?", since a tap answers it; «Кружки», which she can read as circles, since «Монета» beside it puts it right; "Steel", which she takes for a sword.
+- **Open:** "Why is a pen music?" The pen by the volume of "Music" is decision 67. She guessed what it does, and would rather have had the pen without the music: "the pen alone is exactly what I would want".
+- After her last read three lines were reworded and not read again: "The Narrator's pen" (was "Hear the Narrator's pen", since «Слышно … (выкл.)» says a thing and denies it), "Its volume follows "Music".", and the new "Tap a sound to hear it.", because "nothing on the screen says that touching a button plays it".
 
 ## 17. Sources
 
