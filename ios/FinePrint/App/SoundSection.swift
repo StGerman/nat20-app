@@ -43,6 +43,7 @@ private struct PenRow: View {
     let words: SoundWords
     @AppStorage(Sounds.pen) private var on = false
     @AppStorage(Sounds.music) private var music = Sounds.usualVolume
+    @State private var sample: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -51,8 +52,10 @@ private struct PenRow: View {
         }
         .disabled(music == 0)
         .onChange(of: on) { _, now in
-            if now { Task { await Sounds.phone.samplePen() } }
+            sample?.cancel()
+            sample = now ? Task { await Sounds.phone.samplePen() } : nil
         }
+        .onDisappear { sample?.cancel() }
     }
 }
 

@@ -145,30 +145,50 @@ import Testing
 
     /// The Narrator's pen (decision 67): off until it is turned on, with the bass's volume, and never for others.
     @Test func thePenScratchesTheNarratorsWords() async {
-        func writing(_ beat: Beat) -> TableViewState {
-            var line = StoryLine(beat, "Волк — у телеги. Тихо.")
-            line.id = 1
-            let state = TableViewState()
-            state.sounds = table()
-            state.speed = .fast
-            state.tell([.line(line, look: RowLook(), key: 1)], at: now)
-            state.write(at: now)
-            return state
-        }
-        #expect(writing(.speech).strokes(after: now).isEmpty)
-        let state = writing(.narration)
+        #expect(writing(.speech, with: table()).strokes(after: now).isEmpty)
+        let state = writing(.narration, with: table())
         let strokes = state.strokes(after: now)
         #expect(strokes.count == 4 && strokes.first == now, "a dash is no word")
-        #expect(state.strokes(after: strokes[1] + 0.06) == Array(strokes[2...]), "what was written in silence stays silent")
-        await state.scratch { .distantFuture }
-        #expect(tape.pens.isEmpty)
+        #expect(state.strokes(after: strokes[1] + 0.11) == Array(strokes[2...]), "what was written in silence stays silent")
         for start in strokes { #expect(state.strokes(after: start).first == start) }
+        state.sounds?.stroke()
+        #expect(tape.pens.isEmpty)
         saved.set(true, forKey: Sounds.pen)
         state.sounds?.stroke()
         #expect(tape.pens.count == 1 && tape.played.isEmpty && tape.tunes.isEmpty)
         saved.set(0.0, forKey: Sounds.music)
         state.sounds?.stroke()
         #expect(tape.pens.count == 1)
+    }
+
+    /// The app sleeps under the first word for so many seconds: what was written meanwhile is not scratched at once
+    /// when it wakes.
+    @Test(arguments: [(0.0, 4), (10, 1)]) func thePenMakesUpForNothing(asleep: Double, heard: Int) async {
+        saved.set(true, forKey: Sounds.pen)
+        var clock = now
+        let state = writing(.narration, with: table { _ in clock += asleep })
+        await state.scratch { clock }
+        #expect(tape.pens.count == heard)
+    }
+
+    /// Turned off again, or Settings closed: the words of the sample still to come are not heard.
+    @Test func theSampleOfThePenStops() async {
+        var sample: Task<Void, Never>?
+        let table = table { _ in sample?.cancel() }
+        sample = Task { await table.samplePen() }
+        await sample?.value
+        #expect(tape.pens.count == 1)
+    }
+
+    private func writing(_ beat: Beat, with sounds: Sounds) -> TableViewState {
+        var line = StoryLine(beat, "Волк — у телеги. Тихо.")
+        line.id = 1
+        let state = TableViewState()
+        state.sounds = sounds
+        state.speed = .fast
+        state.tell([.line(line, look: RowLook(), key: 1)], at: now)
+        state.write(at: now)
+        return state
     }
 
     @Test func theTablesWordsTellTheOutcome() {
