@@ -1,7 +1,7 @@
 import Foundation
 
 /// The stories on the phone's disk: one list, and each story's few pictures beside it, so they are there
-/// while the table is not. The links are not here: they are in the Keychain (L8).
+/// while the table is not. The links are not here: they are in the Keychain (spec Y2).
 public struct StoryFolder: Sendable {
     /// A picture kept for a story.
     public enum Picture: String, CaseIterable, Sendable {
@@ -14,10 +14,10 @@ public struct StoryFolder: Sendable {
         self.folder = folder
     }
 
-    /// What was kept; an empty list when nothing was, or when it can't be read.
-    public func list() -> StoryList {
-        guard let data = try? Data(contentsOf: file) else { return StoryList() }
-        return (try? JSONDecoder().decode(StoryList.self, from: data)) ?? StoryList()
+    /// What was kept: an empty list when nothing was, nil when there is one that can't be read.
+    public func list() -> StoryList? {
+        guard FileManager.default.fileExists(atPath: file.path) else { return StoryList() }
+        return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(StoryList.self, from: $0) }
     }
 
     public func keep(_ list: StoryList) throws {

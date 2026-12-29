@@ -43,8 +43,7 @@ import Testing
     }
 
     @Test func theStoryPlayedLastStandsFirst() {
-        var list = StoryList([story("a", now), story("b", now + 100)])
-        #expect(list.stories.map(\.id) == ["b", "a"])
+        var list = StoryList([story("b", now + 100), story("a", now)])
         list.keep(story("a", now + 200))
         #expect(list.stories.map(\.id) == ["a", "b"])
         list.remove("a")
@@ -62,7 +61,7 @@ import Testing
     }
 
     @Test func aStoryBackInPlayIsFirstAtOnce() {
-        var list = StoryList([story("a", now), story("b", now + 10)])
+        var list = StoryList([story("b", now + 10), story("a", now)])
         let kept = list.keep(story("a", now + 20))
         #expect(kept)
         #expect(list.stories.first?.id == "a")
@@ -85,12 +84,29 @@ import Testing
         #expect(folder.picture(.face, of: "../a") == nil && !folder.has(.face, of: "../a"))
     }
 
-    @Test func aListThatCannotBeReadIsAnEmptyOne() throws {
+    /// Another story kept while the phone's clock was ahead does not stay first, nor is every screen written down.
+    @Test func aClockPutRightChangesNoOrder() {
+        var list = StoryList([story("ahead", now + 86_400), story("a", now)])
+        #expect([list.keep(story("a", now + 20)), list.keep(story("a", now + 21))] == [true, false])
+        #expect(list.stories.map(\.id) == ["a", "ahead"])
+    }
+
+    /// The file as the first version writes it; a story of another version's is left out.
+    @Test func aStoryThatCannotBeReadLeavesTheOthers() throws {
+        let kept =
+            #"{"stories":[{"id":"new"},{"id":"a","title":"The Silent Mill","hero":"torva","heroName":"Torva","#
+            + #""place":"The mill yard","drawing":{"light":"l.webp","dark":"d.webp"},"played":820192800}]}"#
+        let list = try JSONDecoder().decode(StoryList.self, from: Data(kept.utf8))
+        #expect(list.stories.map(\.id) == ["a"])
+        #expect(list.stories.first?.drawing?.dark == "d.webp")
+    }
+
+    @Test func aListThatCannotBeReadIsNotTakenForAnEmptyOne() throws {
         let place = FileManager.default.temporaryDirectory.appendingPathComponent("stories-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: place) }
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
         try Data("{".utf8).write(to: place.appendingPathComponent("stories.json"))
-        #expect(StoryFolder(place).list() == StoryList())
+        #expect(StoryFolder(place).list() == nil)
     }
 }
 

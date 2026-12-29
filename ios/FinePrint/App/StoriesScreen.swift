@@ -1,11 +1,12 @@
 import ArtCache
 import Stories
 import SwiftUI
+import TableLink
 import TableUI
 
 /// Your stories (nat20-table `docs/design/your-stories-design.md`, canvas page "Lobby", board A): the story
 /// played last is the page, the others are lines under it, and nothing here sits the player down but
-/// Continue or a tap on a line (L3).
+/// Continue or a tap on a line (spec A3, Y1).
 struct StoriesScreen: View {
     let flow: AppFlow
     let settings: () -> Void
@@ -13,6 +14,7 @@ struct StoriesScreen: View {
     /// The story the player is asked about before it leaves the list.
     @State private var leaving: Story?
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var type
     private let words = Words.current.stories
     private let lines = StoryWords(russian: Words.isRussian)
 
@@ -22,6 +24,12 @@ struct StoriesScreen: View {
         } else if let story = flow.page {
             page(story, others: flow.shelf.list.stories.filter { $0.id != story.id })
                 .onChange(of: phase) { _, now in flow.back.phase(now) }
+                .onChange(of: opening) { _, opens in
+                    if opens { AccessibilityNotification.Announcement(words.opening).post() }
+                }
+                .onChange(of: flow.back.trouble) { _, trouble in
+                    if trouble != nil { AccessibilityNotification.Announcement(note(story)).post() }
+                }
                 .onDisappear { flow.back.stop() }
         }
     }
@@ -58,8 +66,9 @@ struct StoriesScreen: View {
 
     private var opening: Bool { flow.back.opening }
 
-    /// One story and nothing else to go back to: its button stands at the foot, by the thumb.
-    private var alone: Bool { flow.shelf.list.stories.count <= 1 && flow.shelf.lastTable == nil }
+    /// One story and nothing else to go back to: its button stands at the foot, by the thumb. The largest
+    /// letters need the room, and there it scrolls with the page.
+    private var alone: Bool { flow.shelf.list.stories.count == 1 && flow.shelf.lastTable == nil && !type.isAccessibilitySize }
 
     /// Who and where; a story that is gone from the Mac is not told as if it waited.
     private func line(_ story: Story) -> String {
@@ -87,13 +96,13 @@ struct StoriesScreen: View {
         .background(Theme.ground)
     }
 
-    /// Continue, and when it was played; or why it did not open, and what can be done (L6).
+    /// Continue, and when it was played; or why it did not open, and what can be done (Y4, Y5).
     private func going(_ story: Story) -> some View {
         let quiet = flow.back.trouble != nil
         return VStack(spacing: 10) {
             if flow.back.trouble != .gone {
                 Button {
-                    flow.goBack(to: story)
+                    flow.goBack(to: story.id)
                 } label: {
                     // Quiet once the Mac did not answer: waking it comes first, and the accent would say press here.
                     Text(quiet ? words.tryAgain : words.goOn).font(.headline)
@@ -111,11 +120,13 @@ struct StoriesScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stories.note")
             if let trouble = flow.back.trouble {
-                Button(words.takeOff) {
+                Button {
                     // Gone from the Mac too: there is nothing left to ask about.
                     if trouble == .gone { flow.takeOff(story.id) } else { leaving = story }
+                } label: {
+                    Text(words.takeOff).font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+                        .frame(minHeight: 44).contentShape(Rectangle())
                 }
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
                 .accessibilityIdentifier("stories.off")
             }
         }
@@ -123,7 +134,7 @@ struct StoriesScreen: View {
 
     private func note(_ story: Story) -> String {
         switch flow.back.trouble {
-        case .unanswered: words.unanswered
+        case .unanswered: flow.shelf.link(of: story.id)?.away == nil ? words.unansweredAtHome : words.unanswered
         case .gone: words.gone
         case nil: "\(lines.played(story, now: .now)) · \(words.onMac)"
         }
@@ -146,7 +157,7 @@ struct StoriesScreen: View {
         ShelfRow(name: name(story), row: lines.row(story), note: note(line: story)) {
             KeptPicture(shelf: flow.shelf, story: story, face: true) { StoryFace(name: story.heroName, picture: $0) }
         } action: {
-            flow.goBack(to: story)
+            flow.goBack(to: story.id)
         }
         .contextMenu {
             Button(words.takeOff, systemImage: "trash", role: .destructive) { leaving = story }
@@ -191,3 +202,15 @@ private struct KeptPicture<Content: View>: View {
         }
     }
 }
+
+extension Shelf {
+    /// A picture kept for a story, read and made small away from the main thread.
+    fileprivate func picture(_ picture: StoryFolder.Picture, of id: Story.ID, pixels: Int) async -> CGImage? {
+        let folder = folder
+        return await Task.detached {
+            folder.picture(picture, of: id).flatMap { try? ArtCache.downsample($0, pixels: pixels) }
+        }.value
+    }
+}
+
+extension ArtCache: @retroactive StoryArt {}

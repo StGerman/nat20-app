@@ -23,7 +23,7 @@ Three new modules join `TableKit`, and the app's wiring gets one store:
 ```
 
 - **One way in for the game:** the seat socket. **One way to change the screen:** `reduce`. **One way out:** an `intent` through the store.
-- **The table is the only memory of the game.** The phone keeps no game state on disk; after a kill it resumes from `seq` 0 and builds the screen again.
+- **The table is the only memory of the game.** The phone keeps no game state on disk, only the list of its stories: name, hero, place and drawings (spec §5.3a); after a kill it resumes from `seq` 0 and builds the screen again.
 - **The page's reducer is the oracle for the port, then frozen.** Everything the page draws today is ported and must match its goldens. Every new screen feature after that is written in Swift first, and only there; the page gets none (§6.3).
 
 ## 2. Requirements this design is held to
@@ -202,7 +202,7 @@ Once PR 3 matches the goldens, the Swift reducer leads.
 - **If CON-37 is not played by the time PR 4 is ready,** PR 4 waits for it rather than bringing the switch back.
 - **CON-38 grows** by the page's `app=fineprint` mode and by a `--seat-lan` table no longer serving the page's files (which is what closes the art gate, §7), and loses `chromeOf` and its test (§6.1). Nothing on the app side joins it. That edit goes into the row when rows are written.
 - **The page stays**, frozen, in nat20-table for the browser seat (`--seat web`) and as the source of the goldens. Whether it ever leaves is a later decision.
-- **The last-table link** sits in `UserDefaults` today with its seat and relay tokens. It moves to the Keychain with `SignIn`'s `SecretStore` in PR 4: the tokens only live as long as the run, but a token is a token.
+- **The last-table link** sits in `UserDefaults` today with its seat and relay tokens. It moves to the Keychain with `SignIn`'s `SecretStore` in PR 4: the tokens only live as long as the run, but a token is a token. The links of the stories lie there too, in one item, by the run's id (`Stories/Shelf.swift`).
 
 ## 10. PRs
 

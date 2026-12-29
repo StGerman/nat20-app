@@ -43,9 +43,9 @@ P0 unless marked. Each row is checkable; the layer that checks it is in §6.
 
 | State | Shows | Leaves by |
 |---|---|---|
-| Signed out | Sign in | A finished sign-in → Table link (a link from another app that was waiting asks its question first, A2) |
+| Signed out | Sign in | A finished sign-in → Your stories, or Table link when there are none (a link from another app that was waiting asks its question first, A2) |
 | Signed in, no table | Your stories; Table link when there are none | Continue, a story, a scanned code or Last table → the table; New story → Table link; Sign out → Sign in |
-| At a table | The four pages | Leave → Table link; Sign out → stays at the table with the signed-out notice |
+| At a table | The four pages | Leave → Your stories, or Table link when there are none; Sign out → stays at the table with the signed-out notice |
 
 - **A1.** The table link is never shown while signed out. *Change from today*: the link and the account are on one form now.
 - **A2.** A link opened from another app asks first ("Sit at this table?" with its line, as today). While signed out, the question waits and appears right after the sign-in. At another table, yes leaves that table.
@@ -69,18 +69,18 @@ The game on the Mac shows its table link as a QR code, and the code holds the ap
 - **L5.** "Last table: <Mac name>" appears only when there was a last table that is no story yet (the arrivals book, or a table that has not said where the hero is); the name has no `.local`. It sits the player at that table with no scan.
 - **L6.** Pasting a link moves to the Developer screen (D3): the simulator has no camera, and a developer still needs it. No player meets a field for a link.
 - **L7.** "Settings" opens Settings (§5.4).
+- **L8.** On the Mac (a `table:` change): the game prints the code where it starts, as well as copying the link as it does today. The code carries the same link, tokens included, and lasts as long as the run.
 
 ### 5.3a Your stories
 
 What the player comes back to (2026-12-29; nat20-table `docs/design/your-stories-design.md`, whose rules L1 to L12 hold here; canvas page "Lobby", board A). The phone writes the list down itself, from the table's own screen.
 
 - **Y1.** The story played last is the page: the place's drawing, the story's name, "You are Torva, and you left off at the mill yard.", "Continue", and when it was played. The others are lines under it: the hero's face, the name, hero and place, when. A tap on a line opens that story.
-- **Y2.** Only what the player's screen held is kept: name, hero, place, its drawing, the time. The link stays in the Keychain. A story that is over leaves the list; the arrivals book never comes on it.
+- **Y2.** Only what the player's screen held is kept: name, hero, place, its drawing, the time. The link stays in the Keychain. A story that is over leaves the list when the player leaves its table, so an app closed in the middle of the ending finds it again; the arrivals book never comes on the list.
 - **Y3.** After "Continue" the page stays, its hairline draws, and the table takes the screen once it has something to show.
-- **Y4.** No answer in 10 s: "This story is on your Mac, which does not answer. Wake it, and the story goes on." with a quiet "Try again", since waking the Mac comes first. The Mac's server answers that it does not know the table: "This story is no longer on your Mac: …" and no way to go on.
+- **Y4.** No answer in 10 s: "This story is on your Mac, which does not answer. Wake it, and the story goes on." with a quiet "Try again", since waking the Mac comes first. For a table that is open at home only: "… Wake it, and check that the phone is on the same Wi-Fi." The Mac's server answers that it does not know the table: "This story is no longer on your Mac: …" and no way to go on.
 - **Y5.** "Take it off the list" stands under both, and in a line's long-press menu. It asks first, but for a story that is gone.
 - **Y6.** "New story" opens Table link, with a way back.
-- **L8.** On the Mac (a `table:` change): the game prints the code where it starts, as well as copying the link as it does today. The code carries the same link, tokens included, and lasts as long as the run.
 
 ### 5.4 Settings
 
@@ -181,6 +181,7 @@ The Mac's wide window; the table list once a table server is deployed; the Live 
 | F4 (the suggestions themselves) | One Mill scene with suggestions on: the lines come within 5 s at p95, how often they are ready when the dock opens is reported, and they name nothing the player was not told | both hold | a live run smaller than the exit run |
 | R3 | Recorded messages decode; unknown kind skipped; bad known kind stops at the version notice | all pass | test, no model |
 | A1 to A3, S1, S2, L2 to L6, F2, F4, P3, D2 | The entry states, a closed sign-in sheet, a table code and another code fed to the scanner, a deep link from outside, the camera refused, leave and return, the dock folded with no question and whole when one opens, the legend open on the first look and folded after, developer mode on and off | all pass | UI test on the simulator (scans injected) |
+| Y1 to Y6 | What the shelf keeps from recorded and written screens, a Keychain and a disk that refuse, nothing of the link in a file; then two stories, no answer, a closed table, an ended one and a phone put away, on the simulator | all pass | test, no model |
 | L2, L8 | Stas scans the code the game prints on his Mac with his iPhone and sits | done | a person |
 | F5, R5 | No `pause` anywhere in the app, the seat wire, the page or the loop; a recording with a locked phone still resumes the same turn | none left; passes | test, no model (both repos) |
 | Goal 3 | Taps from Table link to the table with a code in view; from launch to the last table | 1 and a scan; 1 | UI test on the simulator |

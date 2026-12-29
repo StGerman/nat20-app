@@ -59,7 +59,7 @@ final class StoriesTests: AppTestCase {
         XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience))
     }
 
-    /// The game came to its end while the player was away: they are shown it, though the story leaves the list.
+    /// The game came to its end while the player was away: they are shown it, and then it leaves the list.
     func testAStoryThatEndedMeanwhileOpensOnItsEnding() throws {
         let table = try FakeTable(tape: "green", upTo: 6)
         defer { table.stop() }
@@ -102,6 +102,7 @@ final class StoriesTests: AppTestCase {
 private final class ForgetfulMac: Sendable {
     private let listener: NWListener
 
+    /// Listens where the table did, and returns once it does: its socket may still be closing.
     init(at link: String) throws {
         guard let port = URLComponents(string: link)?.queryItems?.first(where: { $0.name == "port" })?.value.flatMap(NWEndpoint.Port.init)
         else { throw FakeTableError.noPort }
@@ -116,7 +117,10 @@ private final class ForgetfulMac: Sendable {
                 connection.send(content: answer, completion: .contentProcessed { _ in connection.cancel() })
             }
         }
+        let ready = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
         listener.start(queue: queue)
+        guard ready.wait(timeout: .now() + 5) == .success else { throw FakeTableError.noPort }
     }
 
     func stop() { listener.cancel() }

@@ -4,8 +4,8 @@ import Seat
 
 /// What the phone keeps of a table it sat at (nat20-table `docs/design/your-stories-design.md` §4): the
 /// name of the story, who the player is in it, the last place this seat was told of, and when. The table
-/// waits for the phone, so this is still true when the player comes back. Never the table's link (L8), and
-/// never a scene's number or anything else the player's screen did not hold (L1).
+/// waits for the phone, so this is still true when the player comes back. Never the table's link, and
+/// never a scene's number or anything else the player's screen did not hold (spec Y2).
 public struct Story: Equatable, Sendable, Codable, Identifiable {
     /// A place's drawing, as art paths on the table, one for each appearance.
     public struct Drawing: Equatable, Sendable, Codable {
@@ -62,12 +62,23 @@ extension Screen {
     }
 }
 
-/// The player's stories, the one played last first (L2).
+/// The player's stories, the one played last first (Y1). The order is the one they were kept in, not their
+/// times: a phone's clock may have been wrong and then put right.
 public struct StoryList: Equatable, Sendable, Codable {
     public private(set) var stories: [Story]
 
     public init(_ stories: [Story] = []) {
-        self.stories = stories.sorted { $0.played > $1.played }
+        self.stories = stories
+    }
+
+    /// A story that can't be read is left out, and the others stay.
+    public init(from decoder: any Decoder) throws {
+        struct Kept: Decodable {
+            let story: Story?
+            init(from decoder: any Decoder) { story = try? Story(from: decoder) }
+        }
+        let list = try decoder.container(keyedBy: CodingKeys.self)
+        stories = try list.decode([Kept].self, forKey: .stories).compactMap(\.story)
     }
 
     /// How old the time of a story may get before the same words are worth keeping again.
@@ -76,8 +87,8 @@ public struct StoryList: Equatable, Sendable, Codable {
     /// Keeps `story` in place of what was known of it. False when that says nothing new.
     @discardableResult
     public mutating func keep(_ story: Story) -> Bool {
-        if let first = stories.first, first.says(story), story.played.timeIntervalSince(first.played) < Self.minute { return false }
-        self = StoryList(stories.filter { $0.id != story.id } + [story])
+        if let first = stories.first, first.says(story), abs(story.played.timeIntervalSince(first.played)) < Self.minute { return false }
+        stories = [story] + stories.filter { $0.id != story.id }
         return true
     }
 

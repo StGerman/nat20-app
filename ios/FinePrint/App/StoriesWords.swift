@@ -10,6 +10,8 @@ struct StoriesWords {
     let newStory: String
     let onMac: String
     let unanswered: String
+    /// The same for a table that is open on the home network only.
+    let unansweredAtHome: String
     let tryAgain: String
     let gone: String
     let takeOff: String
@@ -24,7 +26,9 @@ struct StoriesWords {
         unnamed: "История без названия", others: "Другие твои истории", goOn: "Продолжить", opening: "Открываю историю…",
         newStory: "Новая история",
         onMac: "На твоём Mac",
-        unanswered: "Эта история на твоём Mac, но он не отвечает. Разбуди его, и она пойдёт дальше.", tryAgain: "Попробовать ещё раз",
+        unanswered: "Эта история на твоём Mac, но он не отвечает. Разбуди его, и она пойдёт дальше.",
+        unansweredAtHome: "Эта история на твоём Mac, но он не отвечает. Разбуди его и проверь, что телефон в той же сети Wi-Fi.",
+        tryAgain: "Попробовать ещё раз",
         gone: "Этой истории на твоём Mac больше нет: игру там остановили, и продолжить её нельзя. "
             + "Выход на телефоне тут ни при чём.",
         takeOff: "Убрать из списка",
@@ -35,7 +39,9 @@ struct StoriesWords {
     static let english = StoriesWords(
         unnamed: "Unnamed story", others: "Your other stories", goOn: "Continue", opening: "Opening your story…", newStory: "New story",
         onMac: "On your Mac",
-        unanswered: "This story is on your Mac, which does not answer. Wake it, and the story goes on.", tryAgain: "Try again",
+        unanswered: "This story is on your Mac, which does not answer. Wake it, and the story goes on.",
+        unansweredAtHome: "This story is on your Mac, which does not answer. Wake it, and check that the phone is on the same Wi-Fi.",
+        tryAgain: "Try again",
         gone:
             "This story is no longer on your Mac: the game was stopped there, and it can't be continued. "
             + "Leaving on the phone did not do this.",

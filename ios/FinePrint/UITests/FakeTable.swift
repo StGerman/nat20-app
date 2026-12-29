@@ -35,6 +35,7 @@ final class FakeTable: @unchecked Sendable {
 
     private init(lines: [Data]) throws {
         let parameters = NWParameters.tcp
+        parameters.allowLocalEndpointReuse = true
         let socket = NWProtocolWebSocket.Options()
         socket.autoReplyPing = true
         parameters.defaultProtocolStack.applicationProtocols.insert(socket, at: 0)
