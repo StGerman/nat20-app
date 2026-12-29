@@ -1,7 +1,7 @@
-import Screen
 import SwiftUI
 import Testing
 
+@testable import Screen
 @testable import TableUI
 
 /// What VoiceOver hears of a sound in the yard, and the arrow that points at it (design §7.3, decision 68).
