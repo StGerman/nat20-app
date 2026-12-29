@@ -140,6 +140,7 @@ struct SettingsWords {
     let voiceChange: String
     /// Under the picker: what the chosen voice is like.
     let voices: VoiceWords
+    let minds: MindWords
     let about: String
     let version: String
     let credits: String
@@ -155,7 +156,7 @@ struct SettingsWords {
         lightEndTurn: "Подсветка «Закончить ход» в бою", sound: .russian,
         storyteller: "Рассказчик", voice: "Манера",
         voiceChange: "Менять можно в любой момент: история останется той же.",
-        voices: .russian, about: "О приложении", version: "Версия", credits: "Авторы и лицензии")
+        voices: .russian, minds: .russian, about: "О приложении", version: "Версия", credits: "Авторы и лицензии")
 
     static let english = SettingsWords(
         title: "Settings", done: "Done", plan: "Playing on your ChatGPT plan.", planLeft: "How much of your plan is left",
@@ -168,7 +169,7 @@ struct SettingsWords {
         lightEndTurn: "Light up “End turn” in a fight", sound: .english,
         storyteller: "Storyteller", voice: "Manner",
         voiceChange: "Change it whenever you like: the story stays the same.",
-        voices: .english, about: "About", version: "Version", credits: "Credits and licences")
+        voices: .english, minds: .english, about: "About", version: "Version", credits: "Credits and licences")
 
     func speed(_ speed: TextSpeed) -> String { speed == .unlimited ? noLimit : "\(speed.rawValue) \(wordsAMinute)" }
 }

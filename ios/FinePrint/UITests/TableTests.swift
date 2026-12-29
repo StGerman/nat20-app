@@ -130,6 +130,33 @@ final class TableTests: AppTestCase {
         keep(app, "voice choices")
     }
 
+    /// The Narrator's model is one the sign-in offers and the companions' thinking one of three, and the table
+    /// hears both before the seat resumes and on a change (nat20-table CON-142).
+    func testWhoThinksIsChosenInSettings() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        defer { table.stop() }
+        let app = launch(
+            "-uitest-signed-in", "-uitest-models", "GPT-6.2 Sol|GPT-6.3 Astra", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.buttons["table.settings"].waitForExistence(timeout: patience))
+        app.buttons["table.settings"].tap()
+        choose(app, "settings.model", "GPT-6.3 Astra")
+        choose(app, "settings.thinking", "Long")
+        keep(app, "settings who thinks")
+        XCTAssertTrue(settles { table.heard.last == #"{"narrator_model":"GPT-6.3 Astra","players_effort":"high","type":"minds"}"# })
+        choose(app, "settings.model", "The game's choice")
+        choose(app, "settings.thinking", "The game's choice")
+        XCTAssertTrue(settles { table.heard.last == #"{"type":"minds"}"# })
+        XCTAssertEqual(table.heard.first, #"{"type":"minds"}"#)
+    }
+
+    private func choose(_ app: XCUIApplication, _ picker: String, _ name: String) {
+        XCTAssertTrue(app.buttons[picker].waitForExistence(timeout: patience))
+        app.buttons[picker].tap()
+        XCTAssertTrue(app.buttons[name].waitForExistence(timeout: patience))
+        app.buttons[name].tap()
+    }
+
     /// The bag (docs/inventory-design.md §4): what was found opens the sheet, a thing opens in place to
     /// its buttons, and "Give…" asks whom.
     func testAFoundThingOpensTheBagAndIsGiven() throws {

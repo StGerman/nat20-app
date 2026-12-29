@@ -58,7 +58,7 @@ final class TableStore {
         let feed = feed
         seat = SeatClient(
             url: link.seatURL, lastSeq: { await feed.lastSeq },
-            voice: { UserDefaults.standard.string(forKey: Preferences.voice).map(Wire.NarratorVoice.init(rawValue:)) ?? .plain },
+            choices: { [Preferences.minds, Preferences.voiceChoice] },
             connect: { url in line?.seat() ?? WebSocketConnection(url) })
         hearingLeft = Task { [weak self] in
             for await why in leaving { self?.carrier.left(why) }
@@ -131,9 +131,10 @@ final class TableStore {
         }
     }
 
-    /// The player chose another voice in Settings: the Narrator takes it up at its next call.
-    func choose(_ voice: Wire.NarratorVoice) {
-        Task { await seat.choose(voice) }
+    /// The player chose otherwise in Settings: the Narrator takes another voice up at its next call, and the
+    /// agents think as asked from the next scene on.
+    func choose(_ choice: Wire.PageMessage) {
+        Task { await seat.choose(choice) }
     }
 
     /// The stage has shown the player's own roll; a roll that no longer stands there settles nothing.

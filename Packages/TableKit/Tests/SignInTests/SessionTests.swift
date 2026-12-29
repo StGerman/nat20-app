@@ -49,7 +49,7 @@ final class Clock: @unchecked Sendable {
     var now = Date(timeIntervalSince1970: 1_000_000)
 }
 
-private func session(_ store: MemoryStore, _ clock: Clock = Clock()) -> SignInSession {
+func session(_ store: MemoryStore, _ clock: Clock = Clock()) -> SignInSession {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.protocolClasses = [FakeTokenEndpoint.self]
     let endpoint = SIWC.https("auth.test", "/oauth/token")
@@ -57,7 +57,7 @@ private func session(_ store: MemoryStore, _ clock: Clock = Clock()) -> SignInSe
     return SignInSession(store: store, tokens: tokens, now: { clock.now })
 }
 
-private func grant(_ access: String, refresh: String? = nil, expires: Int = 3600) -> (Int, String) {
+func grant(_ access: String, refresh: String? = nil, expires: Int = 3600) -> (Int, String) {
     let rotated = refresh.map { ",\"refresh_token\":\"\($0)\"" } ?? ""
     return (200, "{\"access_token\":\"\(access)\",\"expires_in\":\(expires)\(rotated)}")
 }
