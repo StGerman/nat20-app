@@ -107,21 +107,21 @@ struct MindWords {
 
     static let russian = MindWords(
         gamesChoice: "Как решит игра", model: "Модель ChatGPT",
-        modelChange: "Кто ведёт рассказ. Модели посильнее обычно думают дольше и быстрее тратят твой план. "
-            + "Новая начнёт рассказывать со следующей сцены.",
+        modelChange: "Кто ведёт рассказ. Модели посильнее обычно думают дольше и быстрее расходуют лимит ChatGPT. "
+            + "Новый выбор действует со следующей сцены.",
         late: "Список моделей не пришёл: проверь связь и открой настройки ещё раз.",
         companions: "Спутники", thinking: "Раздумья",
         efforts: [.low: "Короткие", .medium: "Средние", .high: "Долгие"],
-        thinkingChange: "Чем дольше спутники думают, тем обдуманнее играют, но и ждать их дольше. "
+        thinkingChange: "Если дать спутникам больше времени, они обычно играют вдумчивее, но и ждать их придётся. "
             + "Новый выбор действует со следующей сцены.")
 
     static let english = MindWords(
         gamesChoice: "The game's choice", model: "ChatGPT model",
-        modelChange: "Who tells the story. Stronger models usually think longer and use up your plan sooner. "
-            + "A new one starts telling from the next scene.",
+        modelChange: "Who tells the story. Stronger models usually think longer and use up your ChatGPT plan sooner. "
+            + "A new choice takes effect from the next scene.",
         late: "The list of models didn't come: check your connection and open Settings again.",
         companions: "Companions", thinking: "Thinking time",
         efforts: [.low: "Short", .medium: "Medium", .high: "Long"],
-        thinkingChange: "The longer your companions think, the more considered their play, and the longer you wait. "
+        thinkingChange: "With more time your companions usually play more carefully, and you wait longer for them. "
             + "A new choice takes effect from the next scene.")
 }
