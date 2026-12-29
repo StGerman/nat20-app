@@ -31,9 +31,27 @@ targets:
       - path: App
         excludes:
           - Info.plist
-    # The build number is the commit count, so every build from master reads higher than the last;
-    # the commit (with "+" for uncommitted changes) and the build time show in Developer, Build.
     postBuildScripts:
+      # The sounds never lie in this public repository (design §8.2): SOUNDS_SOURCE will name them. A build without
+      # them is silent; one that is signed for release, with one of them missing, stops here.
+      - name: Copy sounds
+        basedOnDependencyAnalysis: false
+        script: |
+          set -eu
+          from="$SRCROOT/Sounds"
+          to="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Sounds"
+          rm -rf "$to"
+          if [ -d "$from" ]; then
+            mkdir -p "$to"
+            cp "$from"/*.wav "$from/lands.json" "$to/"
+          fi
+          if [ "$CONFIGURATION" = Release ] && [ "${CODE_SIGNING_ALLOWED:-YES}" != NO ] && [ -f "$SRCROOT/SOUNDS_SOURCE" ]; then
+            tail -n +2 "$SRCROOT/SOUNDS_SOURCE" | while read -r name; do
+              [ -f "$to/$name" ] || { echo "error: the sound $name is missing from ios/FinePrint/Sounds"; exit 1; }
+            done
+          fi
+      # The build number is the commit count, so every build from master reads higher than the last;
+      # the commit (with "+" for uncommitted changes) and the build time show in Developer, Build.
       - name: Stamp build
         basedOnDependencyAnalysis: false
         inputFiles:

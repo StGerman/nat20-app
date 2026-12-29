@@ -68,6 +68,13 @@ func felt(_ app: XCUIApplication) -> String {
     return mark.exists ? mark.label : "no mark"
 }
 
+/// What the things on the table have sounded with since the launch, in order (`PlayedMark`).
+@MainActor
+func heard(_ app: XCUIApplication) -> String {
+    let mark = app.descendants(matching: .any)["sounds.played"]
+    return mark.exists ? mark.label : "no mark"
+}
+
 /// Launches the app with every secret in memory, in English, the story written at `speed` words a minute:
 /// with no limit but where a test says otherwise, and nil leaves it to Settings.
 @MainActor

@@ -23,20 +23,29 @@ extension Hand {
     }
 }
 
-/// What the hand was given, for a UI test: a simulator has no vibration to look at.
-@MainActor @Observable private final class Played {
+/// What the hand and the ear were given, for a UI test: a simulator has no vibration to look at, and its tests
+/// have no ear.
+@MainActor @Observable final class Played {
     static let shared = Played()
     var moments: [String] = []
+    var sounds: [String] = []
 }
 
-/// The moments played since the launch, in order, as a mark no one sees. Under a UI test only.
+/// The moments and the sounds played since the launch, in order, as two marks no one sees. Under a UI test only.
 struct PlayedMark: View {
     var body: some View {
         if Hooks.testing {
-            Color.clear.frame(width: 1, height: 1).allowsHitTesting(false)
-                .accessibilityElement()
-                .accessibilityLabel(Played.shared.moments.joined(separator: " "))
-                .accessibilityIdentifier("hand.played")
+            HStack(spacing: 0) {
+                mark(Played.shared.moments, "hand.played")
+                mark(Played.shared.sounds, "sounds.played")
+            }
         }
+    }
+
+    private func mark(_ played: [String], _ name: String) -> some View {
+        Color.clear.frame(width: 1, height: 1).allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(played.joined(separator: " "))
+            .accessibilityIdentifier(name)
     }
 }

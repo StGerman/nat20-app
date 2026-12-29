@@ -108,6 +108,9 @@ public final class TableViewState {
     var seenAsk: String?
     /// What the phone vibrates for (decision 59); the app plays it.
     public private(set) var felt = Felt()
+    /// What the things on the table sound with (decision 63); none in a test or a preview.
+    @ObservationIgnored public var sounds: Sounds?
+    @ObservationIgnored var knock = Knock()
 
     public init(mapSeen: Bool = false) {
         self.mapSeen = mapSeen
@@ -216,10 +219,13 @@ public final class TableViewState {
     /// "End turn" is lit now; `on` is the player's own switch.
     func endTurnLights(_ screen: Screen, on: Bool) -> Bool { on && screen.chrome.dock.nothingOffered && !dieTurns(screen) }
 
-    func dieStopped(on roll: String) {
-        guard stoppedOn != roll else { return }
+    /// True the first time.
+    @discardableResult
+    func dieStopped(on roll: String) -> Bool {
+        guard stoppedOn != roll else { return false }
         stoppedOn = roll
         feel(.die)
+        return true
     }
 
     func feel(_ what: Vibration, at now: Date = .now) { felt.feel(what, at: now) }

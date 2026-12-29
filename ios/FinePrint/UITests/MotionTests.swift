@@ -26,6 +26,7 @@ final class MotionTests: AppTestCase {
         XCTAssertTrue(app.staticTexts[Tale.line(16)].waitForExistence(timeout: patience), "the die has stopped, and the story goes on")
         XCTAssertTrue(die.exists, "it still stands to be read")
         XCTAssertTrue(settles { felt(app) == "die" }, felt(app))
+        XCTAssertEqual(heard(app), "die win-steel", "the die, and with its last knock what it came to")
         // The tile is over the dock's bar, which takes no touches outside its own bounds.
         die.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(die.waitForNonExistence(timeout: patience))
@@ -102,6 +103,7 @@ final class MotionTests: AppTestCase {
         // The health line waits for the Narrator's words on a blow, or for the table's that none will come.
         table.play([Tale.health(15, 12), #"{"message":{"type":"unnarrated"}}"#])
         XCTAssertTrue(settles { felt(app) == "wound" }, felt(app))
+        XCTAssertEqual(heard(app), "hurt")
         table.play([Tale.health(16, 15), Tale.telling(17)])
         XCTAssertTrue(app.staticTexts[Tale.line(17)].waitForExistence(timeout: patience))
         XCTAssertEqual(felt(app), "wound")
@@ -111,6 +113,26 @@ final class MotionTests: AppTestCase {
         XCTAssertEqual(felt(app), "wound")
         // On comes last: it is what the app starts with.
         turns(app, "settings.vibrate", to: "1")
+    }
+
+    /// Decision 66: a tap on a sound plays it and sets it, and the one that is set plays again.
+    func testASoundIsChosenByEar() throws {
+        let table = try FakeTable(party: Tale.party, Tale.told)
+        defer { table.stop() }
+        let app = try sit(at: table)
+        app.buttons["table.settings"].tap()
+        let (dice, knock) = (app.buttons["settings.turn-dice"], app.buttons["settings.turn-knock"])
+        for _ in 0..<5 where !inView(app.buttons["settings.heal-sip"]) { app.swipeUp() }
+        XCTAssertTrue(knock.isSelected, "the app starts with the knock")
+        keep(app, "the group Sound")
+        dice.tap()
+        XCTAssertTrue(settles { dice.isSelected && !knock.isSelected })
+        dice.tap()
+        // The knock comes last: it is what the app starts with.
+        knock.tap()
+        XCTAssertTrue(settles { knock.isSelected })
+        app.buttons["Done"].tap()
+        XCTAssertTrue(settles { heard(app) == "turn-dice turn-dice turn-knock" }, heard(app))
     }
 
     /// Decision 62: four stops, and the app starts at "fast".

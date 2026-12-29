@@ -72,6 +72,16 @@ public struct PageView: Equatable, Sendable, Encodable {
     /// The human's handle.
     public var me: String { hello?.hello.handle ?? "" }
     var language: String { hello?.hello.language.rawValue ?? "en" }
+    /// Who rolled and what, over the engine's line. What was rolled is the engine's own English: at a Russian table
+    /// the line under it says that already, in the table's words, and the English is left out.
+    public func title(of roll: RollToken) -> String {
+        [roll.roller, language == "en" ? roll.label : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+    /// The hero's own turn of a fight, while the table asks about it: which fight, and which round of it.
+    public var heroTurn: String? {
+        guard ask?.prompt == .combatTurn else { return nil }
+        return "\(fights.count).\(panel?["round"]?.number ?? 0)"
+    }
     /// The panel: `situation` of the situation event.
     var panel: JSONValue? { situation?.body["situation"] }
 
