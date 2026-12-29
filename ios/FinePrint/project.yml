@@ -32,8 +32,8 @@ targets:
         excludes:
           - Info.plist
     postBuildScripts:
-      # The sounds never lie in this public repository (design §8.2): SOUNDS_SOURCE will name them. A build without
-      # them is silent; one that is signed for release, with one of them missing, stops here.
+      # The sounds never lie in this public repository (design §8.2): SOUNDS_SOURCE names them and ci/pull-sounds.sh
+      # brings them. A build without them is silent; one signed for release, with one of them missing, stops here.
       - name: Copy sounds
         basedOnDependencyAnalysis: false
         script: |
@@ -47,7 +47,7 @@ targets:
           fi
           if [ "$CONFIGURATION" = Release ] && [ "${CODE_SIGNING_ALLOWED:-YES}" != NO ] && [ -f "$SRCROOT/SOUNDS_SOURCE" ]; then
             tail -n +2 "$SRCROOT/SOUNDS_SOURCE" | while read -r name; do
-              [ -f "$to/$name" ] || { echo "error: the sound $name is missing from ios/FinePrint/Sounds"; exit 1; }
+              [ -f "$to/$name" ] || { echo "error: the sound $name is missing: run ci/pull-sounds.sh"; exit 1; }
             done
           fi
       # The build number is the commit count, so every build from master reads higher than the last;
