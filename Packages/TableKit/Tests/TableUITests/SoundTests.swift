@@ -11,6 +11,7 @@ import Testing
     var hushes = 0
     var tunes: [Playing] = []
     var othersPlay = false
+    var fades = 0
     var pens: [Playing] = []
     func play(_ playing: Playing) {
         switch playing.part {
@@ -20,7 +21,7 @@ import Testing
         }
     }
     func hush() { hushes += 1 }
-    var out: SoundOut { SoundOut(play: play, hush: hush, fade: {}, othersPlay: { self.othersPlay }) }
+    var out: SoundOut { SoundOut(play: play, hush: hush, fade: { self.fades += 1 }, othersPlay: { self.othersPlay }) }
     /// The files played, without their folder and ending.
     var names: [String] { played.map { $0.take.file.deletingPathExtension().lastPathComponent } }
 }
@@ -141,6 +142,8 @@ import Testing
         saved.set(0.0, forKey: Sounds.music)
         table.sampleTune()
         #expect(tape.tunes.count == 3 && tape.played.isEmpty)
+        table.fadeTune()
+        #expect(tape.fades == 1)
     }
 
     /// The Narrator's pen (decision 67): off until it is turned on, with the bass's volume, and never for others.
