@@ -54,6 +54,8 @@ public struct StoryLine: Equatable, Sendable, Encodable {
     public var look: String?
     /// The chapter page's drawing of a place's row (MAP-52); Swift-only, the table's page has none.
     public var chapterDrawing: PlaceDrawing?
+    /// Swift's own: whether it is `day` or `night` in the place as it opens, by the table's word.
+    public var daylight: String?
     /// Swift's own (CON-59): a thing came into the hero's pack; written only when true.
     public var found: Bool?  // swiftlint:disable:this discouraged_optional_boolean - absent when false, as `asks` is
 

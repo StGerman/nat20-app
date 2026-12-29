@@ -110,6 +110,7 @@ extension PageView {
         row.picture = PlacePicture(place["picture"])
         row.look = place["look"]?.string.flatMap { $0.isEmpty ? nil : $0 }
         row.chapterDrawing = PlaceDrawing(place["drawing"])
+        row.daylight = place["daylight"]?.string
         var page = self
         page.story.insert(row, at: at)
         page.next += 1

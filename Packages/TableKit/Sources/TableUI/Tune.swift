@@ -1,4 +1,5 @@
 import Foundation
+import Screen
 
 /// The double bass (design §8.2, decision 64): where the party is, by day or by night, and the last word of the
 /// arrivals book. It never says how a thing came out.
@@ -7,6 +8,11 @@ public enum Tune: String, CaseIterable, Sendable {
     case night = "theme-night"
     /// One low note.
     case end = "theme-end"
+
+    /// The theme of a new place's row. The evening is day, and so is a table that does not say.
+    init(opening line: StoryLine) {
+        self = line.daylight == "night" ? .night : .day
+    }
 }
 
 extension Sounds {
