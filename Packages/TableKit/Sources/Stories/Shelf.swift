@@ -24,11 +24,9 @@ public final class Shelf {
     /// The table is told from many times a second: until then this story's pictures are not looked for again,
     /// as they are all here or the table has none.
     private var looked: (run: Story.ID, until: ContinuousClock.Instant)?
-    private let refusalHeld: Duration
 
-    /// `refusalHeld` is how long a table that has no picture is not asked again.
-    public init(store: SecretStore, folder: StoryFolder, refusalHeld: Duration = .seconds(30)) {
-        (self.store, self.folder, self.refusalHeld) = (store, folder, refusalHeld)
+    public init(store: SecretStore, folder: StoryFolder) {
+        (self.store, self.folder) = (store, folder)
         let (kept, links) = (folder.list(), Self.links(in: store))
         // A phone set up from a backup has the list and not the Keychain: a story with no way back is no story.
         let list = StoryList((kept?.stories ?? []).filter { links[$0.id] != nil })
@@ -52,8 +50,8 @@ public final class Shelf {
 
     /// Writes down what the table at `link` shows. A story that is over stays as it was, so an app closed
     /// before the ending was read still finds it; it goes when the player leaves the table.
-    public func tell(_ screen: Screen, from link: TableLink, art: ArtCache, now: Date = .now) {
-        guard let story = Story(screen, now: now), keep(link, of: story.id) else { return }
+    public func tell(_ screen: Screen, from link: TableLink, art: ArtCache) {
+        guard let story = Story(screen, now: .now), keep(link, of: story.id) else { return }
         var next = list
         if next.keep(story) {
             guard keep(next, with: story) else { return }
@@ -136,18 +134,19 @@ public final class Shelf {
         guard faceless || missing(id) != nil else { return looked = (id, .now + .seconds(3_600)) }
         fetching?.task.cancel()
         let task = Task {
-            // The player may have walked on meanwhile: only the drawing of the place they are at now is kept.
-            while let drawing = missing(id), let both = await Self.both(drawing, art), !Task.isCancelled {
-                guard missing(id) == drawing else { continue }
-                keep(both, of: id)
-                break
-            }
-            if faceless, !Task.isCancelled, let face = try? await art.data("portraits/\(story.hero).jpg"), !Task.isCancelled {
+            if faceless, let face = try? await art.data("portraits/\(story.hero).jpg"), !Task.isCancelled {
                 keep([.face: face], of: id)
+            }
+            // The drawings last: the player may walk on meanwhile, and only the place they are at now counts.
+            while !Task.isCancelled, let drawing = missing(id) {
+                let both = await Self.both(drawing, art)
+                guard !Task.isCancelled, missing(id) == drawing else { continue }
+                if let both { keep(both, of: id) }
+                break
             }
             guard !Task.isCancelled else { return }
             fetching = nil
-            looked = (id, .now + refusalHeld)
+            looked = (id, .now + .seconds(30))
         }
         fetching = (id, art, task)
     }

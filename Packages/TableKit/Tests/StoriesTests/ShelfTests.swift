@@ -75,7 +75,7 @@ import Testing
         for _ in 0..<50 { shelf.tell(try screen("mill"), from: link, art: art.cache) }
         await shelf.fetching?.task.value
         for _ in 0..<50 { shelf.tell(try screen("mill"), from: link, art: art.cache) }
-        #expect(shelf.fetching == nil && art.asked == ["yard-l", "portraits/bren.jpg"])
+        #expect(shelf.fetching == nil && art.asked == ["portraits/bren.jpg", "yard-l"])
         shelf.tell(try screen("mill", at: "cellar"), from: link, art: art.cache)
         await shelf.fetching?.task.value
         #expect(art.asked.count == 4, "another place is asked for at once")
@@ -90,6 +90,20 @@ import Testing
         #expect(!folder.has(.light, of: "mill"))
         await shelf.fetching?.task.value
         #expect(folder.picture(.dark, of: "mill") == Data("cellar-d".utf8))
+    }
+
+    /// The table has no drawing of the yard, and the player is in the cellar before it says so.
+    @Test func aPlaceLeftWhileItsDrawingIsAskedForHoldsNothingUp() async throws {
+        let gate = Gate()
+        let (shelf, art, link) = (shelf(), Art(serves: ["cellar-l", "cellar-d"], gate: gate), try link("a"))
+        try folder.keep(Data([1]), as: .face, of: "mill")
+        shelf.tell(try screen("mill"), from: link, art: art.cache)
+        let task = try #require(shelf.fetching?.task)
+        await gate.reached()
+        shelf.tell(try screen("mill", at: "cellar"), from: link, art: art.cache)
+        await gate.open()
+        await task.value
+        #expect(art.asked == ["yard-l", "cellar-l", "cellar-d"] && folder.picture(.light, of: "mill") == Data("cellar-l".utf8))
     }
 
     /// The first picture is held on its way until the story is off the list.

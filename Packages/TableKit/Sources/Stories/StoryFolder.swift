@@ -4,7 +4,7 @@ import Foundation
 /// while the table is not. The links are not here: they are in the Keychain (spec Y2).
 public struct StoryFolder: Sendable {
     /// A picture kept for a story.
-    public enum Picture: String, CaseIterable, Sendable {
+    public enum Picture: String, Sendable {
         case light, dark, face
     }
 
@@ -47,9 +47,11 @@ public struct StoryFolder: Sendable {
 
     private var file: URL { folder.appendingPathComponent("stories.json") }
 
-    /// A run's id comes from the table, so only its letters, digits, `-` and `_` make a folder's name.
+    /// A run's id comes from the table: all but its letters, digits, `-` and `_` is written as `%2E`, so no
+    /// id leaves the folder and no two share one.
     private func home(of id: Story.ID) -> URL {
-        let name = id.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") ? $0 : "-" }
-        return folder.appendingPathComponent("story-" + String(name), isDirectory: true)
+        let plain = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
+        let name = id.addingPercentEncoding(withAllowedCharacters: plain) ?? ""
+        return folder.appendingPathComponent("story-" + name, isDirectory: true)
     }
 }

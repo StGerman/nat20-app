@@ -79,7 +79,8 @@ import Testing
         #expect(folder.picture(.face, of: "../a") == Data([1]))
         #expect(folder.has(.face, of: "../a") && !folder.has(.light, of: "../a"))
         let inside = try FileManager.default.contentsOfDirectory(atPath: place.path).sorted()
-        #expect(inside == ["stories.json", "story----a"], "an id never leaves the folder")
+        #expect(inside == ["stories.json", "story-%2E%2E%2Fa"], "an id never leaves the folder")
+        #expect(!folder.has(.face, of: "..-a") && !folder.has(.face, of: "%2E%2E%2Fa"), "nor shares another's")
         folder.drop(of: "../a")
         #expect(folder.picture(.face, of: "../a") == nil && !folder.has(.face, of: "../a"))
     }
