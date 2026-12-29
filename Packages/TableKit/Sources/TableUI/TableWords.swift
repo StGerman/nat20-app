@@ -96,8 +96,8 @@ public struct TableWords: Sendable {
 
 /// Where someone stands, for VoiceOver on Who's where: in reach or not, how far and which way from the hero.
 extension TableWords {
-    func whereFrom(_ hero: YardToken, to other: YardToken, reach: Double) -> String {
-        let (dx, dy) = (other.x - hero.x, hero.y - other.y)
+    func whereFrom(_ hero: YardToken, x: Double, y: Double, reach: Double) -> String {
+        let (dx, dy) = (x - hero.x, hero.y - y)
         let feet = Int((dx * dx + dy * dy).squareRoot().rounded())
         let russian = rollNo.hasPrefix("Бросок")
         let ways =

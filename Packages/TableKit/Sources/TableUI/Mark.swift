@@ -27,6 +27,9 @@ public enum Mark: String, CaseIterable, Sendable {
     case feather
     // The bag's two (docs/inventory-design.md §4.2, §4.3).
     case search, backpack
+    // What is heard or seen at a place of the yard (design §7.3, decision 68).
+    case audioLines = "audio-lines"
+    case picture = "image"
 
     /// The mark for a kind of move (`about.id`), `hand` for one the app does not know (design §7.1).
     public static func move(_ kind: String?, heals: Bool = false) -> Mark {

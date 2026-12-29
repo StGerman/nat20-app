@@ -23,7 +23,7 @@ final class AppFlow {
 
     init(store: SecretStore = Hooks.store()) {
         self.store = store
-        account = Account(session: SignInSession(store: store))
+        account = Account(session: SignInSession(store: store), models: Hooks.models())
         Self.forgetOldLink(store: store)
         lastTable = store.get(.lastTable).flatMap(TableLink.init)
     }

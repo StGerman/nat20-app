@@ -92,6 +92,7 @@ struct StoryView: View {
                 state.reading.answered(fresh, after: told.firstIndex { ($0.line ?? -1) >= fresh } ?? told.count { $0.told })
                 read(items, reader)
             }
+            .onChange(of: items.last?.waits, initial: true) { _, row in state.stoodRow = row }
             .onChange(of: state.footAsked) { _, _ in read(items, reader) }
             .onChange(of: state.pen.stage) { _, _ in read(items, reader) }
             .onChange(of: lost) { _, _ in read(items, reader) }
@@ -111,7 +112,7 @@ struct StoryView: View {
     /// What the pen has come to, then the row held open for whoever comes next.
     private var items: [StoryItem] {
         let told = StoryItem.all(screen, heldFrom: heldFrom)
-        guard !state.pen.writes(told), heldFrom == nil, let row = screen.waiting?.row else { return state.pen.page(told) }
+        guard !state.pen.writes(told), let row = state.openRow(screen, heldFrom: heldFrom) else { return state.pen.page(told) }
         return state.pen.page(told) + [.waiting(row)]
     }
 

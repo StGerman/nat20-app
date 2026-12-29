@@ -18,6 +18,17 @@ enum Hooks {
     /// What stands a moment to be read, the die and the signature, stands on (`momentsHold`).
     static var momentsHold: Bool { has("-uitest-hold") }
 
+    /// The models a sign-in offers, by `slug`, separated by `|`: a UI test never asks the real list.
+    static func models() -> ModelList? {
+        guard testing else { return nil }
+        let offered = value("-uitest-models")?.split(separator: "|").map { ChatModel(id: String($0), name: String($0)) }
+        let file = URL.temporaryDirectory.appending(path: "models-\(UUID().uuidString).json")
+        return ModelList(file: file) {
+            guard let offered else { throw SignInError.notSignedIn }
+            return offered
+        }
+    }
+
     /// The store secrets live in: the Keychain, or memory under a UI test.
     static func store() -> SecretStore {
         #if DEBUG

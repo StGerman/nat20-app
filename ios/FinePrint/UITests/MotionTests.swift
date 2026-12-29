@@ -3,15 +3,16 @@ import XCTest
 /// The app's own motion (design §8.1): the die on its tile, and the slider that sets how fast it all goes.
 @MainActor
 final class MotionTests: AppTestCase {
-    /// Decision 55: the die is thrown over the page, the story goes on once it has stopped, and a tap clears it.
+    /// Decision 55: the die is thrown over the page, the story goes on once it has stopped, and a tap clears it. The
+    /// roll is a check out of a fight, as the table sends one: without `own`, and told by the Narrator after it.
     func testTheHerosOwnDieIsThrownAndATapClearsIt() throws {
         let roll =
-            #"{"advantage":"normal","dice":[{"dice":"1d20","kept":9,"results":[9],"source":"d20"}],"id":"r7","kind":"check","#
+            #"{"advantage":"normal","dice":[{"dice":"1d20","kept":9,"results":[9],"source":"d20"}],"id":"r7","kind":"skill_check","#
             + #""label":"a Perception check","outcome":"success","roller":"bren","total":14,"view":"player"}"#
         let line = "Bren rolls a Perception check: 1d20 (9) = 14, success."
         let event =
             #"{"seq":15,"event":{"event":{"kind":"roll","roll":\#(roll),"seq":15,"text":"\#(line)","visibility":{"scope":"public"}},"#
-            + #""kind":"engine","names":{"bren":"Bren"},"own":true,"roll":"r7","seq":15,"text":"\#(line)"}}"#
+            + #""kind":"engine","names":{"bren":"Bren"},"roll":"r7","seq":15,"text":"\#(line)"}}"#
         let table = try FakeTable(party: Tale.party, Tale.told)
         defer { table.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), "-uitest-hold")

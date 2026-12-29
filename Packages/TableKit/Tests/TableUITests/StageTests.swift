@@ -8,26 +8,31 @@ import Testing
 
 /// The die, and the line that waits for it (design §8.1, decision 55).
 @MainActor @Suite struct StageTests {
-    private func screen(_ dice: String) throws -> Screen {
+    private static let one = #"{"dice":"1d20","kept":9,"results":[9],"source":"d20"}"#
+
+    /// A quiet yard, then the hero's roll, on the player's turn in a fight or out of one, then `after`.
+    private func screen(_ dice: String = one, own: Bool = true, _ after: String...) throws -> Screen {
         let hello = Wire.HostMessage.HelloBody(handle: "bren", hash: Wire.hash, language: .en, run: "r", title: "t", wire: Wire.version)
         let roll =
-            #"{"advantage":"normal","dice":[\#(dice)],"id":"r7","kind":"attack","label":"an attack roll","outcome":"hit","roller":"bren","#
-            + #""total":14,"view":"player"}"#
+            #"{"advantage":"normal","dice":[\#(dice)],"id":"r7","kind":"\#(own ? "attack" : "skill_check")","label":"a roll","#
+            + #""outcome":"hit","roller":"bren","total":14,"view":"player"}"#
         let event =
-            #"{"event":{"kind":"roll","roll":\#(roll),"seq":4,"text":"Bren rolls an attack roll: 1d20 (9) = 14, hit.","#
-            + #""visibility":{"scope":"public"}},"kind":"engine","names":{"bren":"Bren"},"own":true,"roll":"r7","seq":4,"#
-            + #""text":"Bren rolls an attack roll: 1d20 (9) = 14, hit."}"#
-        let told = #"{"kind":"narration","speaker":"dm","text":"The yard is quiet."}"#
-        let view = try [told, event].enumerated().reduce(PageView().reduce(.message(.hello(hello)))) { view, frame in
-            let body = Wire.HostMessage.EventBody(
-                event: try Wire.TableEvent(json: try JSONValue(parsing: Data(frame.element.utf8))), seq: frame.offset + 1)
-            return view.reduce(.message(.event(body)))
-        }
+            #"{"event":{"kind":"roll","roll":\#(roll),"seq":4,"text":"Bren rolls: 1d20 (9) = 14, hit.","#
+            + #""visibility":{"scope":"public"}},"kind":"engine","names":{"bren":"Bren"},\#(own ? #""own":true,"# : "")"#
+            + #""roll":"r7","seq":4,"text":"Bren rolls: 1d20 (9) = 14, hit."}"#
+        let view = try ([Self.telling("The yard is quiet."), event] + after).enumerated()
+            .reduce(PageView().reduce(.message(.hello(hello)))) { view, frame in
+                let body = Wire.HostMessage.EventBody(
+                    event: try Wire.TableEvent(json: try JSONValue(parsing: Data(frame.element.utf8))), seq: frame.offset + 1)
+                return view.reduce(.message(.event(body)))
+            }
         return Screen(view)
     }
 
+    private static func telling(_ words: String) -> String { #"{"kind":"narration","speaker":"dm","text":"\#(words)"}"# }
+
     @Test func theHerosLineWaitsUntilTheDieHasStopped() throws {
-        let screen = try screen(#"{"dice":"1d20","kept":9,"results":[9],"source":"d20"}"#)
+        let screen = try screen()
         let state = TableViewState()
         state.wholeRows = true
         let line = try #require(screen.view.story.last?.id)
@@ -44,10 +49,63 @@ import Testing
 
     /// A place that waits for the reader holds the story before the roll does.
     @Test func theEarlierOfTwoHoldsWins() throws {
-        let screen = try screen(#"{"dice":"1d20","kept":9,"results":[9],"source":"d20"}"#)
+        let screen = try screen()
         let state = TableViewState()
         state.heldFrom = 0
         #expect(state.held(screen) == 0)
+    }
+
+    /// A check out of a fight: the Narrator's words tell how it went, so they wait for the die, and the die for
+    /// all that was told before it.
+    @Test func aCheckIsThrownOnceTheReaderIsThereAndBeforeItIsTold() throws {
+        let state = TableViewState()
+        let rolled = try screen(own: false)
+        #expect(state.thrown(rolled) == nil, "the yard is not written out yet")
+        state.wholeRows = true
+        state.hear(rolled)
+        #expect(state.thrown(rolled)?.id == "r7")
+        #expect(state.held(rolled) == rolled.view.next, "whatever tells it is not here yet")
+        let told = try screen(own: false, Self.telling("You hear them."))
+        #expect(told.view.story.map(\.text) == ["The yard is quiet.", "You hear them."])
+        #expect(StoryItem.all(told, heldFrom: state.held(told)).count == 1)
+        state.dieStopped(on: "r7")
+        #expect(StoryItem.all(told, heldFrom: state.held(told)).count == 2)
+    }
+
+    /// The Narrator's words can come while the die turns: the row they take the place of stays until it stops.
+    @Test func theRowHeldOpenStaysWhileTheDieHoldsTheWords() throws {
+        let screen = try screen(own: false, Self.telling("You hear them."))
+        let state = TableViewState()
+        state.wholeRows = true
+        #expect(state.openRow(screen, heldFrom: state.held(screen)) == nil, "none stood, and none comes up")
+        state.stoodRow = .narrator
+        #expect(state.openRow(screen, heldFrom: state.held(screen)) == .narrator)
+        state.dieStopped(on: "r7")
+        #expect(state.openRow(screen, heldFrom: state.held(screen)) == nil)
+    }
+
+    /// Once the die is on its tile, what lands after it does not take it off.
+    @Test func aDieOnItsTileStays() throws {
+        let state = TableViewState()
+        let screen = try screen(own: false)
+        state.tileRoll = "r7"
+        #expect(state.writes(screen))
+        #expect(state.thrown(screen)?.id == "r7")
+    }
+
+    /// The words that tell a roll can open a new place: it waits for the die, and then for the reader.
+    @Test func aPlaceOpenedByTheRollWaitsForTheDie() throws {
+        let place = #"{"kind":"situation","place":{"name":"The mill","plate":"mill","plan":"mill"}}"#
+        let screen = try screen(own: false, place, Self.telling("You climb in."))
+        #expect(screen.view.story.map(\.beat) == [.narration, .plate, .narration])
+        let state = TableViewState()
+        state.wholeRows = true
+        state.heldFrom = screen.view.story[1].id
+        state.hear(screen)
+        #expect(state.thrown(screen)?.id == "r7", "the roll came first")
+        #expect(StoryItem.all(screen, heldFrom: state.held(screen)).count == 1)
+        state.dieStopped(on: "r7")
+        #expect(state.held(screen) == state.heldFrom)
     }
 
     /// With advantage the engine says which of the two it kept.
