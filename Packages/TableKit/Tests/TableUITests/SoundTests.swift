@@ -1,16 +1,20 @@
 import Foundation
+import Seat
 import Testing
 
 @testable import Screen
 @testable import TableUI
 
 /// A speaker that writes down what it is given.
-@MainActor private final class Listener {
+@MainActor final class Listener {
     var played: [Playing] = []
     var hushes = 0
-    func play(_ playing: Playing) { played.append(playing) }
+    var tunes: [Playing] = []
+    var othersPlay = false
+    var fades = 0
+    func play(_ playing: Playing) { if playing.part == .bass { tunes.append(playing) } else { played.append(playing) } }
     func hush() { hushes += 1 }
-    var out: SoundOut { SoundOut(play: play, hush: hush) }
+    var out: SoundOut { SoundOut(play: play, hush: hush, fade: { self.fades += 1 }, othersPlay: { self.othersPlay }) }
     /// The files played, without their folder and ending.
     var names: [String] { played.map { $0.take.file.deletingPathExtension().lastPathComponent } }
 }
@@ -30,7 +34,7 @@ import Testing
 
     private func table(told: @escaping (String) -> Void = { _ in }) -> Sounds {
         var takes: [String: [SoundShelf.Take]] = [:]
-        for name in Sound.allCases.flatMap(\.choices) {
+        for name in Sound.allCases.flatMap(\.choices) + Tune.allCases.map(\.rawValue) {
             takes[name] = (1...3).map { .init(file: URL(filePath: "/\(name)-\($0).wav"), lands: ["die", "sign"].contains(name) ? 0.5 : 0) }
         }
         return Sounds(saved: saved, shelf: SoundShelf(takes: takes), out: tape.out, clock: { self.now }, told: told)
@@ -114,6 +118,25 @@ import Testing
         let felt = state.felt
         state.healthMoved(blow: false)
         #expect(tape.names.last == "heal-breath-1" && state.felt == felt, "a healing is heard and not felt")
+    }
+
+    /// The bass (decision 64) has its own volume, is played as recorded, and gives way to the player's own music.
+    @Test func theBassStandsApart() throws {
+        let table = table()
+        saved.set(0.0, forKey: Sounds.effects)
+        for _ in 0..<2 { table.tune(.night, after: 0.5) }
+        #expect(tape.tunes.map { $0.take.file.lastPathComponent } == ["theme-night-1.wav", "theme-night-2.wav"])
+        #expect(tape.tunes.allSatisfy { $0.rate == 1 && $0.waits == 0.5 })
+        tape.othersPlay = true
+        table.tune(.day)
+        #expect(tape.tunes.count == 2)
+        table.sampleTune()
+        #expect(tape.tunes.last?.take.file.lastPathComponent == "theme-end-1.wav", "in Settings it is heard all the same")
+        saved.set(0.0, forKey: Sounds.music)
+        table.sampleTune()
+        #expect(tape.tunes.count == 3 && tape.played.isEmpty)
+        table.fadeTune()
+        #expect(tape.fades == 1)
     }
 
     @Test func theTablesWordsTellTheOutcome() {

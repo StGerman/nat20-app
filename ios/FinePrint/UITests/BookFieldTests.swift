@@ -53,7 +53,7 @@ final class BookFieldTests: AppTestCase {
         XCTAssertEqual(signature.label, "Ann")
         XCTAssertFalse(app.buttons["book.close"].exists, "the title page waits for the signature")
         XCTAssertTrue(settles { felt(app) == "signed" }, felt(app))
-        XCTAssertTrue(heard(app).hasSuffix("sign"), heard(app))
+        XCTAssertTrue(heard(app).hasSuffix("sign theme-end"), heard(app))
         keep(app, "the book is signed")
     }
 

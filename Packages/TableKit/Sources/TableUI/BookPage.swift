@@ -87,6 +87,7 @@ public struct BookPage: View {
             if book.closed, let name = book.name {
                 Signature(name: name) {
                     state.sounds?.play(.signed, landsIn: $0)
+                    state.sounds?.tune(.end, after: $0)
                 } signed: {
                     state.feel(.signed)
                 } read: {

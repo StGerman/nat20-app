@@ -48,7 +48,10 @@ struct TableScreen: View {
             store.phase(.active)
             store.view.sounds = .phone
         }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            Sounds.phone.fadeTune()
+        }
         .onChange(of: store.view.felt) { _, felt in
             if let what = felt.what { Hand.phone.feel(what) }
         }
