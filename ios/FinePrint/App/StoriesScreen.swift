@@ -1,0 +1,194 @@
+import ArtCache
+import Stories
+import SwiftUI
+import TableUI
+
+/// Your stories (nat20-table `docs/design/your-stories-design.md`, canvas page "Lobby", board A): the story
+/// played last is the page, the others are lines under it, and nothing here sits the player down but
+/// Continue or a tap on a line (L3).
+struct StoriesScreen: View {
+    let flow: AppFlow
+    let settings: () -> Void
+    @State private var scanning = false
+    /// The story the player is asked about before it leaves the list.
+    @State private var leaving: Story?
+    @Environment(\.scenePhase) private var phase
+    private let words = Words.current.stories
+    private let lines = StoryWords(russian: Words.isRussian)
+
+    var body: some View {
+        if scanning {
+            LinkScreen(lastTable: nil, sit: flow.sit(at:), settings: settings) { scanning = false }
+        } else if let story = flow.page {
+            page(story, others: flow.shelf.list.stories.filter { $0.id != story.id })
+                .onChange(of: phase) { _, now in
+                    if now == .background { flow.back.stop() }
+                }
+                .onDisappear { flow.back.stop() }
+        }
+    }
+
+    private func page(_ story: Story, others: [Story]) -> some View {
+        ScrollView {
+            VStack(spacing: 32) {
+                KeptPicture(shelf: flow.shelf, story: story, face: false) { drawing in
+                    StoryHead(
+                        name: name(story), line: line(story), busy: opening, drawing: drawing)
+                }
+                .padding(.horizontal, 8)
+                if !alone { going(story) }
+                if !others.isEmpty || flow.lastTable != nil { list(others) }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 118)
+            .padding(.bottom, 24)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom) { foot(story) }
+        .background(Theme.ground.ignoresSafeArea())
+        .overlay(alignment: .topTrailing) { SettingsButton(settings: settings).padding(.horizontal, 12) }
+        .alert(
+            leaving.map { words.askTakeOff.0 + name($0) + words.askTakeOff.1 } ?? "",
+            isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }), presenting: leaving
+        ) { story in
+            Button(words.take, role: .destructive) { flow.takeOff(story.id) }
+            Button(words.keep, role: .cancel) {}
+        } message: { _ in
+            Text(words.staysOnMac)
+        }
+    }
+
+    private var opening: Bool { flow.back.opening }
+
+    /// One story and nothing else to go back to: its button stands at the foot, by the thumb.
+    private var alone: Bool { flow.shelf.list.stories.count == 1 && flow.lastTable == nil }
+
+    /// Who and where; a story that is gone from the Mac is not told as if it waited.
+    private func line(_ story: Story) -> String {
+        if opening { return words.opening }
+        return flow.back.trouble == .gone ? lines.row(story) : lines.line(story)
+    }
+
+    private func name(_ story: Story) -> String { story.title.isEmpty ? words.unnamed : story.title }
+
+    private func foot(_ story: Story) -> some View {
+        VStack(spacing: 14) {
+            if alone { going(story) }
+            Button {
+                flow.back.forget()
+                scanning = true
+            } label: {
+                Text(words.newStory).font(.headline).frame(maxWidth: .infinity, minHeight: 50)
+                    .foregroundStyle(Theme.ink).background(Theme.fill2, in: Capsule())
+            }
+            .buttonStyle(PressStyle(in: Capsule()))
+            .accessibilityIdentifier("stories.new")
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
+        .background(Theme.ground)
+    }
+
+    /// Continue, and when it was played; or why it did not open, and what can be done (L6).
+    private func going(_ story: Story) -> some View {
+        VStack(spacing: 10) {
+            if flow.back.trouble != .gone {
+                Button {
+                    flow.goBack(to: story.id)
+                } label: {
+                    Text(flow.back.trouble == nil ? words.goOn : words.tryAgain).font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .foregroundStyle(Theme.onAccent).background(Theme.accent, in: Capsule())
+                }
+                .buttonStyle(PressStyle(in: Capsule(), on: .other))
+                .disabled(opening)
+                .opacity(opening ? 0.5 : 1)
+                .accessibilityIdentifier("stories.continue")
+            }
+            Text(note(story)).font(flow.back.trouble == nil ? .footnote : .subheadline)
+                .foregroundStyle(flow.back.trouble == nil ? Theme.ink3 : Theme.ink2).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("stories.note")
+            if let trouble = flow.back.trouble {
+                Button(words.takeOff) {
+                    // Gone from the Mac too: there is nothing left to ask about.
+                    if trouble == .gone { flow.takeOff(story.id) } else { leaving = story }
+                }
+                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44)
+                .accessibilityIdentifier("stories.off")
+            }
+        }
+    }
+
+    private func note(_ story: Story) -> String {
+        switch flow.back.trouble {
+        case .unanswered: words.unanswered
+        case .gone: words.gone
+        case nil: "\(lines.played(story, now: .now)) · \(words.onMac)"
+        }
+    }
+
+    private func list(_ others: [Story]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(words.others).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink3)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(others) { line($0) }
+                if let last = flow.lastTable { lastTable(last.name) { flow.sit(at: last) } }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .disabled(opening)
+    }
+
+    private func line(_ story: Story) -> some View {
+        StoryLine(name: name(story), row: lines.row(story), note: note(line: story)) {
+            KeptPicture(shelf: flow.shelf, story: story, face: true) { StoryFace(name: story.heroName, picture: $0) }
+        } action: {
+            flow.goBack(to: story.id)
+        }
+        .contextMenu {
+            Button(words.takeOff, systemImage: "trash", role: .destructive) { leaving = story }
+        }
+        .accessibilityIdentifier("stories.line")
+    }
+
+    private func note(line story: Story) -> String { "\(lines.played(story, now: .now)) · \(words.onMac)" }
+
+    /// A table the player sat at that is no story yet, the arrivals book say: the way back to it is kept.
+    private func lastTable(_ mac: String, _ sit: @escaping () -> Void) -> some View {
+        StoryLine(name: Words.current.lastTable, row: "\(words.onMac), \(mac)", note: nil) {
+            StoryFace(name: mac, picture: nil)
+        } action: {
+            sit()
+        }
+        .accessibilityIdentifier("link.last")
+    }
+}
+
+/// A picture the phone kept for a story: the hero's face, or the place's drawing for the colour scheme.
+/// It is read off the disk, away from the main thread, and again when another was kept.
+private struct KeptPicture<Content: View>: View {
+    let shelf: Shelf
+    let story: Story
+    let face: Bool
+    @ViewBuilder let content: (CGImage?) -> Content
+    @State private var picture: CGImage?
+    @Environment(\.colorScheme) private var scheme
+
+    private struct Asked: Equatable {
+        let id: Story.ID
+        let picture: StoryFolder.Picture
+        let kept: Int
+    }
+
+    var body: some View {
+        let asked = Asked(id: story.id, picture: face ? .face : scheme == .dark ? .dark : .light, kept: shelf.pictures)
+        content(picture).task(id: asked) {
+            guard let data = shelf.picture(asked.picture, of: asked.id) else { return picture = nil }
+            let pixels = face ? 180 : 1200
+            let read = await Task.detached { try? ArtCache.downsample(data, pixels: pixels) }.value
+            if !Task.isCancelled { picture = read }
+        }
+    }
+}

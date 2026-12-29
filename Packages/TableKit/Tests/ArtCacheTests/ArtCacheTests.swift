@@ -51,6 +51,14 @@ private let pixel =
         #expect(request.url?.absoluteString == "http://mac.local:4000/art/portraits/bren.jpg")
     }
 
+    /// A server that is there and does not know the table refuses; one that knows it only lacks the picture.
+    @Test func aTableIsForgottenOnlyWhenItsServerSaysSo() async {
+        StubTable.respond = { _ in (401, Data()) }
+        #expect(await cache().isForgotten())
+        StubTable.respond = { _ in (404, Data()) }
+        #expect(await !cache().isForgotten())
+    }
+
     /// A table off the home network: the copy kept is asked about by its tag, and nothing goes out over HTTP.
     @Test func aCarriedPictureIsKeptByItsTag() async throws {
         StubTable.asked = []

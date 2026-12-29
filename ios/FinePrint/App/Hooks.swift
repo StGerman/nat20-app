@@ -1,5 +1,6 @@
 import Foundation
 import SignIn
+import Stories
 
 /// What a UI test sets at launch (picture-book system design §4.4), in a debug build only: a release
 /// build reads none of it. Each is a launch argument followed by its value.
@@ -27,6 +28,12 @@ enum Hooks {
             guard let offered else { throw SignInError.notSignedIn }
             return offered
         }
+    }
+
+    /// Where the stories are kept: the app's own folder, or an empty one of its own under a UI test.
+    static func stories() -> StoryFolder {
+        if testing { return StoryFolder(URL.temporaryDirectory.appending(path: "stories-\(UUID().uuidString)")) }
+        return StoryFolder(URL.applicationSupportDirectory.appending(path: "stories", directoryHint: .isDirectory))
     }
 
     /// The store secrets live in: the Keychain, or memory under a UI test.

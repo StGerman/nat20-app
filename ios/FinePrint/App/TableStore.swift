@@ -46,9 +46,12 @@ final class TableStore {
     private var lifecycle: Task<Void, Never>?
     /// The player left: nothing starts the sockets again.
     private var stopped = false
+    /// Hears every screen shown: the phone writes the story down (`Shelf`).
+    private let shown: (Screen, TableStore) -> Void
 
-    init(link: TableLink, account: Account) {
+    init(link: TableLink, account: Account, shown: @escaping (Screen, TableStore) -> Void = { _, _ in }) {
         self.link = link
+        self.shown = shown
         let (leaving, leave) = AsyncStream<PhoneLine.Left>.makeStream()
         let line = PhoneLine(link: link, onLeft: { leave.yield($0) })
         self.line = line
@@ -210,6 +213,7 @@ final class TableStore {
         if self.screen == nil, let run = screen.view.hello?.hello.run { view.mapSeen = MapSeen.contains(run) }
         self.screen = screen
         if view.mapSeen, let run = screen.view.hello?.hello.run { MapSeen.add(run) }
+        shown(screen, self)
     }
 
     /// One outage, one timer: retries in between keep it running, and only a socket back online ends it.

@@ -60,3 +60,14 @@ struct Portrait: View {
     /// Kinds that share another's face (`SAME` in the table's `page/portraits.ts`).
     nonisolated static let shared = ["goblin_warrior": "goblin", "grey_wolf": "wolf"]
 }
+
+extension ArtCache {
+    /// The bytes of the face `Portrait` would show for `handle`, to keep on the phone; nil when the table has
+    /// none, or has not named it yet.
+    public func face(of handle: String) async -> Data? {
+        for path in Portrait.paths(handle) {
+            if let data = try? await data(path) { return data }
+        }
+        return nil
+    }
+}

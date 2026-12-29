@@ -1,0 +1,94 @@
+import Network
+import XCTest
+
+/// Your stories (nat20-table `docs/design/your-stories-design.md`): the page a player comes back to, the
+/// lines under it, and what it says of a table that does not answer or is no more.
+@MainActor
+final class StoriesTests: AppTestCase {
+    func testTheStoryPlayedLastIsThePageAndAnotherIsALineAway() throws {
+        let (first, second) = (try FakeTable(tape: "green", upTo: 6), try FakeTable(tape: "bag-ru", upTo: 5))
+        defer { [first, second].forEach { $0.stop() } }
+        let app = launch(
+            "-uitest-signed-in", "-uitest-last", try first.start(), "-uitest-camera", "authorized", "-uitest-scan", try second.start())
+        leaves(app, by: app.buttons["link.last"])
+        XCTAssertFalse(app.buttons["stories.line"].exists, "one story, and nothing else to choose")
+        XCTAssertFalse(app.buttons["link.last"].exists, "the last table is the story on the page")
+        keep(app, "your stories, one")
+        app.buttons["stories.new"].tap()
+        XCTAssertTrue(app.buttons["link.back"].waitForExistence(timeout: patience))
+        app.buttons["link.scan"].tap()
+        XCTAssertTrue(app.buttons["scanner.feed.0"].waitForExistence(timeout: patience))
+        leaves(app, by: app.buttons["scanner.feed.0"])
+        XCTAssertEqual(app.buttons.matching(identifier: "stories.line").count, 1)
+        keep(app, "your stories, two")
+        app.buttons["stories.line"].tap()
+        XCTAssertTrue(readToTheMoves(app), "a tap on a line goes straight to its table")
+    }
+
+    func testAMacThatDoesNotAnswerIsSaidOnThePage() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        leaves(app, by: app.buttons["link.last"])
+        table.stop()
+        app.buttons["stories.continue"].tap()
+        XCTAssertTrue(app.buttons["stories.off"].waitForExistence(timeout: patience))
+        XCTAssertTrue(app.staticTexts["stories.note"].label.hasPrefix("This story is on your Mac"))
+        XCTAssertEqual(app.buttons["stories.continue"].label, "Try again")
+        keep(app, "the Mac does not answer")
+        app.buttons["stories.off"].tap()
+        XCTAssertTrue(app.alerts.buttons["Keep it"].waitForExistence(timeout: patience))
+        keep(app, "take it off?")
+        app.alerts.buttons["Take it off"].tap()
+        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience), "no stories: the page to scan a code")
+    }
+
+    func testATableThatWasClosedIsSaidOnThePage() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        let link = try table.start()
+        let app = launch("-uitest-signed-in", "-uitest-last", link)
+        leaves(app, by: app.buttons["link.last"])
+        table.stop()
+        let mac = try ForgetfulMac(at: link)
+        defer { mac.stop() }
+        app.buttons["stories.continue"].tap()
+        XCTAssertTrue(app.buttons["stories.off"].waitForExistence(timeout: patience))
+        XCTAssertTrue(app.staticTexts["stories.note"].label.hasPrefix("This story is no longer on your Mac"))
+        XCTAssertFalse(app.buttons["stories.continue"].exists, "there is nothing to go on with")
+        keep(app, "the table was closed")
+        app.buttons["stories.off"].tap()
+        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience))
+    }
+
+    /// Sits down by this button, sees the story begin, and leaves the table for Your stories.
+    private func leaves(_ app: XCUIApplication, by button: XCUIElement) {
+        XCTAssertTrue(button.waitForExistence(timeout: patience))
+        button.tap()
+        XCTAssertTrue(readToTheMoves(app))
+        app.buttons["table.leave"].tap()
+        XCTAssertTrue(app.buttons["stories.continue"].waitForExistence(timeout: patience))
+    }
+}
+
+/// The Mac's server where a table used to be: it answers, and knows no such table.
+private final class ForgetfulMac: Sendable {
+    private let listener: NWListener
+
+    init(at link: String) throws {
+        guard let port = URLComponents(string: link)?.queryItems?.first(where: { $0.name == "port" })?.value.flatMap(NWEndpoint.Port.init)
+        else { throw FakeTableError.noPort }
+        let parameters = NWParameters.tcp
+        parameters.allowLocalEndpointReuse = true
+        listener = try NWListener(using: parameters, on: port)
+        let queue = DispatchQueue(label: "forgetful-mac")
+        listener.newConnectionHandler = { connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
+                let answer = Data("HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8)
+                connection.send(content: answer, completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+        listener.start(queue: queue)
+    }
+
+    func stop() { listener.cancel() }
+}

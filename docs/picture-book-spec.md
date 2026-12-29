@@ -12,7 +12,7 @@ The Fine Print app is a frame around the table's web page. Stas decided on 2026-
 
 1. Stas plays *The Silent Mill* scenes 1 and 3 on his iPhone on the native table, with no WebView, and the screen never shows a line before the Narrator has told it.
 2. The Swift screen equals the page's screen on every recorded moment: zero differences against the goldens nat20-table writes (design §4).
-3. A signed-in player sits at the table with one tap and one scan of the code on the Mac; a returning player with one tap (Last table). Nothing is typed or pasted.
+3. A signed-in player sits at the table with one tap and one scan of the code on the Mac; a returning player with one tap (Continue, or Last table). Nothing is typed or pasted.
 4. Every player-facing line on these screens has been read by Vera, and none tells the player they typed it wrong or to type a command.
 5. The WebView is deleted from the app after the first native scene (Stas, decision 4 in design §15).
 
@@ -44,12 +44,12 @@ P0 unless marked. Each row is checkable; the layer that checks it is in §6.
 | State | Shows | Leaves by |
 |---|---|---|
 | Signed out | Sign in | A finished sign-in → Table link (a link from another app that was waiting asks its question first, A2) |
-| Signed in, no table | Table link | A scanned code or Last table → the table; Sign out → Sign in |
+| Signed in, no table | Your stories; Table link when there are none | Continue, a story, a scanned code or Last table → the table; New story → Table link; Sign out → Sign in |
 | At a table | The four pages | Leave → Table link; Sign out → stays at the table with the signed-out notice |
 
 - **A1.** The table link is never shown while signed out. *Change from today*: the link and the account are on one form now.
 - **A2.** A link opened from another app asks first ("Sit at this table?" with its line, as today). While signed out, the question waits and appears right after the sign-in. At another table, yes leaves that table.
-- **A3.** A relaunched app that is signed in opens on Table link, with "Last table" when there was one; it never sits down by itself.
+- **A3.** A relaunched app that is signed in opens on Your stories (§5.3a), or on Table link when the phone keeps none; it never sits down by itself.
 
 ### 5.2 Sign in
 
@@ -66,9 +66,20 @@ The game on the Mac shows its table link as a QR code, and the code holds the ap
 - **L2.** "Scan the code" opens the camera inside the app, with "Point the camera at your Mac's screen." and "Cancel". A code that holds a table link sits the player at that table at once: they pointed the camera at the code themselves, so A2's question is not asked. Any other code is passed over without a word, and the camera stays open: the player is never told they scanned the wrong thing.
 - **L3.** The phone's own Camera app reads the same code and opens Fine Print through the deep link; that is a link from another app, so A2's question is asked.
 - **L4.** The camera refused: the screen shows "Fine Print needs the camera to read the code on your Mac." with "Allow the camera", which opens the phone's Settings page for Fine Print. Nothing else changes.
-- **L5.** "Last table: <Mac name>" appears only when there was a last table; the name has no `.local`. It sits the player at that table with no scan.
+- **L5.** "Last table: <Mac name>" appears only when there was a last table that is no story yet (the arrivals book, or a table that has not said where the hero is); the name has no `.local`. It sits the player at that table with no scan.
 - **L6.** Pasting a link moves to the Developer screen (D3): the simulator has no camera, and a developer still needs it. No player meets a field for a link.
 - **L7.** "Settings" opens Settings (§5.4).
+
+### 5.3a Your stories
+
+What the player comes back to (2026-12-29; nat20-table `docs/design/your-stories-design.md`, whose rules L1 to L12 hold here; canvas page "Lobby", board A). The phone writes the list down itself, from the table's own screen.
+
+- **Y1.** The story played last is the page: the place's drawing, the story's name, "You are Torva, and you left off at the mill yard.", "Continue", and when it was played. The others are lines under it: the hero's face, the name, hero and place, when. A tap on a line opens that story.
+- **Y2.** Only what the player's screen held is kept: name, hero, place, its drawing, the time. The link stays in the Keychain. A story that is over leaves the list; the arrivals book never comes on it.
+- **Y3.** After "Continue" the page stays, its hairline draws, and the table takes the screen once it has something to show.
+- **Y4.** No answer in 10 s: "This story is on your Mac, which does not answer. Wake it, and the story goes on." with "Try again". The Mac's server answers that it does not know the table: "This story is no longer on your Mac: …" and no way to go on.
+- **Y5.** "Take it off the list" stands under both, and in a line's long-press menu. It asks first, but for a story that is gone.
+- **Y6.** "New story" opens Table link, with a way back.
 - **L8.** On the Mac (a `table:` change): the game prints the code where it starts, as well as copying the link as it does today. The code carries the same link, tokens included, and lasts as long as the run.
 
 ### 5.4 Settings
@@ -111,7 +122,7 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 ### 5.6 The table's frame
 
 - **F1.** Top: leave on the left, the place (or the fight's turn line) in the middle, "Settings" with its mark on the right. No pause control (Stas on the canvas, 2026-12-04: «Убираем паузу и вместо нее Dev или даже Settings»).
-- **F2.** Leave returns to Table link at once, no confirmation. The table on the Mac waits while no phone carries it; "Last table" brings the player back to the same moment (the screen is rebuilt from `seq` 0, only unsent typing is lost).
+- **F2.** Leave returns to Your stories at once (Table link when the phone keeps none), no confirmation. The table on the Mac waits while no phone carries it; "Continue" brings the player back to the same moment (the screen is rebuilt from `seq` 0, only unsent typing is lost).
 - **F3.** Bottom bar of four with words; the swipe runs Story, Who's where, Map, and People opens from the bar only. A dot on Map from the start of a game until the map is first opened, and on new ink; a dot on Story when a question opens while the player is elsewhere.
 - **F4.** The dock follows the open question as design §7.1's table has it, moves first: the table's moves lead, each a whole line, and the player's own words go in the field under them. With no question open (the Narrator is telling, the others are on their turns) it folds to two lines on every page: the hero's health, and under it who is thinking. When a question opens it opens whole on Story, and the last line told stays in view above it; on Who's where (from 2026-12-23), Map and People it stays folded while a question or a card is open, its second line saying so, and a tap on that line returns to Story (Stas, 2026-12-04: the story gets about 60 pt more). On a fight turn each move is a line with a mark for its kind, its cost and its target, and "What else" and "End turn" are two quiet halves under the lines; while the player types, the table's moves fold away and return when the keyboard goes, and a card's choices and a reaction's answers stay (Stas, 2026-12-05; design §7.1). Send is a round arrow inside the field at its last line, there only when the field holds words; while the moves are folded the glass itself is the field (Stas, 2026-12-26; design §7.1).
   - *Added 2026-12-26 (design §7.1, decisions 49 to 53).* The hero's portrait stands beside an empty field, and a tap on it opens «Лист». With the first letter, or a suggested line, the field pushes it off and the arrow grows in the corner; the words never wait for the motion. At an open question out of a fight three suggested lines stand above the field, asked for while the story is still being written out; while they are late three bars hold their places, a glare crosses them for no more than 5 seconds, and the words fade in there; a tap puts one into the field and only the arrow sends it; they never overwrite the player's own words, never hold up the question, and with none by 15 seconds the rows close and nothing is said. The health line stands in a fight and while the hero is hurt, and not otherwise.

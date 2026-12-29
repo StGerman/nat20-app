@@ -83,6 +83,17 @@ public final class ArtCache: Sendable {
         return answer.data
     }
 
+    /// Whether the table answers that it does not know this seat: the server is there, and the table is gone
+    /// from it. It answers so for any picture. No answer at all says nothing (false).
+    public func isForgotten() async -> Bool {
+        do {
+            _ = try await data("portraits/none.jpg")
+            return false
+        } catch {
+            return error as? Failure == .missing(status: 401)
+        }
+    }
+
     /// The picture decoded off the main thread and cut down to `pixels` on its long side: the plates
     /// are up to 8 MB on disk, and a phone draws them a screen wide.
     public func image(_ path: String, pixels: Int) async throws -> CGImage {
@@ -92,7 +103,8 @@ public final class ArtCache: Sendable {
         }
     }
 
-    static func downsample(_ data: Data, pixels: Int) throws -> CGImage {
+    /// A picture's bytes decoded, `pixels` on its long side.
+    public static func downsample(_ data: Data, pixels: Int) throws -> CGImage {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,

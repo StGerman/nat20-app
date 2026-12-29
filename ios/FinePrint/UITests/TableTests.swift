@@ -1,6 +1,6 @@
 import XCTest
 
-/// At the table (spec F2, F4): leave and return by Last table, and the dock folded with no question
+/// At the table (spec F2, F4): leave and return by Continue, and the dock folded with no question
 /// open and whole when one opens, against a fake table playing a recorded tape.
 @MainActor
 final class TableTests: AppTestCase {
@@ -228,15 +228,15 @@ final class TableTests: AppTestCase {
         XCTAssertTrue(element.exists)
     }
 
-    func testLeaveReturnsToTheLinkAndLastTableComesBack() throws {
+    func testLeaveReturnsToYourStoriesAndContinueComesBack() throws {
         let table = try FakeTable(tape: "green", upTo: 6)
         defer { table.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
         app.buttons["link.last"].tap()
         XCTAssertTrue(readToTheMoves(app))
         app.buttons["table.leave"].tap()
-        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience))
-        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.buttons["stories.continue"].waitForExistence(timeout: patience))
+        app.buttons["stories.continue"].tap()
         XCTAssertTrue(readToTheMoves(app), "the same moment, rebuilt from seq 0")
     }
 }

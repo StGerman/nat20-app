@@ -1,4 +1,5 @@
 import SignIn
+import Stories
 import SwiftUI
 import TableLink
 
@@ -17,12 +18,18 @@ final class AppFlow {
     /// A link opened from another app, waiting for the player's yes: a table the phone sits at runs its
     /// model calls on the player's ChatGPT, so nobody else's link may start that on its own.
     var offered: TableLink?
-    /// The last table's link, in the Keychain with its tokens (system design §9).
+    /// The last table's link, in the Keychain with its tokens (system design §9), while the table is no
+    /// story yet: from the first place it names, the shelf keeps it.
     private(set) var lastTable: TableLink?
+    /// The stories this phone sat at.
+    let shelf: Shelf
+    /// A story on its way back, or why it did not open.
+    let back = GoingBack()
     private let store: SecretStore
 
     init(store: SecretStore = Hooks.store()) {
         self.store = store
+        shelf = Shelf(store: store)
         account = Account(session: SignInSession(store: store), models: Hooks.models())
         Self.forgetOldLink(store: store)
         lastTable = store.get(.lastTable).flatMap(TableLink.init)
@@ -39,6 +46,11 @@ final class AppFlow {
         }
     }
 
+    /// The story on the page: the one chosen, else the one played last (L2).
+    var page: Story? {
+        shelf.list.stories.first { $0.id == back.story } ?? shelf.list.stories.first
+    }
+
     /// The offered link's question shows once signed in, at a table too: while signed out it waits (A2).
     var asking: Bool { offered != nil && account.status == .signedIn }
 
@@ -50,13 +62,38 @@ final class AppFlow {
     /// Sits the player at `link`; at another table, that one is left first (A2).
     func sit(at link: TableLink) {
         offered = nil
+        back.forget()
         table?.stop()
         try? store.set(.lastTable, link.text)
         lastTable = link
-        table = TableStore(link: link, account: account)
+        table = seat(at: link)
     }
 
-    /// Back to Table link at once (F2); the table on the Mac waits, and Last table comes back to it.
+    /// Opens the table of a story the phone kept. The page stays until the table shows something (L6).
+    func goBack(to id: Story.ID) {
+        guard let link = shelf.link(of: id) else { return }
+        back.start(id, seat(at: link)) { [weak self] in self?.table = $0 }
+    }
+
+    /// The player took a story off the list.
+    func takeOff(_ id: Story.ID) {
+        back.forget()
+        shelf.remove(id)
+    }
+
+    /// A table whose screens the shelf writes down.
+    private func seat(at link: TableLink) -> TableStore {
+        TableStore(link: link, account: account) { [weak self] screen, table in
+            guard let self, shelf.tell(screen, from: table.link, art: table.art) || screen.isOver else { return }
+            // A story from here on, or one that is over: the last table is not needed beside it.
+            if lastTable == table.link {
+                try? store.set(.lastTable, nil)
+                lastTable = nil
+            }
+        }
+    }
+
+    /// Back to Your stories at once (F2); the table on the Mac waits, and Continue comes back to it.
     func leave() {
         table?.stop()
         table = nil
