@@ -27,7 +27,7 @@ public enum Mark: String, CaseIterable, Sendable {
     case feather
     // The bag's two (docs/inventory-design.md §4.2, §4.3).
     case search, backpack
-    // What is heard or seen at a place of the yard (design §7.3, decision 63).
+    // What is heard or seen at a place of the yard (design §7.3, decision 68).
     case audioLines = "audio-lines"
     case picture = "image"
 

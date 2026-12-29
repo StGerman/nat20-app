@@ -152,7 +152,8 @@ extension PageView {
         _ frame: YardFrame, mine: Feet, who: [(String, Feet, String)], anchors: [(JSONValue, Feet)], _ seen: SeenMarks
     ) -> [String: Placed] {
         var asks = [
-            LabelAsk(key: "who:\(me)", text: Words(language).text("ui.page.you"), size: 1.3, x: frame.x(mine), y: frame.y(mine), spots: meSpots)
+            LabelAsk(
+                key: "who:\(me)", text: Words(language).text("ui.page.you"), size: 1.3, x: frame.x(mine), y: frame.y(mine), spots: meSpots)
         ]
         asks += who.map { LabelAsk(key: "who:\($0.0)", text: $0.2, size: 1.3, x: frame.x($0.1), y: frame.y($0.1), spots: tokenSpots) }
         asks += seen.all.map {
@@ -163,14 +164,15 @@ extension PageView {
                 key: "place:\(anchor["id"]?.string ?? "")", text: anchor["name"]?.string ?? "", size: 1.3, x: frame.x(at), y: frame.y(at),
                 spots: placeSpots)
         }
-        let marks =
-            [Mark(x: frame.x(mine), y: frame.y(mine), radius: 1.9)] + who.map { Mark(x: frame.x($0.1), y: frame.y($0.1), radius: 1.9) }
-            + anchors.map { Mark(x: frame.x($0.1), y: frame.y($0.1), radius: 0.75) }
-            + seen.all.map { Mark(x: frame.x($0.at), y: frame.y($0.at), radius: 1.8) }
-            // The arrow on the rim of whoever minds a mark: the name takes a side it leaves free.
-            + ([(me, mine)] + who.map { ($0.0, $0.1) }).compactMap { handle, at in
-                seen.heed(handle, at: at).map { Mark(x: frame.x(at) + $0.dx * 2.5, y: frame.y(at) + $0.dy * 2.5, radius: 0.8) }
-            }
+        var taken = [(mine, 1.9)] + who.map { ($0.1, 1.9) }
+        taken += anchors.map { ($0.1, 0.75) }
+        taken += seen.all.map { ($0.at, 1.8) }
+        var marks = taken.map { Mark(x: frame.x($0.0), y: frame.y($0.0), radius: $0.1) }
+        // The arrow on the rim of whoever minds a mark: the name takes a side it leaves free.
+        for (handle, at) in [(me, mine)] + who.map({ ($0.0, $0.1) }) {
+            guard let heed = seen.heed(handle, at: at) else { continue }
+            marks.append(Mark(x: frame.x(at) + heed.dx * 2.5, y: frame.y(at) + heed.dy * 2.5, radius: 0.8))
+        }
         return Dictionary(placeLabels(asks, marks).map { ($0.key, $0) }, uniquingKeysWith: { _, last in last })
     }
 
