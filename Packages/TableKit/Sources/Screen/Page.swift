@@ -14,7 +14,7 @@ public struct PageView: Equatable, Sendable, Encodable {
     public var held: [StoryLine] = []
     /// Every roll the seat was shown, by id.
     public var rolls: [String: RollToken] = [:]
-    /// The human's own roll on the stage, until the screen has shown it (`settle`).
+    /// The hero's own roll on the stage, until the screen has shown it (`settle`).
     public var stage: String?
     public var ask: Asked?
     /// The ask last answered, until the table takes the answer: a `refused` reopens it.

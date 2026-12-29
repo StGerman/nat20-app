@@ -20,7 +20,7 @@ struct Stage: View {
     @Environment(\.animationSpeed) private var speed
     @Environment(\.dieInPlace) private var inPlace
 
-    private var staged: RollToken? { screen.view.stage.flatMap { screen.view.rolls[$0] } }
+    private var staged: RollToken? { state.thrown(screen) }
 
     var body: some View {
         ZStack(alignment: .bottom) {
