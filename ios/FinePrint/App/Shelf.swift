@@ -14,12 +14,14 @@ final class Shelf {
     private(set) var list: StoryList
     /// Counts the pictures kept, so a view that shows one looks again.
     private(set) var pictures = 0
+    /// The last table's link, in the Keychain with its tokens (system design §9), while the table is no
+    /// story yet: from the first place it names, it is on the list.
+    private(set) var lastTable: TableLink?
     private let folder: StoryFolder
     private let store: SecretStore
     private var links: [Story.ID: String]
-    /// The drawing each story's kept pictures are of, for those looked at since the launch.
-    private var drawn: [Story.ID: Story.Drawing] = [:]
-    private var fetching: Set<Story.ID> = []
+    /// The pictures on their way, over the table that is open now.
+    private var fetching: (run: Story.ID, art: ArtCache, task: Task<Void, Never>)?
 
     init(store: SecretStore, folder: StoryFolder = Hooks.stories()) {
         (self.store, self.folder) = (store, folder)
@@ -27,25 +29,45 @@ final class Shelf {
         self.links = links
         // A phone set up from a backup has the list and not the Keychain: a story with no way back is no story.
         list = StoryList(folder.list().stories.filter { links[$0.id] != nil })
+        lastTable = store.get(.lastTable).flatMap(TableLink.init)
     }
 
     func link(of id: Story.ID) -> TableLink? { links[id].flatMap(TableLink.init) }
 
-    /// Writes down what the table at `link` shows, and lets go of a story that is over. True when the story
-    /// is on the list now.
-    @discardableResult
-    func tell(_ screen: Screen, from link: TableLink, art: ArtCache) -> Bool {
-        guard let story = Story(screen, now: .now) else {
-            if screen.isOver, let run = screen.view.hello?.hello.run { remove(run) }
-            return false
+    /// The player sits down at `link`: the way back to it until it is a story.
+    func sat(at link: TableLink) { last(link) }
+
+    private func last(_ link: TableLink?) {
+        try? store.set(.lastTable, link?.text)
+        lastTable = link
+    }
+
+    /// Writes down what the table at `link` shows, and lets go of a story that is over.
+    func tell(_ screen: Screen, from link: TableLink, art: ArtCache) {
+        if screen.isOver, let run = screen.view.hello?.hello.run {
+            remove(run)
+        } else {
+            guard let story = Story(screen, now: .now), keep(link, of: story.id), keep(story) else { return }
+            // One table is one story: a table that opened again under another run's id takes its place.
+            for id in links.keys where id != story.id && self.link(of: id)?.seatToken == link.seatToken { remove(id) }
+            fetch(story, art)
         }
-        guard keep(link, of: story.id) else { return false }
+        // A story from here on, or one that is over: the last table is not needed beside it.
+        if lastTable == link { last(nil) }
+    }
+
+    /// False when the disk refused: the list stays as it was, and the next screen tries again.
+    private func keep(_ story: Story) -> Bool {
+        let before = list.stories.first { $0.id == story.id }
         var next = list
         guard next.keep(story) else { return true }
-        // A disk that refused leaves the list as it was: the next screen tries again.
         do { try folder.keep(next) } catch { return false }
         list = next
-        fetch(story, art)
+        // The pictures are of another place than the words now: none are better than the wrong ones.
+        if let before, before.drawing != story.drawing {
+            for picture in [StoryFolder.Picture.light, .dark] { folder.drop(picture, of: story.id) }
+            pictures += 1
+        }
         return true
     }
 
@@ -54,10 +76,16 @@ final class Shelf {
         guard links[id] != nil || list.stories.contains(where: { $0.id == id }) else { return }
         list.remove(id)
         links[id] = nil
-        drawn[id] = nil
         try? folder.keep(list)
         folder.drop(of: id)
         try? store.set(.stories, Self.text(links))
+    }
+
+    /// The table of these pictures was closed: what is on its way over it stops.
+    func letGo(of art: ArtCache) {
+        guard let fetching, fetching.art === art else { return }
+        fetching.task.cancel()
+        self.fetching = nil
     }
 
     func picture(_ picture: StoryFolder.Picture, of id: Story.ID) -> Data? { folder.picture(picture, of: id) }
@@ -76,33 +104,29 @@ final class Shelf {
         }
     }
 
-    /// The hero's face once, and the place's two drawings whenever the place is another.
+    /// The hero's face and the place's two drawings, those the phone does not have yet.
     private func fetch(_ story: Story, _ art: ArtCache) {
         let id = story.id
-        if story.drawing == nil, folder.picture(.light, of: id) != nil {
-            for picture in [StoryFolder.Picture.light, .dark] { folder.drop(picture, of: id) }
-            drawn[id] = nil
-            pictures += 1
-        }
         let faceless = folder.picture(.face, of: id) == nil
-        guard faceless || missing(id) != nil, !fetching.contains(id) else { return }
-        fetching.insert(id)
-        Task {
-            defer { fetching.remove(id) }
+        guard faceless || missing(id) != nil, fetching?.run != id || fetching?.art !== art else { return }
+        fetching?.task.cancel()
+        let task = Task {
             // The player may have walked on meanwhile: only the drawing of the place they are at now is kept.
-            while let drawing = missing(id), let both = await Self.both(drawing, art) {
+            while let drawing = missing(id), let both = await Self.both(drawing, art), !Task.isCancelled {
                 guard missing(id) == drawing else { continue }
-                drawn[id] = drawing
                 keep(both, of: id)
+                break
             }
-            if faceless, let face = await art.face(of: story.hero) { keep([.face: face], of: id) }
+            if faceless, !Task.isCancelled, let face = await art.face(of: story.hero) { keep([.face: face], of: id) }
+            if !Task.isCancelled { fetching = nil }
         }
+        fetching = (id, art, task)
     }
 
-    /// The drawing of the story's place, when the pictures kept are not of it.
+    /// The drawing of the story's place, when the phone does not have it.
     private func missing(_ id: Story.ID) -> Story.Drawing? {
         guard let drawing = list.stories.first(where: { $0.id == id })?.drawing else { return nil }
-        return drawn[id] == drawing ? nil : drawing
+        return folder.picture(.light, of: id) == nil || folder.picture(.dark, of: id) == nil ? drawing : nil
     }
 
     private static func both(_ drawing: Story.Drawing, _ art: ArtCache) async -> [StoryFolder.Picture: Data]? {

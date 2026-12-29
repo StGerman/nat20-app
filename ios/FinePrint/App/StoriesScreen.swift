@@ -21,9 +21,7 @@ struct StoriesScreen: View {
             LinkScreen(lastTable: nil, sit: flow.sit(at:), settings: settings) { scanning = false }
         } else if let story = flow.page {
             page(story, others: flow.shelf.list.stories.filter { $0.id != story.id })
-                .onChange(of: phase) { _, now in
-                    if now == .background { flow.back.stop() }
-                }
+                .onChange(of: phase) { _, now in flow.back.phase(now) }
                 .onDisappear { flow.back.stop() }
         }
     }
@@ -37,7 +35,7 @@ struct StoriesScreen: View {
                 }
                 .padding(.horizontal, 8)
                 if !alone { going(story) }
-                if !others.isEmpty || flow.lastTable != nil { list(others) }
+                if !others.isEmpty || flow.shelf.lastTable != nil { list(others) }
             }
             .padding(.horizontal, 24)
             .padding(.top, 118)
@@ -61,7 +59,7 @@ struct StoriesScreen: View {
     private var opening: Bool { flow.back.opening }
 
     /// One story and nothing else to go back to: its button stands at the foot, by the thumb.
-    private var alone: Bool { flow.shelf.list.stories.count == 1 && flow.lastTable == nil }
+    private var alone: Bool { flow.shelf.list.stories.count == 1 && flow.shelf.lastTable == nil }
 
     /// Who and where; a story that is gone from the Mac is not told as if it waited.
     private func line(_ story: Story) -> String {
@@ -133,15 +131,15 @@ struct StoriesScreen: View {
             Text(words.others).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink3)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
-                ForEach(others) { line($0) }
-                if let last = flow.lastTable { lastTable(last.name) { flow.sit(at: last) } }
+                ForEach(others) { row($0) }
+                if let last = flow.shelf.lastTable { lastTable(last.name) { flow.sit(at: last) } }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .disabled(opening)
     }
 
-    private func line(_ story: Story) -> some View {
+    private func row(_ story: Story) -> some View {
         ShelfRow(name: name(story), row: lines.row(story), note: note(line: story)) {
             KeptPicture(shelf: flow.shelf, story: story, face: true) { StoryFace(name: story.heroName, picture: $0) }
         } action: {

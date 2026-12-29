@@ -19,6 +19,7 @@ final class GoingBack {
     private(set) var trouble: Trouble?
     private var table: TableStore?
     private var waiting: Task<Void, Never>?
+    private var arrived: (TableStore) -> Void = { _ in }
     /// The table's server said that it does not know the table.
     private var forgotten = false
     /// The question to that server.
@@ -32,12 +33,25 @@ final class GoingBack {
     /// Opens `table` for `story`, and gives it to `arrived` once it shows something.
     func start(_ story: Story.ID, _ table: TableStore, arrived: @escaping (TableStore) -> Void) {
         stop()
-        (self.story, self.table, trouble, forgotten) = (story, table, nil, false)
-        table.phase(.active)
+        (self.story, self.table, self.arrived, trouble) = (story, table, arrived, nil)
+        phase(.active)
+    }
+
+    /// Out of the front a table on its way rests as any other: its calls finish in the background's time.
+    /// In front again it is waited for from the start.
+    func phase(_ phase: ScenePhase) {
+        guard let table else { return }
+        table.phase(phase)
+        if phase == .background { rest() }
+        if phase == .active, waiting == nil { watch(table) }
+    }
+
+    private func watch(_ table: TableStore) {
+        forgotten = false
         waiting = Task {
             let end = await wait(for: table)
             guard !Task.isCancelled else { return }
-            asking?.cancel()
+            rest()
             self.table = nil
             if let end {
                 table.stop()
@@ -49,12 +63,17 @@ final class GoingBack {
         }
     }
 
-    /// Lets go of a table on its way: the app left the screen, or the player went elsewhere.
+    /// Lets go of a table on its way: the player went elsewhere.
     func stop() {
+        rest()
+        table?.stop()
+        table = nil
+    }
+
+    private func rest() {
         waiting?.cancel()
         asking?.cancel()
-        table?.stop()
-        (waiting, asking, table) = (nil, nil, nil)
+        (waiting, asking) = (nil, nil)
     }
 
     /// The page is again the one of the story played last.
