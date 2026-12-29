@@ -209,6 +209,7 @@ final class TableTests: AppTestCase {
         XCTAssertTrue(readToTheMoves(app))
         app.buttons["table.leave"].tap()
         XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience))
+        XCTAssertTrue(settles { heard(app).hasSuffix("fade") }, "the bass goes out with the table (design §8.2): \(heard(app))")
         app.buttons["link.last"].tap()
         XCTAssertTrue(readToTheMoves(app), "the same moment, rebuilt from seq 0")
     }

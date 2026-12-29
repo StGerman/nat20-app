@@ -131,8 +131,8 @@ public struct Playing: Equatable, Sendable {
     private let shelf: SoundShelf
     let out: SoundOut
     private let clock: () -> Date
-    /// Told of every sound asked for, heard or not: a simulator has no ear.
-    private let told: (String) -> Void
+    /// Told of every sound asked for, heard or not, and of the bass going out: a simulator has no ear.
+    let told: (String) -> Void
     private var last: (what: Sound, lands: Date)?
     /// How many times each sound has played, by its name.
     private var played: [String: Int] = [:]
