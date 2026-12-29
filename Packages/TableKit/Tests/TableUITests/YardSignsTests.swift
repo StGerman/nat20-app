@@ -5,7 +5,7 @@ import Testing
 @testable import TableUI
 
 /// What VoiceOver hears of a sound in the yard, and the arrow that points at it (design §7.3, decision 68).
-@Suite struct YardSignsTests {
+@MainActor @Suite struct YardSignsTests {
     private func token(_ name: String, _ cls: String, heed: Heed? = nil, way: WayTo? = nil) -> YardToken {
         YardToken(
             handle: name, name: name, kind: nil, x: 10, y: name == "Bren" ? 10 : 0, cls: cls, title: name,
@@ -42,5 +42,12 @@ import Testing
         let box = HeedArrow.path(Heed(mark: "", dx: 0, dy: 1), rim: 20).boundingRect
         #expect(abs(box.midX - 40) < 0.01)
         #expect(box.minY > 40 + 18 && box.maxY < 40 + 34)
+    }
+
+    /// The way ends at the face's rim, so it never runs under a letter.
+    @Test func theWayEndsAtTheRim() {
+        let way = YardDrawing.dashes(from: .zero, to: CGPoint(x: 100, y: 0), rim: 20).boundingRect
+        #expect(abs(way.maxX - 80) < 0.01)
+        #expect(YardDrawing.dashes(from: .zero, to: CGPoint(x: 15, y: 0), rim: 20).isEmpty)
     }
 }

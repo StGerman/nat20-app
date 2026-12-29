@@ -111,7 +111,7 @@ struct YardDrawing: View {
     static func markScale(_ scale: CGFloat) -> CGFloat { min(scale, largestFace / 3.8) }
     var marks: CGFloat { Self.markScale(scale) }
     /// A face as wide as the mark the screen placed names around, and names as tall as it sized them.
-    private var face: CGFloat { 3.8 * marks }
+    var face: CGFloat { 3.8 * marks }
     /// Names follow the phone's text size too, on top of the zoom (spec E1).
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
     var nameSize: CGFloat { 1.3 * marks * 0.85 * textScale }
