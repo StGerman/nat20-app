@@ -18,13 +18,13 @@ import Testing
         let way = WayTo(mark: "a hare's squeal", x: 0, y: 0)
         let says = { (token: YardToken) in TableWords("en").onTheYard(token, from: hero, reach: 0) }
         #expect(says(token("Wolf", "hostile")) == "10 ft north")
-        #expect(says(token("Wolf", "hostile", heed: heed)) == "looking toward: a hare's squeal, 10 ft north")
-        #expect(says(token("Wolf", "hostile", heed: heed, way: way)) == "looking toward: a hare's squeal, close to it, 10 ft north")
-        #expect(says(token("Wolf", "hostile", way: way)) == "standing by: a hare's squeal, 10 ft north")
+        #expect(says(token("Wolf", "hostile", heed: heed)) == "10 ft north, turned toward: a hare's squeal")
+        #expect(says(token("Wolf", "hostile", heed: heed, way: way)) == "10 ft north, went to: a hare's squeal")
+        #expect(says(token("Wolf", "hostile", way: way)) == "10 ft north, standing by: a hare's squeal")
         #expect(says(hero).isEmpty)
         let ru = Heed(mark: "заячий визг", dx: 1, dy: 0)
         let told = TableWords("ru").onTheYard(token("Волк", "hostile", heed: ru), from: hero, reach: 0)
-        #expect(told == "смотрит туда, где заячий визг, 10 фт, север")
+        #expect(told == "10 фт, север, смотрит туда, где заячий визг")
     }
 
     @Test func aMarkSaysWhetherItIsHeardOrSeen() {
@@ -32,9 +32,9 @@ import Testing
             YardMark(
                 handle: "a", name: "a glove", heard: heard, x: 0, y: 0, label: .init(x: 0, y: 0, anchor: "middle", text: nil))
         }
-        #expect(TableWords("en").sign(mark(false)) == "Seen here: a glove")
-        #expect(TableWords("en").sign(mark(true)) == "Heard here: a glove")
-        #expect(TableWords("ru").sign(mark(true)) == "Здесь слышно: a glove")
+        #expect(TableWords("en").sign(mark(false)) == "Seen: a glove")
+        #expect(TableWords("en").sign(mark(true)) == "Sound: a glove")
+        #expect(TableWords("ru").sign(mark(true)) == "Звук: a glove")
     }
 
     /// The arrow stands past the rim on the side of the mark, and nowhere else.

@@ -16,6 +16,7 @@ extension YardDrawing {
             .position(at(mark.x, mark.y))
             .accessibilityElement()
             .accessibilityLabel(TableWords(language).sign(mark))
+            .accessibilityValue(TableWords(language).whereFrom(yard.me, x: mark.x, y: mark.y, reach: 0))
             .accessibilityIdentifier("where.mark.\(mark.handle)")
         label(
             mark.label, of: (mark.x, mark.y), text: mark.name, color: Theme.mapInk, font: .system(size: nameSize, weight: .semibold))
@@ -84,26 +85,25 @@ struct HeedArrow: View {
 extension TableWords {
     private var russian: Bool { rollNo.hasPrefix("Бросок") }
 
-    /// A mark, for VoiceOver: heard or seen there, and what.
+    /// A mark, for VoiceOver: whether it is heard or seen, and what; where is its value.
     func sign(_ mark: YardMark) -> String {
-        if russian { return mark.heard ? "Здесь слышно: \(mark.name)" : "Здесь видно: \(mark.name)" }
-        return mark.heard ? "Heard here: \(mark.name)" : "Seen here: \(mark.name)"
+        if russian { return mark.heard ? "Звук: \(mark.name)" : "Видно: \(mark.name)" }
+        return mark.heard ? "Sound: \(mark.name)" : "Seen: \(mark.name)"
     }
 
-    /// Where someone stands and what they look toward, for VoiceOver: what the arrow, the line and the
-    /// place on the plan say to the eye.
+    /// Where someone stands and what they mind, for VoiceOver: what the place on the plan, the arrow
+    /// and the line say to the eye. The place first, so its feet are not read as from the mark (Vera).
     func onTheYard(_ token: YardToken, from hero: YardToken, reach: Double) -> String {
-        let place = token.cls == "me" ? "" : whereFrom(hero, to: token, reach: reach)
-        return [minds(token), place].filter { !$0.isEmpty }.joined(separator: ", ")
+        let place = token.cls == "me" ? "" : whereFrom(hero, x: token.x, y: token.y, reach: reach)
+        return [place, minds(token)].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     private func minds(_ token: YardToken) -> String {
-        if let heed = token.heed {
-            let near = token.way?.mark == heed.mark
-            if russian { return "смотрит туда, где \(heed.mark)\(near ? ", уже рядом" : "")" }
-            return "looking toward: \(heed.mark)\(near ? ", close to it" : "")"
+        if let heed = token.heed, token.way?.mark != heed.mark {
+            return russian ? "смотрит туда, где \(heed.mark)" : "turned toward: \(heed.mark)"
         }
         guard let way = token.way else { return "" }
-        return russian ? "стоит там, где \(way.mark)" : "standing by: \(way.mark)"
+        if token.heed == nil { return russian ? "стоит там, где \(way.mark)" : "standing by: \(way.mark)" }
+        return russian ? "уже там, где \(way.mark)" : "went to: \(way.mark)"
     }
 }
