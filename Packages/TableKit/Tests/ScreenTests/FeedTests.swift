@@ -87,6 +87,17 @@ private func narration(_ seq: Int) -> String {
         #expect(screen?.view.stage == nil)
     }
 
+    /// The engine words a roll in English only, and a Russian table's own line names it anyway.
+    @Test func aRollSheetInRussianHasNoEnglish() throws {
+        for (tape, title) in [("yard.tape.jsonl", "Bren · an attack roll vs "), ("night-wolves-ru.tape.jsonl", "Брен")] {
+            let lines = try Goldens.lines(tape).reduce(into: Data()) { $0 += $1 + [10] }
+            let view = try Tape.read(lines).map(Action.init).reduce(PageView()) { $0.reduce($1) }
+            let roll = try #require(view.rolls.values.first { $0.by == view.me && $0.kind == "attack" })
+            #expect(tape.contains("-ru") ? view.title(of: roll) == title : view.title(of: roll).hasPrefix(title))
+            #expect(roll.text.hasPrefix(roll.roller))
+        }
+    }
+
     /// `settle` clears only the roll it names: a newer roll on the stage stays until it was shown.
     @Test func settleNamesItsRoll() async throws {
         let feed = Feed()

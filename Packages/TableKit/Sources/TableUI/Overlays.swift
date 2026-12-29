@@ -46,7 +46,7 @@ struct OverlaySheet: View {
     @ViewBuilder private func roll(_ id: String) -> some View {
         Text(words.roll(id)).font(Typeface.place)
         if let token = screen.view.rolls[id] {
-            Text([token.roller, token.label].filter { !$0.isEmpty }.joined(separator: " · ")).font(.headline)
+            Text(screen.view.title(of: token)).font(.headline)
             Text(token.text).font(Typeface.finePrint).foregroundStyle(Theme.ink2)
         }
     }
