@@ -133,6 +133,10 @@ final class MotionTests: AppTestCase {
         XCTAssertTrue(settles { knock.isSelected })
         app.buttons["Done"].tap()
         XCTAssertTrue(settles { heard(app) == "turn-dice turn-dice turn-knock" }, heard(app))
+        // The Narrator's pen writes as it is turned on (decision 67), up to four words: "Done" stops it.
+        turns(app, "settings.pen", to: "1")
+        XCTAssertTrue(settles { heard(app).contains("turn-knock pen") }, heard(app))
+        turns(app, "settings.pen", to: "0")
     }
 
     /// Decision 65: the bass has a volume of its own. Let go, it plays its low note, and the things keep theirs.

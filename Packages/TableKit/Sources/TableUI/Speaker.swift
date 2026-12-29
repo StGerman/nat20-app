@@ -14,6 +14,9 @@ import AVFoundation
     private let engine = AVAudioEngine()
     private let mixer = AVAudioMixerNode()
     private let voices = (0..<4).map { _ in Voice() }
+    /// Its own, so that a page of words never takes a voice from what happens at the table.
+    private let pens = (0..<2).map { _ in Voice() }
+    private var nextPen = 0
     private let bass = Voice()
     private var fading: Task<Void, Never>?
     private var next = 0
@@ -42,6 +45,9 @@ import AVFoundation
         case .bass:
             fading?.cancel()
             sound(playing, with: bass)
+        case .pen:
+            sound(playing, with: pens[nextPen])
+            nextPen = (nextPen + 1) % pens.count
         }
     }
 
@@ -98,7 +104,7 @@ import AVFoundation
                 componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
                 componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
         for node in [mixer, louder, limiter] { engine.attach(node) }
-        for voice in voices + [bass] {
+        for voice in voices + pens + [bass] {
             for node in [voice.player, voice.speed, voice.volume] { engine.attach(node) }
             engine.connect(voice.player, to: voice.speed, format: format)
             engine.connect(voice.speed, to: voice.volume, format: format)

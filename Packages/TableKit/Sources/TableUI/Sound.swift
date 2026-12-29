@@ -87,7 +87,7 @@ public struct SoundShelf: Equatable, Sendable {
 /// One playing of a take: from where in it, after how long, and how it differs from the time before.
 public struct Playing: Equatable, Sendable {
     /// Who plays it. The bass plays one tune at a time.
-    public enum Part: Sendable { case things, bass }
+    public enum Part: Sendable { case things, bass, pen }
 
     public let take: SoundShelf.Take
     public var part = Part.things
@@ -121,13 +121,13 @@ public struct Playing: Equatable, Sendable {
 
 /// The things on the table (design §8.2): which take plays, how loud, and that two at once are one.
 @MainActor public final class Sounds {
-    /// The volume of the things, from 0 to 100. The bass has its own (`music`).
+    /// The volume of the things, from 0 to 100. The bass and the pen have their own (`music`).
     public nonisolated static let effects = "sound.effects"
     public nonisolated static let usualVolume = 70.0
     /// Two within this many seconds are one, the heavier.
     private static let together = 0.5
 
-    private let saved: UserDefaults
+    let saved: UserDefaults
     private let shelf: SoundShelf
     let out: SoundOut
     private let clock: () -> Date
@@ -184,7 +184,7 @@ public struct Playing: Equatable, Sendable {
     }
 
     /// Each round of the takes is a little off the last: no die is thrown for it (Rule 4).
-    private func varied(_ take: SoundShelf.Take, _ count: Int, _ volume: Double) -> Playing {
+    func varied(_ take: SoundShelf.Take, _ count: Int, _ volume: Double) -> Playing {
         let rate = 1 + 0.04 * (Self.drift(count, by: 0.618) - 0.5)
         return Playing(take: take, rate: rate, gain: volume * (1 - 0.16 * Self.drift(count, by: 0.414)))
     }

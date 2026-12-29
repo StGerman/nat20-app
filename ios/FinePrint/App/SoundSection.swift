@@ -12,7 +12,7 @@ extension Sounds {
 }
 
 /// "Sound" (design §8.2, decisions 65 and 66): how loud the things are, which of three the player hears at the
-/// moments that come most, and how loud the bass is.
+/// moments that come most, how loud the bass is, and whether the Narrator's pen is heard.
 struct SoundSection: View {
     let words: SoundWords
 
@@ -28,11 +28,34 @@ struct SoundSection: View {
             }
             SoundVolume(title: words.music, key: Sounds.music) { Sounds.phone.sampleTune() }
                 .accessibilityIdentifier("settings.music")
+            PenRow(words: words)
         } header: {
             Text(words.title)
         } footer: {
             Text(words.silent)
         }
+    }
+}
+
+/// The Narrator's pen: off until the player turns it on, and silent with the bass's volume at zero. Turned on, it
+/// writes four words.
+private struct PenRow: View {
+    let words: SoundWords
+    @AppStorage(Sounds.pen) private var on = false
+    @AppStorage(Sounds.music) private var music = Sounds.usualVolume
+    @State private var sample: Task<Void, Never>?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(words.pen, isOn: $on).accessibilityIdentifier("settings.pen")
+            Text(words.penVolume).font(.footnote).foregroundStyle(.secondary)
+        }
+        .disabled(music == 0)
+        .onChange(of: on) { _, now in
+            sample?.cancel()
+            sample = now ? Task { await Sounds.phone.samplePen() } : nil
+        }
+        .onDisappear { sample?.cancel() }
     }
 }
 
@@ -120,15 +143,19 @@ struct SoundWords {
     let healings: [String]
     let tap: String
     let music: String
+    let pen: String
+    let penVolume: String
     let silent: String
 
     static let russian = SoundWords(
         title: "Звук", effects: "Эффекты", turn: "Твой ход", turns: ["Стук", "Кубики", "Чернильница"],
         worked: "Получилось", successes: ["Сталь", "Кружки", "Монета"], healed: "Полегчало", healings: ["Выдох", "Склянки", "Глоток"],
-        tap: "Нажми, чтобы послушать.", music: "Музыка", silent: "Когда телефон в беззвучном режиме, игра молчит.")
+        tap: "Нажми, чтобы послушать.", music: "Музыка", pen: "Перо Рассказчика",
+        penVolume: "Громкость как у «Музыки».", silent: "Когда телефон в беззвучном режиме, игра молчит.")
 
     static let english = SoundWords(
         title: "Sound", effects: "Effects", turn: "Your turn", turns: ["Knock", "Dice", "Inkwell"],
         worked: "It worked", successes: ["Steel", "Tankards", "Coin"], healed: "You feel better", healings: ["Breath", "Vials", "Gulp"],
-        tap: "Tap a sound to hear it.", music: "Music", silent: "When the phone is on silent, the game makes no sound.")
+        tap: "Tap a sound to hear it.", music: "Music", pen: "The Narrator's pen",
+        penVolume: "Its volume follows “Music”.", silent: "When the phone is on silent, the game makes no sound.")
 }
