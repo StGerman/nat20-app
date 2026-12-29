@@ -72,6 +72,11 @@ public struct PageView: Equatable, Sendable, Encodable {
     /// The human's handle.
     public var me: String { hello?.hello.handle ?? "" }
     var language: String { hello?.hello.language.rawValue ?? "en" }
+    /// The hero's own turn of a fight, while the table asks about it: which fight, and which round of it.
+    public var heroTurn: String? {
+        guard ask?.prompt == .combatTurn else { return nil }
+        return "\(fights.count).\(panel?["round"]?.number ?? 0)"
+    }
     /// The panel: `situation` of the situation event.
     var panel: JSONValue? { situation?.body["situation"] }
 

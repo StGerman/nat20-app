@@ -20,7 +20,11 @@ struct HeroBeside: ViewModifier {
     let gone: Bool
     /// The portrait is its own circle of glass, beside the glass that is the field.
     var glass = false
-    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.animationSpeed) private var speed
+
+    /// Nil where nothing moves: the portrait fades where it stands.
+    private var spring: Animation? { reduceMotion ? nil : speed.fieldSpring }
 
     func body(content: Content) -> some View {
         content
@@ -28,11 +32,11 @@ struct HeroBeside: ViewModifier {
             .overlay(alignment: .bottomTrailing) {
                 if let hero {
                     portrait(hero)
-                        .modifier(Leaving(gone: gone ? 1 : 0, way: still ? 0 : size + 12))
-                        .animation(still ? .fieldFade : .fieldSpring, value: gone)
+                        .modifier(Leaving(gone: gone ? 1 : 0, way: spring == nil ? 0 : size + 12))
+                        .animation(spring ?? .fieldFade, value: gone)
                 }
             }
-            .animation(still ? nil : .fieldSpring, value: gone)
+            .animation(spring, value: gone)
     }
 
     private var size: CGFloat { glass ? 48 : 40 }
@@ -42,7 +46,6 @@ struct HeroBeside: ViewModifier {
             Portrait(handle: hero.handle, name: hero.name, size: 40, art: hero.art)
                 .frame(width: max(size, 44), height: max(size, 44)).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(hero.name)
         .accessibilityHint(hero.hint)
         // No name either while they are off: the UI tests find a hidden view by it, a reader does not.
@@ -50,10 +53,10 @@ struct HeroBeside: ViewModifier {
         .accessibilityHidden(gone)
         .allowsHitTesting(!gone)
         if glass {
-            button.tableGlass(in: Circle())
+            button.glassButton(in: Circle())
         } else {
             // A finger's 44 around a circle of 40, whose edge stands on the lines' edge.
-            button.padding(.trailing, -2)
+            button.buttonStyle(PressStyle(in: Circle().inset(by: 2), on: .other)).padding(.trailing, -2)
         }
     }
 }

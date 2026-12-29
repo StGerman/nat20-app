@@ -33,6 +33,8 @@ final class EntryTests: AppTestCase {
         XCTAssertTrue(app.buttons["scanner.cancel"].exists, "the camera stays open, without a word")
         app.buttons["scanner.feed.1"].tap()
         XCTAssertTrue(app.buttons["table.leave"].waitForExistence(timeout: patience))
+        XCTAssertTrue(settles { felt(app).hasPrefix("code") }, "the table's code is felt, and the menu's is not: \(felt(app))")
+        XCTAssertFalse(felt(app).hasPrefix("code code"))
     }
 
     func testTheCameraRefusedSaysWhyAndOffersToAllowIt() {
@@ -57,6 +59,20 @@ final class EntryTests: AppTestCase {
         XCTAssertFalse(app.alerts["Sit at this table?"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["signin.button"].exists)
     }
+}
+
+/// What the hand has been given since the launch, in order (`PlayedMark`).
+@MainActor
+func felt(_ app: XCUIApplication) -> String {
+    let mark = app.descendants(matching: .any)["hand.played"]
+    return mark.exists ? mark.label : "no mark"
+}
+
+/// What the things on the table have sounded with since the launch, in order (`PlayedMark`).
+@MainActor
+func heard(_ app: XCUIApplication) -> String {
+    let mark = app.descendants(matching: .any)["sounds.played"]
+    return mark.exists ? mark.label : "no mark"
 }
 
 /// Launches the app with every secret in memory, in English, the story written at `speed` words a minute:

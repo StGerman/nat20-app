@@ -47,7 +47,8 @@ public struct TableFrame: View {
                     state.dockTop = $0
                 }
             }
-            .overlay { Stage(screen: screen, settle: actions.settle) }
+            .overlay { SolidStage(screen: screen, state: state, settle: actions.settle) }
+            .overlay { TileTouch(state: state) }
             // An open level-up choice is its own page over the table (CON-88), with the top bar on it, so
             // the player can still leave or open Settings.
             .overlay {
@@ -80,7 +81,7 @@ public struct TableFrame: View {
                 }
             }
             // The player hears of their turn when they have what it answers to (decision 46).
-            .onChange(of: state.writes(screen) ? nil : screen.view.ask?.id, initial: true) { _, id in state.asked(id) }
+            .onChange(of: state.writes(screen) ? nil : screen.view.ask?.id, initial: true) { _, id in if id != nil { state.asked(screen) } }
             .onChange(of: screen.view.ask?.id, initial: true) { _, _ in askForSheet() }
             .onChange(of: screen.view.mapNotes.count, initial: true) { _, count in state.noted(count) }
             .onChange(of: state.overlay) { _, overlay in
@@ -147,7 +148,7 @@ public struct TableFrame: View {
                     screen: screen, state: state, art: art, words: words, openRoll: { state.overlay = .rolls($0) },
                     showNote: { state.show($0.fresh, on: $0.fresh.first?.split(separator: ".").first.map(String.init)) },
                     openBag: { state.overlay = .hero },
-                    heldFrom: state.heldFrom, bars: (state.topBarBottom, state.dockTop)
+                    heldFrom: state.held(screen), bars: (state.topBarBottom, state.dockTop)
                 )
                 .tag(TableViewState.Page.story)
                 WherePage(screen: screen, art: art, bars: (state.topBarBottom, state.dockTop)) { state.page = .map }
@@ -175,7 +176,7 @@ struct TopBar: View {
             Button(action: actions.leave) {
                 Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
             }
-            .tableGlass(in: Circle())
+            .glassButton(in: Circle())
             .accessibilityLabel(words.leave)
             .accessibilityIdentifier("table.leave")
             Spacer()
@@ -190,10 +191,9 @@ struct TopBar: View {
                 Label(words.settings, systemImage: "gearshape").font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12).frame(height: 44)
             }
-            .tableGlass(in: Capsule())
+            .glassButton(in: Capsule())
             .accessibilityIdentifier("table.settings")
         }
-        .buttonStyle(.plain)
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 12)
     }
@@ -236,7 +236,7 @@ struct BottomBar: View {
                 // The chosen page sits under a lens of glass, not a flat fill.
                 .modifier(Lens(on: state.page == page))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Capsule(), on: .other, shrinks: false))
         .accessibilityAddTraits(state.page == page ? .isSelected : [])
         .accessibilityValue(dot ?? "")
         .accessibilityIdentifier("bar.\(mark.rawValue)")

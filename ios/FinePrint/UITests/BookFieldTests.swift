@@ -40,4 +40,63 @@ final class BookFieldTests: AppTestCase {
         table.play([#"{"message":{"type":"refused","why":"Not now."}}"#])
         XCTAssertTrue(send.waitForExistence(timeout: patience), "the words are back")
     }
+
+    /// The table closes the book: his name is signed at the page's foot before the title page.
+    func testTheClosedBookIsSignedFirst() throws {
+        let table = try FakeTable(party: ["hero": "Ann"], [closing(false, 1)])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), "-uitest-hold")
+        opensTheBook(app)
+        table.play([closing(true, 2)])
+        let signature = app.descendants(matching: .any)["book.signature"]
+        XCTAssertTrue(signature.waitForExistence(timeout: patience))
+        XCTAssertEqual(signature.label, "Ann")
+        XCTAssertFalse(app.buttons["book.close"].exists, "the title page waits for the signature")
+        XCTAssertTrue(settles { felt(app) == "signed" }, felt(app))
+        XCTAssertTrue(heard(app).hasSuffix("sign"), heard(app))
+        keep(app, "the book is signed")
+    }
+
+    /// The signature gives way to the title page by itself.
+    func testTheSignedBookGivesWayToItsTitlePage() throws {
+        let table = try FakeTable(party: ["hero": "Ann"], [closing(false, 1)])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        opensTheBook(app)
+        table.play([closing(true, 2)])
+        XCTAssertTrue(app.buttons["book.close"].waitForExistence(timeout: patience))
+        XCTAssertTrue(app.staticTexts["Ann"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["book.signature"].exists)
+    }
+
+    /// The table returns a line on the page as struck, and the pen crosses it, drawn or at once.
+    func testALineOnThePageIsCrossedWhenTheTableStrikesIt() throws {
+        func page(struck: Bool, _ seq: Int) -> String {
+            #"{"event":{"kind":"book","book":{"closed":false,"description":[],"fields":[{"field":"name","written":"Ann"}],"#
+                + #""observations":[{"struck":\#(struck),"text":"Owes money in three taverns."}]}},"seq":\#(seq)}"#
+        }
+        for speed in ["fast", "atOnce"] {
+            let table = try FakeTable(party: ["hero": "Ann"], [page(struck: false, 1)])
+            defer { table.stop() }
+            let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), "-animationSpeed", speed)
+            opensTheBook(app)
+            let line = app.staticTexts["Owes money in three taverns."]
+            XCTAssertTrue(line.waitForExistence(timeout: patience))
+            XCTAssertNotEqual(line.value as? String, "Struck out")
+            table.play([page(struck: true, 2)])
+            XCTAssertTrue(settles { line.value as? String == "Struck out" }, "\(speed): \(line.value ?? "nothing")")
+            keep(app, "a struck line, \(speed)")
+        }
+    }
+
+    /// The book with nothing but the name in it, still open or closed.
+    private func closing(_ closed: Bool, _ seq: Int) -> String {
+        #"{"event":{"kind":"book","book":{"closed":\#(closed),"description":[],"observations":[],"#
+            + #""fields":[{"field":"name","written":"Ann"}]}},"seq":\#(seq)}"#
+    }
+
+    private func opensTheBook(_ app: XCUIApplication) {
+        app.buttons["link.last"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["book.writing"].waitForExistence(timeout: patience))
+    }
 }

@@ -33,7 +33,7 @@ struct FightLine: View {
             .background(Theme.fill, in: RoundedRectangle(cornerRadius: 16))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 16)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             [move.moveName ?? label.title, move.targetName ?? label.target, band, label.note, move.usesLeft ?? move.cost].compactMap(\.self)
@@ -78,12 +78,18 @@ struct FightLine: View {
 }
 
 /// "What else" and "End turn" as two quiet halves of one row; "End turn" keeps the right half when the
-/// table has nothing more to show, so it never moves under the thumb.
+/// table has nothing more to show, so it never moves under the thumb. Lit, it fills with the accent where it
+/// stands (decision 57).
 struct FightHalves: View {
     let more: String?
     let endTurn: Chrome.Move?
+    var lit = false
     let openMore: () -> Void
     let end: (Int) -> Void
+    /// `lit`, a moment later: the player sees it fill, also when the dock opens with it.
+    @State private var filled = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.animationSpeed) private var speed
 
     var body: some View {
         HStack(spacing: 6) {
@@ -93,24 +99,28 @@ struct FightHalves: View {
                 Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
             }
             if let endTurn {
-                half(endTurn.label, mark: .hourglass) { end(endTurn.number) }
+                half(endTurn.label, mark: .hourglass, filled: filled) { end(endTurn.number) }
+                    .onChange(of: lit, initial: true) {
+                        withAnimation(speed.motion(0.35, still: still)) { filled = lit }
+                    }
             } else {
                 Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
             }
         }
     }
 
-    private func half(_ word: String, mark: Mark, action: @escaping () -> Void) -> some View {
+    private func half(_ word: String, mark: Mark, filled: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 mark.image.resizable().frame(width: 15, height: 15)
                 Text(word).font(.subheadline).lineLimit(1)
             }
-            .foregroundStyle(Theme.ink2)
+            .foregroundStyle(filled ? Theme.onAccent : Theme.ink2)
             .frame(maxWidth: .infinity, minHeight: 40)
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.rule))
+            .background(Theme.accent.opacity(filled ? 1 : 0), in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.rule).opacity(filled ? 0 : 1))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: RoundedRectangle(cornerRadius: 14), on: .other))
     }
 }

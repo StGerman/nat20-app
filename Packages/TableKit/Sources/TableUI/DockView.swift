@@ -18,9 +18,13 @@ struct DockView: View {
     var turnPage: () -> Void = {}
     @FocusState private var typing: Bool
     @State private var health = HealthStand()
+    /// The hero's health as it is shown: it changes after the last word of what was told (decision 56).
+    @State private var shown = HealthShown()
+    @State private var height: CGFloat = 0
     /// The bars stood in the open dock when the table's word on its suggestions came.
     @State private var barsStood = false
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.accessibilityReduceTransparency) private var solid
 
     private var dock: DockChrome { screen.chrome.dock }
     private var ended: Bool { dock.form == "ended" }
@@ -39,6 +43,21 @@ struct DockView: View {
                 }
             }
             .tableGlass(in: shape)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                height = $0
+            }
+            .overlay(alignment: .bottom) {
+                if !solid {
+                    Stage(
+                        screen: screen, state: state, settle: actions.settle, dock: height,
+                        page: state.dockBottom - state.topBarBottom)
+                }
+            }
+            // The dock and the die's tile are one glass while they touch. The portrait's circle and the bar of
+            // four stay out of it: at rest they would run together with the dock.
+            .modifier(OneGlass())
             .modifier(HeroBeside(hero: alone ? hero : nil, gone: parts.side == .send, glass: true))
             .onGeometryChange(for: CGFloat.self) {
                 $0.frame(in: .global).maxY
@@ -48,7 +67,8 @@ struct DockView: View {
             .padding(.horizontal, 12)
             // Around the glass, so that the dock grows and closes from its foot and the field stands still.
             .animation(suggestMotion, value: screen.view.suggest)
-            .onChange(of: HealthStand.Moment(screen), initial: true) { health.see($1) }
+            .onChange(of: HealthShown.Moment(screen, writes: writes(face)), initial: true) { see($1) }
+            .onChange(of: HealthStand.Moment(screen, hero: me), initial: true) { health.see($1) }
             .onChange(of: barsStand(face), initial: true) { barsStood = $1 }
             .onChange(of: suggestedAt(face), initial: true) { if let question = $1 { state.draft.see(at: question) } }
             // Opened by itself, it stays open for its question, whatever is told meanwhile; a card already
@@ -59,9 +79,24 @@ struct DockView: View {
             }
     }
 
-    private var parts: DockParts {
-        DockParts(screen, draft: state.draft, typing: typing, healthStands: health.stands(at: .init(screen)))
+    /// The bar moves by the change, and the hand and the ear are told of it.
+    private func see(_ moment: HealthShown.Moment) {
+        let before = shown.changes
+        let blow = shown.see(moment)
+        if shown.changes != before { state.healthMoved(blow: blow) }
     }
+
+    private var parts: DockParts {
+        DockParts(screen, draft: state.draft, typing: typing, healthStands: health.stands(at: .init(screen, hero: me)))
+    }
+
+    /// Something told is not written out yet. Whoever opened the moves over it decides by the health as it is.
+    private func writes(_ face: DockFace) -> Bool {
+        if case .whole = face { false } else { state.writes(screen) }
+    }
+
+    /// Before anything is shown, the health is the table's.
+    private var me: Chrome.Hero? { shown.hero ?? screen.chrome.me }
 
     /// Nothing is left in the dock but the field: the glass itself is the field then.
     private func fieldAlone(_ face: DockFace) -> Bool {
@@ -92,8 +127,8 @@ struct DockView: View {
 
     private func panel(_ face: DockFace) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if parts.health, let hero = screen.chrome.me {
-                HealthLine(hero: hero, hint: words.opensSheet) { state.overlay = .hero }
+            if parts.health, let me {
+                HealthLine(hero: me, shown: shown, hint: words.opensSheet, open: { state.overlay = .hero }, drained: { shown.drained($0) })
             }
             line(face)
         }
@@ -162,7 +197,7 @@ struct DockView: View {
             .frame(maxWidth: .infinity, minHeight: Self.lineHeight)
             .background(Theme.accent, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Capsule(), on: .other))
     }
 
     /// The same line where the reader only turns the page or opens the moves (decision 41): it decides
@@ -179,7 +214,7 @@ struct DockView: View {
             .background(Theme.fill, in: Capsule())
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Capsule()))
     }
 
     /// The game is over or has stopped, and the story's last line says why: the way out (design §7.2, §11).
@@ -189,7 +224,7 @@ struct DockView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(Theme.fill2, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle(in: Capsule(), on: .other))
         .accessibilityIdentifier("dock.leave")
     }
 
@@ -202,7 +237,7 @@ struct DockView: View {
             PartyRow(waiting: waiting, line: said.line(waiting, on: screen.view.busy, footInSight: inSight), art: art)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressRow)
         .allowsHitTesting(!inSight)
         .accessibilityLabel(said.spoken(waiting))
         .accessibilityRemoveTraits(inSight ? .isButton : [])
@@ -221,7 +256,7 @@ struct DockView: View {
                 .lineLimit(ended ? 2 : 1).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressRow)
         .disabled(!dock.open && !ended)
         .accessibilityIdentifier("dock.folded")
     }

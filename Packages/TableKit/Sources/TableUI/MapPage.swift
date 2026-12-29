@@ -43,15 +43,17 @@ struct MapPage: View {
         HStack(spacing: 6) {
             ForEach(map.sheets, id: \.id) { sheet in
                 let open = sheet.id == (state.mapSheet ?? map.open)
-                Button(sheet.name) { state.mapSheet = sheet.id }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(open ? Theme.ink : Theme.ink2)
-                    .padding(.horizontal, 12).frame(height: 34)
-                    .background(open ? Theme.fill2 : .clear, in: Capsule())
-                    .accessibilityAddTraits(open ? .isSelected : [])
+                Button {
+                    state.mapSheet = sheet.id
+                } label: {
+                    Text(sheet.name).font(.footnote.weight(.semibold)).foregroundStyle(open ? Theme.ink : Theme.ink2)
+                        .padding(.horizontal, 12).frame(height: 34)
+                        .background(open ? Theme.fill2 : .clear, in: Capsule())
+                }
+                .buttonStyle(PressStyle(in: Capsule(), on: .other, shrinks: false))
+                .accessibilityAddTraits(open ? .isSelected : [])
             }
         }
-        .buttonStyle(.plain)
         .padding(4)
         .tableGlass(in: Capsule())
     }
@@ -75,17 +77,19 @@ struct MapPage: View {
                 .font(.footnote)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
             }
-            .buttonStyle(.plain)
+            .glassButton(in: RoundedRectangle(cornerRadius: 18))
             .padding(12)
             .accessibilityIdentifier("map.legend")
         } else {
-            Button(words.legend) { state.legendOpen = true }
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
-                .padding(.horizontal, 14).frame(height: 34).glassEffect(.regular, in: Capsule())
-                .padding(12)
-                .accessibilityIdentifier("map.legendButton")
+            Button {
+                state.legendOpen = true
+            } label: {
+                Text(words.legend).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 34)
+            }
+            .glassButton(in: Capsule())
+            .padding(12)
+            .accessibilityIdentifier("map.legendButton")
         }
     }
 }

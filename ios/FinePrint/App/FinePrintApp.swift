@@ -18,6 +18,7 @@ struct FinePrintApp: App {
     var body: some Scene {
         WindowGroup {
             root
+                .overlay(alignment: .topLeading) { PlayedMark() }
                 .preferredColorScheme(appearance.scheme)
                 .tint(Theme.accent)
                 .onOpenURL { flow.open($0) }
