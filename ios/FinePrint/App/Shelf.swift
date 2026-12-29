@@ -40,10 +40,12 @@ final class Shelf {
             return false
         }
         guard keep(link, of: story.id) else { return false }
-        if list.keep(story) {
-            try? folder.keep(list)
-            fetch(story, art)
-        }
+        var next = list
+        guard next.keep(story) else { return true }
+        // A disk that refused leaves the list as it was: the next screen tries again.
+        do { try folder.keep(next) } catch { return false }
+        list = next
+        fetch(story, art)
         return true
     }
 
@@ -77,22 +79,30 @@ final class Shelf {
     /// The hero's face once, and the place's two drawings whenever the place is another.
     private func fetch(_ story: Story, _ art: ArtCache) {
         let id = story.id
-        let newPlace = drawn[id] != story.drawing || (story.drawing != nil && folder.picture(.light, of: id) == nil)
-        let faceless = folder.picture(.face, of: id) == nil
-        guard newPlace || faceless, !fetching.contains(id) else { return }
-        if newPlace, story.drawing == nil {
+        if story.drawing == nil, folder.picture(.light, of: id) != nil {
             for picture in [StoryFolder.Picture.light, .dark] { folder.drop(picture, of: id) }
+            drawn[id] = nil
             pictures += 1
         }
+        let faceless = folder.picture(.face, of: id) == nil
+        guard faceless || missing(id) != nil, !fetching.contains(id) else { return }
         fetching.insert(id)
         Task {
             defer { fetching.remove(id) }
-            if newPlace, let drawing = story.drawing, let both = await Self.both(drawing, art) {
-                keep(both, of: id)
+            // The player may have walked on meanwhile: only the drawing of the place they are at now is kept.
+            while let drawing = missing(id), let both = await Self.both(drawing, art) {
+                guard missing(id) == drawing else { continue }
                 drawn[id] = drawing
+                keep(both, of: id)
             }
             if faceless, let face = await art.face(of: story.hero) { keep([.face: face], of: id) }
         }
+    }
+
+    /// The drawing of the story's place, when the pictures kept are not of it.
+    private func missing(_ id: Story.ID) -> Story.Drawing? {
+        guard let drawing = list.stories.first(where: { $0.id == id })?.drawing else { return nil }
+        return drawn[id] == drawing ? nil : drawing
     }
 
     private static func both(_ drawing: Story.Drawing, _ art: ArtCache) async -> [StoryFolder.Picture: Data]? {
