@@ -19,14 +19,13 @@ final class YardMarksTests: AppTestCase {
             app.buttons["bar.land-plot"].tap()
             let squeal = app.descendants(matching: .any)["where.mark.squeal"]
             XCTAssertTrue(squeal.waitForExistence(timeout: patience))
-            XCTAssertEqual(squeal.label, "Heard here: a hare's squeal")
+            XCTAssertEqual(squeal.label, "Sound: a hare's squeal")
             let values = ["Wolf 1", "Wolf 3"].map { name in
                 let wolf = NSPredicate(format: "label BEGINSWITH[c] %@", name)
                 return app.descendants(matching: .any).matching(wolf).firstMatch.value as? String ?? ""
             }
-            XCTAssertTrue(values[0].hasPrefix("looking toward: a hare's squeal, close to it"), values[0])
-            XCTAssertTrue(values[1].hasPrefix("looking toward: a hare's squeal, "), values[1])
-            XCTAssertFalse(values[1].contains("close to it"), values[1])
+            XCTAssertTrue(values[0].hasSuffix(", went to: a hare's squeal"), values[0])
+            XCTAssertTrue(values[1].hasSuffix(", turned toward: a hare's squeal"), values[1])
             keep(app, "a squeal in the yard, \(appearance)")
             app.pinch(withScale: 0.5, velocity: -1)
             keep(app, "the whole yard, \(appearance)")
