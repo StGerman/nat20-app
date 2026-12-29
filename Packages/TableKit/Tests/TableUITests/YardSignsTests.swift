@@ -6,12 +6,10 @@ import Testing
 
 /// What VoiceOver hears of a sound in the yard, and the arrow that points at it (design §7.3, decision 68).
 @Suite struct YardSignsTests {
-    private let label = Screen.Label(x: 0, y: 0, anchor: "middle", text: nil)
-
     private func token(_ name: String, _ cls: String, heed: Heed? = nil, way: WayTo? = nil) -> YardToken {
         YardToken(
-            handle: name, name: name, kind: nil, x: 10, y: name == "Bren" ? 10 : 0, cls: cls, title: name, label: label, heed: heed,
-            way: way)
+            handle: name, name: name, kind: nil, x: 10, y: name == "Bren" ? 10 : 0, cls: cls, title: name,
+            label: .init(x: 0, y: 0, anchor: "middle", text: nil), heed: heed, way: way)
     }
 
     @Test func aTokenSaysWhatItLooksToward() {
@@ -30,7 +28,10 @@ import Testing
     }
 
     @Test func aMarkSaysWhetherItIsHeardOrSeen() {
-        let mark = { (heard: Bool) in YardMark(handle: "a", name: "a glove", heard: heard, x: 0, y: 0, label: label) }
+        let mark = { (heard: Bool) in
+            YardMark(
+                handle: "a", name: "a glove", heard: heard, x: 0, y: 0, label: .init(x: 0, y: 0, anchor: "middle", text: nil))
+        }
         #expect(TableWords("en").sign(mark(false)) == "Seen here: a glove")
         #expect(TableWords("en").sign(mark(true)) == "Heard here: a glove")
         #expect(TableWords("ru").sign(mark(true)) == "Здесь слышно: a glove")
