@@ -83,7 +83,7 @@ public actor ModelList {
     private let ask: @Sendable () async throws -> [ChatModel]
     /// A request in flight, shared by everyone who asks meanwhile.
     private var asking: Task<[ChatModel], Error>?
-    /// Bumped by `forget`: a list asked for before it is another account's, and is not kept.
+    /// Bumped by `forget`: a list asked for before it is another account's, and nobody gets it.
     private var forgotten = 0
 
     public init(file: URL, now: @escaping @Sendable () -> Date = { Date() }, ask: @escaping @Sendable () async throws -> [ChatModel]) {
@@ -98,13 +98,13 @@ public actor ModelList {
     /// The list: the kept one within its day, else asked for anew.
     public func models() async throws -> [ChatModel] {
         if let kept = read(), (0..<Self.day).contains(now().timeIntervalSince(kept.at)) { return kept.models }
-        if let asking { return try await asking.value }
         let before = forgotten
-        let task = Task { [ask] in try await ask() }
+        let task = asking ?? Task { [ask] in try await ask() }
         asking = task
         defer { if forgotten == before { asking = nil } }
         let models = try await task.value
-        if forgotten == before { keep(models) }
+        guard forgotten == before else { return try await self.models() }
+        keep(models)
         return models
     }
 

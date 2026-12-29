@@ -60,6 +60,8 @@ private struct ModelSection: View {
         models = await account.models.kept
         do {
             models = try await account.models.models()
+            // The sheet is closed or the player signed out meanwhile: the choice is not this list's to change.
+            if Task.isCancelled { return }
             late = false
             if let model, !models.contains(where: { $0.id == model }) { self.model = nil }
         } catch {

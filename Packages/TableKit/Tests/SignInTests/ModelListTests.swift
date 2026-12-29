@@ -1,20 +1,28 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import SignIn
 
 /// The model list's server in the test: each request's token is recorded and answered by `answer`.
 final class FakeModels: URLProtocol, @unchecked Sendable {
-    nonisolated(unsafe) static var answer: (_ token: String) -> (Int, String) = { _ in (500, "{}") }
-    nonisolated(unsafe) static var heard: [String] = []
+    struct Served {
+        var answer: @Sendable (_ token: String) -> (Int, String) = { _ in (500, "{}") }
+        var heard: [String] = []
+    }
+
+    static let served = Mutex(Served())
 
     override static func canInit(with request: URLRequest) -> Bool { request.url?.host == "models.test" }
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         let token = request.value(forHTTPHeaderField: "authorization") ?? ""
-        Self.heard.append(token)
-        let (status, json) = Self.answer(token)
+        let answer = Self.served.withLock { served in
+            served.heard.append(token)
+            return served.answer
+        }
+        let (status, json) = answer(token)
         let url = request.url ?? URL(fileURLWithPath: "/")
         let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)
         if let response { client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed) }
@@ -87,6 +95,28 @@ private func file() -> URL {
         #expect(try await list.models() == [astra])
     }
 
+    /// The first account's answer comes after the second signed in: nobody gets it, and it is not kept.
+    @Test func aListAskedForByTheAccountBeforeReachesNobody() async throws {
+        let file = file()
+        defer { try? FileManager.default.removeItem(at: file) }
+        let (asked, askedNow) = AsyncStream<Void>.makeStream()
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        let server = Server([astra])
+        let list = ModelList(file: file) {
+            let models = try await server.answer()
+            guard await server.asked == 1 else { return models }
+            askedNow.yield()
+            for await _ in gate { break }
+            return [sol]
+        }
+        async let waiting = list.models()
+        for await _ in asked { break }
+        await list.forget()
+        open.yield()
+        #expect(try await waiting == [astra])
+        #expect(await list.kept == [astra])
+    }
+
     @Test func onlyModelsMeantToBeShownAndTheWireTakesAreListed() {
         let body = """
             {"models":[
@@ -107,18 +137,18 @@ extension SessionTests {
         let store = MemoryStore([.refresh: "R1", .clientId: "oaiapp_1"])
         let (first, second) = ("A1", "A2")
         FakeTokenEndpoint.answer = { _ in grant(FakeTokenEndpoint.heard.count == 1 ? first : second) }
-        FakeModels.heard = []
-        FakeModels.answer = { token in
+        let offer = FakeModels.Served(answer: { token in
             let body = #"{"models":[{"slug":"gpt-6.2-sol","display_name":"GPT-6.2 Sol","visibility":"list"}]}"#
             return token == "Bearer \(second)" ? (200, body) : (401, "{}")
-        }
+        })
+        FakeModels.served.withLock { $0 = offer }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [FakeModels.self]
         let client = ModelsClient(
             endpoint: SIWC.https("models.test", "/v1/models"), session: URLSession(configuration: configuration))
         #expect(try await client.models(for: session(store)) == [ChatModel(id: "gpt-6.2-sol", name: "GPT-6.2 Sol")])
-        #expect(FakeModels.heard == ["Bearer A1", "Bearer A2"])
-        FakeModels.answer = { _ in (503, "") }
+        #expect(FakeModels.served.withLock { $0.heard } == ["Bearer A1", "Bearer A2"])
+        FakeModels.served.withLock { $0.answer = { _ in (503, "") } }
         await #expect(throws: ModelsClient.Failure.unavailable("HTTP 503, 0 models")) { try await client.models(for: session(store)) }
     }
 }
