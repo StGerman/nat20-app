@@ -21,19 +21,29 @@ extension YardDrawing {
             mark.label, of: (mark.x, mark.y), text: mark.name, color: Theme.mapInk, font: .system(size: nameSize, weight: .semibold))
     }
 
-    /// The way a token took to a mark: dashes from the open ring where it set out to where it stands.
+    /// The way a token took to a mark: dashes from the open ring where it set out to the rim of its
+    /// face, never under a face that has no picture yet.
     @ViewBuilder func wayTaken(_ token: YardToken) -> some View {
         if let way = token.way {
-            let (from, to) = (at(way.x, way.y), at(token.x, token.y))
+            let from = at(way.x, way.y)
             let color = ring(token.cls).opacity(0.75)
-            Path { path in
-                path.move(to: from)
-                path.addLine(to: to)
-            }
-            .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 6]))
+            Self.dashes(from: from, to: at(token.x, token.y), rim: face / 2)
+                .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 6]))
             .accessibilityHidden(true)
             Circle().strokeBorder(color, style: StrokeStyle(lineWidth: 2, dash: [3, 3])).frame(width: 12, height: 12).position(from)
                 .accessibilityHidden(true)
+        }
+    }
+
+    /// The line from `from` to the rim around `to`; nothing for one who hardly left.
+    static func dashes(from: CGPoint, to: CGPoint, rim: CGFloat) -> Path {
+        let (dx, dy) = (to.x - from.x, to.y - from.y)
+        let length = (dx * dx + dy * dy).squareRoot()
+        guard length > rim else { return Path() }
+        let part = (length - rim) / length
+        return Path { path in
+            path.move(to: from)
+            path.addLine(to: CGPoint(x: from.x + dx * part, y: from.y + dy * part))
         }
     }
 }

@@ -9,12 +9,11 @@ final class YardMarksTests: AppTestCase {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "marks-tape", withExtension: "jsonl"))
         let tape = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
         let ask = try XCTUnwrap(tape.last)
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            XCUIDevice.shared.appearance = appearance
+        for appearance in ["light", "dark"] {
             // Up to the beat in which the wolves have run, then the question that lets it show.
             let table = try FakeTable(party: ["bren": "Bren", "kit": "Kit"], tape.prefix(3) + [ask])
             defer { table.stop() }
-            let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+            let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), "-appearance", appearance)
             app.buttons["link.last"].tap()
             XCTAssertTrue(readToTheMoves(app))
             app.buttons["bar.land-plot"].tap()
@@ -28,9 +27,10 @@ final class YardMarksTests: AppTestCase {
             XCTAssertTrue(values[0].hasPrefix("looking toward: a hare's squeal, close to it"), values[0])
             XCTAssertTrue(values[1].hasPrefix("looking toward: a hare's squeal, "), values[1])
             XCTAssertFalse(values[1].contains("close to it"), values[1])
-            keep(app, "a squeal in the yard, \(appearance == .dark ? "dark" : "light")")
+            keep(app, "a squeal in the yard, \(appearance)")
+            app.pinch(withScale: 0.5, velocity: -1)
+            keep(app, "the whole yard, \(appearance)")
             app.terminate()
         }
-        XCUIDevice.shared.appearance = .light
     }
 }
