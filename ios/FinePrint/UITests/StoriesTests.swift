@@ -59,6 +59,22 @@ final class StoriesTests: AppTestCase {
         XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience))
     }
 
+    /// The phone put away while the table is on its way: the way back goes on when it is taken up again.
+    func testAPhonePutAwayWhileAStoryOpensStillOpensIt() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-wait", "\(Int(patience) * 4)", "-uitest-last", try table.start())
+        leaves(app, by: app.buttons["link.last"])
+        table.keepsSilent(true)
+        app.buttons["stories.continue"].tap()
+        XCTAssertTrue(settles { app.staticTexts["link.line"].label == "Opening your story…" })
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: patience))
+        table.keepsSilent(false)
+        app.activate()
+        XCTAssertTrue(readToTheMoves(app), "with no second tap on Continue")
+    }
+
     /// Sits down by this button, sees the story begin, and leaves the table for Your stories.
     private func leaves(_ app: XCUIApplication, by button: XCUIElement) {
         XCTAssertTrue(button.waitForExistence(timeout: patience))

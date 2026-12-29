@@ -89,22 +89,25 @@ struct StoriesScreen: View {
 
     /// Continue, and when it was played; or why it did not open, and what can be done (L6).
     private func going(_ story: Story) -> some View {
-        VStack(spacing: 10) {
+        let quiet = flow.back.trouble != nil
+        return VStack(spacing: 10) {
             if flow.back.trouble != .gone {
                 Button {
                     flow.goBack(to: story.id)
                 } label: {
-                    Text(flow.back.trouble == nil ? words.goOn : words.tryAgain).font(.headline)
+                    // Quiet once the Mac did not answer: waking it comes first, and the accent would say press here.
+                    Text(quiet ? words.tryAgain : words.goOn).font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 56)
-                        .foregroundStyle(Theme.onAccent).background(Theme.accent, in: Capsule())
+                        .foregroundStyle(quiet ? Theme.ink : Theme.onAccent)
+                        .background(quiet ? Theme.fill2 : Theme.accent, in: Capsule())
                 }
-                .buttonStyle(PressStyle(in: Capsule(), on: .other))
+                .buttonStyle(PressStyle(in: Capsule(), on: quiet ? .fill : .other))
                 .disabled(opening)
                 .opacity(opening ? 0.5 : 1)
                 .accessibilityIdentifier("stories.continue")
             }
-            Text(note(story)).font(flow.back.trouble == nil ? .footnote : .subheadline)
-                .foregroundStyle(flow.back.trouble == nil ? Theme.ink3 : Theme.ink2).multilineTextAlignment(.center)
+            Text(note(story)).font(quiet ? .subheadline : .footnote)
+                .foregroundStyle(quiet ? Theme.ink2 : Theme.ink3).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stories.note")
             if let trouble = flow.back.trouble {
