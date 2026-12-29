@@ -34,6 +34,11 @@ enum StoryItem: Identifiable {
         }
     }
 
+    /// Whose line the row is held open for.
+    var waits: WaitingScreen.Row? {
+        if case .waiting(let row) = self { row } else { nil }
+    }
+
     /// A place's picture, which rises into the top bar's room when it opens the story.
     var picture: Bool {
         if case .line(let line, _, _) = self { line.picture != nil } else { false }

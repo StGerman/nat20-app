@@ -2,13 +2,14 @@ import Foundation
 import Network
 
 /// A table on 127.0.0.1 for the UI tests (picture-book system design §8): it plays a recorded tape's
-/// messages to every seat socket that opens, as the table's `WebSeat` sends them, and ignores what the
-/// seat says back. The simulator's app reaches it on the Mac's own loopback.
+/// messages to every seat socket that opens, as the table's `WebSeat` sends them, and keeps what the
+/// seat says back without answering it. The simulator's app reaches it on the Mac's own loopback.
 final class FakeTable: @unchecked Sendable {
     let token = "0123456789abcdef0123456789abcdef"
     private let listener: NWListener
     private var frames: [Data]
     private var connections: [NWConnection] = []
+    private var said: [String] = []
     private let queue = DispatchQueue(label: "fake-table")
 
     /// Plays the tape's messages up to, not including, line `upTo`.
@@ -58,6 +59,9 @@ final class FakeTable: @unchecked Sendable {
         }
     }
 
+    /// What the seat has sent since the table opened, in order.
+    var heard: [String] { queue.sync { said } }
+
     func stop() {
         listener.cancel()
         queue.sync { connections.forEach { $0.cancel() } }
@@ -76,9 +80,10 @@ final class FakeTable: @unchecked Sendable {
         connection.send(content: frame, contentContext: context, isComplete: true, completion: .idempotent)
     }
 
-    /// Reads and drops what the seat sends (`resume`, `intent`), so the socket stays open.
+    /// Reads what the seat sends (`resume`, `intent`), so the socket stays open.
     private func receive(_ connection: NWConnection) {
-        connection.receiveMessage { [weak self] _, _, _, error in
+        connection.receiveMessage { [weak self] frame, _, _, error in
+            if let frame { self?.said.append(String(bytes: frame, encoding: .utf8) ?? "") }
             if error == nil { self?.receive(connection) }
         }
     }

@@ -11,6 +11,8 @@ struct TableScreen: View {
     let leave: () -> Void
     let settings: () -> Void
     @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
+    @AppStorage(Preferences.narratorModel) private var narratorModel: String?
+    @AppStorage(Preferences.playersEffort) private var playersEffort: Wire.PlayersEffort?
     @AppStorage(Preferences.textSpeed) private var speed = TextSpeed.usual
     @AppStorage(Preferences.animationSpeed) private var animationSpeed = AnimationSpeed.usual
     @AppStorage(Preferences.lightEndTurn) private var lightEndTurn = true
@@ -67,7 +69,8 @@ struct TableScreen: View {
             // Signed out in Settings mid-game: the relay stops its calls and the table hears it now.
             if now == .signedOut { store.carrier.signedOut() }
         }
-        .onChange(of: voice) { _, now in store.choose(now) }
+        .onChange(of: voice) { _, _ in store.choose(Preferences.voiceChoice) }
+        .onChange(of: [narratorModel, playersEffort?.rawValue]) { _, _ in store.choose(Preferences.minds) }
         .onChange(of: speed, initial: true) { _, now in store.view.speed = now }
         .onChange(of: store.view.mapSeen) { _, _ in store.mapOpened() }
     }

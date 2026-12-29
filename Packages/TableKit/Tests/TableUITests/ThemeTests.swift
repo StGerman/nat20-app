@@ -22,7 +22,7 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
 }
 
 @Test func everyMarkHasAFile() {
-    #expect(TableUI.Mark.allCases.count == 31)
+    #expect(TableUI.Mark.allCases.count == 33)
 }
 
 /// A face is asked for by its handle, then by the handle without its number, as the table's `faceFiles` serves it.
@@ -41,8 +41,8 @@ func aRollIsNamedByItsNumber(_ language: String, _ name: String) {
     let label = Label(x: 0, y: 0, anchor: "middle", text: nil)
     let hero = YardToken(handle: "bren", name: "Bren", kind: nil, x: 10, y: 10, cls: "me", title: "Bren", label: label)
     let wolf = YardToken(handle: "wolf_1", name: "Wolf", kind: nil, x: 10, y: 0, cls: "hostile", title: "Wolf", label: label)
-    #expect(TableWords("en").whereFrom(hero, to: wolf, reach: 30) == "10 ft north, within reach")
-    #expect(TableWords("ru").whereFrom(hero, to: wolf, reach: 5) == "10 фт, север, дальше хода")
+    #expect(TableWords("en").whereFrom(hero, x: wolf.x, y: wolf.y, reach: 30) == "10 ft north, within reach")
+    #expect(TableWords("ru").whereFrom(hero, x: wolf.x, y: wolf.y, reach: 5) == "10 фт, север, дальше хода")
 }
 
 /// Past three, the rolls after the first go by number only.

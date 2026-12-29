@@ -87,6 +87,35 @@ private func narration(_ seq: Int) -> String {
         #expect(screen?.view.stage == nil)
     }
 
+    /// Every d20 the hero rolls goes on the stage: `own` marks only those of the player's turn in a fight, and a
+    /// check out of one comes without it. Initiative stays off: it comes before the fight it opens.
+    @Test func everyRollOfTheHerosGoesOnTheStage() throws {
+        let tape = try Goldens.lines("the-way-back-ru.tape.jsonl").reduce(into: Data()) { $0 += $1 + [10] }
+        var view = PageView()
+        var thrown: [String] = []
+        for action in try Tape.read(tape).map(Action.init) {
+            view = view.reduce(action)
+            if let roll = view.stage.flatMap({ view.rolls[$0] }) {
+                #expect(roll.by == view.me)
+                thrown.append(roll.kind)
+                view = view.settled()
+            }
+        }
+        #expect(thrown == ["skill_check", "attack", "skill_check"])
+        #expect(view.rolls.values.contains { $0.by == view.me && $0.kind == "initiative" })
+    }
+
+    /// The engine words a roll in English only, and a Russian table's own line names it anyway.
+    @Test func aRollSheetInRussianHasNoEnglish() throws {
+        for (tape, title) in [("yard.tape.jsonl", "Bren · an attack roll vs "), ("night-wolves-ru.tape.jsonl", "Брен")] {
+            let lines = try Goldens.lines(tape).reduce(into: Data()) { $0 += $1 + [10] }
+            let view = try Tape.read(lines).map(Action.init).reduce(PageView()) { $0.reduce($1) }
+            let roll = try #require(view.rolls.values.first { $0.by == view.me && $0.kind == "attack" })
+            #expect(tape.contains("-ru") ? view.title(of: roll) == title : view.title(of: roll).hasPrefix(title))
+            #expect(roll.text.hasPrefix(roll.roller))
+        }
+    }
+
     /// `settle` clears only the roll it names: a newer roll on the stage stays until it was shown.
     @Test func settleNamesItsRoll() async throws {
         let feed = Feed()

@@ -77,14 +77,16 @@ extension PageView {
         var page = self
         if let card = page.card { page.card = onCard(card, event) }
         let roll = rollOf(event)
-        if let roll { page.rolls[roll.id] = roll }
+        if let roll {
+            page.rolls[roll.id] = roll
+            // `own` is the human's turn in a fight. A check out of one and a saving throw are the hero's too.
+            // Not Initiative: it comes before the fight it opens, and its die would tell of the fight first.
+            let heros = roll.own || roll.by == me && roll.kind != "initiative"
+            if heros, !roll.d20.isEmpty { page.stage = roll.id }
+        }
         let row = factOf(event)
         // The human's own line shows at once, its roll on the stage first; others' wait for their narration.
-        if event.body["own"]?.truthy == true {
-            page = page.add(row.map { [$0] } ?? [])
-            if let roll, !roll.d20.isEmpty { page.stage = roll.id }
-            return page
-        }
+        if event.body["own"]?.truthy == true { return page.add(row.map { [$0] } ?? []) }
         if let row { page.held = joined(page.held, [row], page.rolls) }
         return page
     }
