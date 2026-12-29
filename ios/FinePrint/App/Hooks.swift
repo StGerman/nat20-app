@@ -32,6 +32,7 @@ enum Hooks {
 
     /// Where the stories are kept: the app's own folder, or an empty one of its own under a UI test.
     static func stories() -> StoryFolder {
+        if let seed = value("-uitest-stories") { return StoryFolder(URL(filePath: seed)) }
         if testing { return StoryFolder(URL.temporaryDirectory.appending(path: "stories-\(UUID().uuidString)")) }
         return StoryFolder(URL.applicationSupportDirectory.appending(path: "stories", directoryHint: .isDirectory))
     }
@@ -42,6 +43,7 @@ enum Hooks {
             if testing {
                 var values: [SecretKey: String] = [:]
                 if signedIn { values[.refresh] = "uitest" }
+                values[.stories] = value("-uitest-links")
                 if let lastTable { values[.lastTable] = lastTable }
                 return MemoryStore(values)
             }
