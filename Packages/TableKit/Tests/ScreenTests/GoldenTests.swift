@@ -34,8 +34,9 @@ let swiftOnly: Set<String> = [
     "fights", "fightWaits",
     // What was told before the phone caught up, and is not written out word by word (decision 46, `FeedTests`).
     "toldBefore",
-    // Which of two dice counts (decision 55, `StageTests`).
-    "kept",
+    // Which of two dice counts, and the die on the stage for every roll of the hero's, where the page's was for
+    // those of their own turn in a fight (decision 55, `StageTests`).
+    "kept", "stage",
 ]
 
 /// The first path where two values differ, or nil when they are the same.

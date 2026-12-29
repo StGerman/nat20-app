@@ -111,7 +111,9 @@ struct StoryView: View {
     /// What the pen has come to, then the row held open for whoever comes next.
     private var items: [StoryItem] {
         let told = StoryItem.all(screen, heldFrom: heldFrom)
-        guard !state.pen.writes(told), heldFrom == nil, let row = screen.waiting?.row else { return state.pen.page(told) }
+        // The player's die holds back a line that has not come yet: the row open for it stays.
+        let open = heldFrom == nil || heldFrom == screen.view.next
+        guard !state.pen.writes(told), open, let row = screen.waiting?.row else { return state.pen.page(told) }
         return state.pen.page(told) + [.waiting(row)]
     }
 

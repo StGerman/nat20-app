@@ -87,6 +87,24 @@ private func narration(_ seq: Int) -> String {
         #expect(screen?.view.stage == nil)
     }
 
+    /// Every d20 the hero rolls goes on the stage: `own` marks only those of the player's turn in a fight, and a
+    /// check out of one comes without it. Initiative stays off: it comes before the fight it opens.
+    @Test func everyRollOfTheHerosGoesOnTheStage() throws {
+        let tape = try Goldens.lines("the-way-back-ru.tape.jsonl").reduce(into: Data()) { $0 += $1 + [10] }
+        var view = PageView()
+        var thrown: [String] = []
+        for action in try Tape.read(tape).map(Action.init) {
+            view = view.reduce(action)
+            if let roll = view.stage.flatMap({ view.rolls[$0] }) {
+                #expect(roll.by == view.me)
+                thrown.append(roll.kind)
+                view = view.settled()
+            }
+        }
+        #expect(thrown == ["skill_check", "attack", "skill_check"])
+        #expect(view.rolls.values.contains { $0.by == view.me && $0.kind == "initiative" })
+    }
+
     /// `settle` clears only the roll it names: a newer roll on the stage stays until it was shown.
     @Test func settleNamesItsRoll() async throws {
         let feed = Feed()

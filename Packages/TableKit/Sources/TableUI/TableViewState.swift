@@ -172,11 +172,33 @@ public final class TableViewState {
         tell(story, at: now)
     }
 
-    /// The line id the story waits at: a new place, or the player's own roll while its die still turns.
+    /// The line id the story waits at: a new place, or the player's own roll until its die has stopped.
     func held(_ screen: Screen) -> Int? {
-        guard let roll = screen.view.stage, roll != stoppedOn, let line = screen.view.story.last(where: { $0.rolls.contains(roll) })?.id
-        else { return heldFrom }
-        return min(line, heldFrom ?? line)
+        guard dieTurns(screen), let roll = screen.view.stage, !placeWaits(before: roll, screen) else { return heldFrom }
+        let (story, at) = (screen.view.story, Self.told(roll, screen))
+        // Nobody has told it yet: the next line will.
+        return at < story.count ? story[at].id : screen.view.next
+    }
+
+    /// The roll whose die is on the tile, or goes there now. On the player's turn in a fight that is at once:
+    /// they have just acted. Any other roll of theirs comes when all that was told before it is read.
+    func thrown(_ screen: Screen) -> RollToken? {
+        guard let roll = screen.view.stage, let token = screen.view.rolls[roll] else { return nil }
+        if token.own || roll == tileRoll { return token }
+        return placeWaits(before: roll, screen) || stand.waits || writes(screen) ? nil : token
+    }
+
+    /// A new place that came before this roll still waits for the reader.
+    private func placeWaits(before roll: String, _ screen: Screen) -> Bool {
+        guard let heldFrom, let place = screen.view.story.firstIndex(where: { $0.id == heldFrom }) else { return false }
+        return place < Self.told(roll, screen)
+    }
+
+    /// Where in the story this roll is told, with the place those words open; the story's end while it is not.
+    private static func told(_ roll: String, _ screen: Screen) -> Int {
+        let story = screen.view.story
+        guard let at = story.lastIndex(where: { $0.rolls.contains(roll) }) else { return story.count }
+        return at > 0 && story[at - 1].beat == .plate ? at - 1 : at
     }
 
     /// The player's own die is on its way: nothing in the dock speaks before it has stopped.
