@@ -13,8 +13,6 @@ public struct TitlePage<Foot: View>: View {
     let doodle: String?
     let art: ArtCache?
     let foot: Foot
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var drawn = false
 
     public init(name: String, line: String, busy: Bool = false, @ViewBuilder foot: () -> Foot) {
         (self.name, self.line, self.busy, self.foot) = (name, line, busy, foot())
@@ -29,22 +27,37 @@ public struct TitlePage<Foot: View>: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 20) {
-                TitleMark(doodle: doodle, art: art)
-                Text(name).font(Typeface.title).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
-                hairline
-                Text(line).font(Typeface.line).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("link.line")
-            }
-            .padding(.horizontal, 32)
-            .padding(.top, 118)
+            TitleHead(name: name, line: line, busy: busy) { TitleMark(doodle: doodle, art: art) }
+                .padding(.horizontal, 32)
+                .padding(.top, 118)
             Spacer(minLength: 24)
             foot
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.ground.ignoresSafeArea())
+    }
+}
+
+/// The centred block of a title page: what stands over the name, the name, the hairline and the told line.
+struct TitleHead<Above: View>: View {
+    let name: String
+    let line: String
+    let busy: Bool
+    var font = Typeface.title
+    @ViewBuilder let above: Above
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var drawn = false
+
+    var body: some View {
+        VStack(spacing: 20) {
+            above
+            Text(name).font(font).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            hairline
+            Text(line).font(Typeface.line).foregroundStyle(Theme.ink2).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("link.line")
+        }
     }
 
     /// The rule, and the accent growing from its middle and back while the phone is busy.
@@ -95,6 +108,33 @@ private struct TitleMark: View {
             // that one must not put the other theme's figure over the new one.
             if Task.isCancelled { return }
             if let fetched { image = fetched } else { missing = true }
+        }
+    }
+}
+
+/// The head of a story the player left (nat20-table `docs/design/your-stories-design.md`): the title page's
+/// block with the drawing of the last place over the name, or the quill when there is none.
+public struct StoryHead: View {
+    let name: String
+    let line: String
+    let busy: Bool
+    let drawing: CGImage?
+
+    public init(name: String, line: String, busy: Bool, drawing: CGImage?) {
+        (self.name, self.line, self.busy, self.drawing) = (name, line, busy, drawing)
+    }
+
+    public var body: some View {
+        TitleHead(name: name, line: line, busy: busy, font: Typeface.titleSmall) {
+            Group {
+                if let drawing {
+                    Image(decorative: drawing, scale: 1).resizable().scaledToFit()
+                } else {
+                    Image("quill", bundle: .module).resizable().scaledToFit()
+                }
+            }
+            .frame(height: 124)
+            .accessibilityHidden(true)
         }
     }
 }

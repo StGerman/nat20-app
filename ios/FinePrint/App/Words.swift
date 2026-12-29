@@ -34,6 +34,7 @@ struct Words {
     let phoneSignedOut: String
     let otherPhone: String
     let oldApp: String
+    let stories: StoriesWords
     let settings: SettingsWords
 
     /// The phone's first preferred language, not `Locale.current`: the app ships no localization
@@ -75,6 +76,7 @@ struct Words {
         phoneSignedOut: "Войди в ChatGPT, чтобы стол мог продолжить.",
         otherPhone: "Этот стол теперь ведёт другой телефон.",
         oldApp: "Стол на Mac новее этого приложения. Обнови «Мелкий шрифт».",
+        stories: .russian,
         settings: .russian
     )
 
@@ -107,6 +109,7 @@ struct Words {
         phoneSignedOut: "Sign in with ChatGPT so the table can go on.",
         otherPhone: "Another phone carries this table now.",
         oldApp: "The table on the Mac is newer than this app. Update Fine Print.",
+        stories: .english,
         settings: .english
     )
 }

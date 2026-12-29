@@ -3,6 +3,7 @@ import PhoneLine
 import Relay
 import Screen
 import Seat
+import Stories
 import SwiftUI
 import TableLink
 import TableUI
@@ -46,9 +47,12 @@ final class TableStore {
     private var lifecycle: Task<Void, Never>?
     /// The player left: nothing starts the sockets again.
     private var stopped = false
+    /// Hears every screen shown, and writes the story down.
+    private let shelf: Shelf
 
-    init(link: TableLink, account: Account) {
+    init(link: TableLink, account: Account, shelf: Shelf) {
         self.link = link
+        self.shelf = shelf
         let (leaving, leave) = AsyncStream<PhoneLine.Left>.makeStream()
         let line = PhoneLine(link: link, onLeft: { leave.yield($0) })
         self.line = line
@@ -156,6 +160,7 @@ final class TableStore {
     /// The player left: both sockets close and stay closed.
     func stop() {
         stopped = true
+        shelf.letGo(of: art)
         listening?.cancel()
         hearingLeft?.cancel()
         drawing?.cancel()
@@ -210,6 +215,7 @@ final class TableStore {
         if self.screen == nil, let run = screen.view.hello?.hello.run { view.mapSeen = MapSeen.contains(run) }
         self.screen = screen
         if view.mapSeen, let run = screen.view.hello?.hello.run { MapSeen.add(run) }
+        shelf.tell(screen, from: link, art: art)
     }
 
     /// One outage, one timer: retries in between keep it running, and only a socket back online ends it.

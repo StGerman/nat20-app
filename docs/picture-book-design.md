@@ -827,6 +827,7 @@ On 2026-12-28, after a designer he knows advised a look at micro-interactions, f
 | 66 | Which sound for a turn, a success and a healing, three of each on the page | Knock, steel, one vial and a breath: «Берем вот это как дефол остальное относим в settings» (his screenshot of the page; §8.2). The third is his own from the start: «для лечения сделай "одна склянка + выдох"» | Dice and tankards; his own for the healing |
 | 67 | Whose volume the pen has | «Берем громность от музыки не от вещей» (§8.2) | That of the things |
 | 68 | How the map shows that a creature noticed a sound | An arrow on the token's rim, pointing at it: «А. Стрелка на ободе», drawn on the yard (§7.3; nat20-table decision 0171) | An ear badge on the token: it says who, not where they look |
+| 69 | What a returning player opens the app on (2026-12-29) | The story played last as the page, the others as lines under it: «Последняя история», the canvas's page "Lobby", board A (spec §5.3a; nat20-table `docs/design/your-stories-design.md`) | See decision 0175 there |
 
 What they rest on, each page opened on 2026-12-28:
 

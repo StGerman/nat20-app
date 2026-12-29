@@ -5,11 +5,13 @@ import Network
 /// messages to every seat socket that opens, as the table's `WebSeat` sends them, and keeps what the
 /// seat says back without answering it. The simulator's app reaches it on the Mac's own loopback.
 final class FakeTable: @unchecked Sendable {
-    let token = "0123456789abcdef0123456789abcdef"
+    /// Its own, as every table's: the phone tells its stories apart by it.
+    let token = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
     private let listener: NWListener
     private var frames: [Data]
     private var connections: [NWConnection] = []
     private var said: [String] = []
+    private var silent = false
     private let queue = DispatchQueue(label: "fake-table")
 
     /// Plays the tape's messages up to, not including, line `upTo`.
@@ -33,6 +35,7 @@ final class FakeTable: @unchecked Sendable {
 
     private init(lines: [Data]) throws {
         let parameters = NWParameters.tcp
+        parameters.allowLocalEndpointReuse = true
         let socket = NWProtocolWebSocket.Options()
         socket.autoReplyPing = true
         parameters.defaultProtocolStack.applicationProtocols.insert(socket, at: 0)
@@ -59,6 +62,9 @@ final class FakeTable: @unchecked Sendable {
         }
     }
 
+    /// Silent, the table takes a seat and tells it nothing: one on its way that is not here yet.
+    func keepsSilent(_ silent: Bool) { queue.sync { self.silent = silent } }
+
     /// What the seat has sent since the table opened, in order.
     var heard: [String] { queue.sync { said } }
 
@@ -71,7 +77,7 @@ final class FakeTable: @unchecked Sendable {
         connections.append(connection)
         connection.start(queue: queue)
         receive(connection)
-        for frame in frames { send(frame, on: connection) }
+        if !silent { for frame in frames { send(frame, on: connection) } }
     }
 
     private func send(_ frame: Data, on connection: NWConnection) {

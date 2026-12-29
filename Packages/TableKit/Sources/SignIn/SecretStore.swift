@@ -1,8 +1,8 @@
 import Foundation
 import Security
 
-/// The few values kept between launches: the host id, the client id, the refresh token, and the last
-/// table's link with its tokens (picture-book system design §9). Never printed, never logged, never on a wire.
+/// The few values kept between launches: the host id, the client id, the refresh token, and the links of
+/// the last table and of the stories, with their tokens (picture-book system design §9). Never printed, never logged, never on a wire.
 public protocol SecretStore: Sendable {
     func get(_ key: SecretKey) -> String?
     /// Writes the value, or removes it when nil. Throws when the store refused.
@@ -15,6 +15,8 @@ public enum SecretKey: String, CaseIterable, Sendable {
     case refresh
     /// The last table's link: its seat and relay tokens live only as long as that run, but a token is a token.
     case lastTable = "last_table"
+    /// The links of the stories the phone keeps, by the run's id, as JSON.
+    case stories
 }
 
 public struct KeychainError: Error, Equatable, CustomStringConvertible {

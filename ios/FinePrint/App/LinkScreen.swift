@@ -10,6 +10,8 @@ struct LinkScreen: View {
     let lastTable: TableLink?
     let sit: (TableLink) -> Void
     let settings: () -> Void
+    /// The way back to Your stories, when there are any.
+    var back: (() -> Void)?
     @State private var scanning = false
     /// The table a scan found: the player sits once the camera has closed.
     @State private var found: TableLink?
@@ -33,7 +35,8 @@ struct LinkScreen: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 16)
         }
-        .overlay(alignment: .topTrailing) { top.padding(.horizontal, 12) }
+        .overlay(alignment: .topTrailing) { SettingsButton(settings: settings).padding(.horizontal, 12) }
+        .overlay(alignment: .topLeading) { goBack.padding(.horizontal, 12) }
         // Back from the phone's Settings with the camera allowed: the screen is as it was.
         .onChange(of: phase) { _, now in
             if now == .active, refused { refused = Camera.status != .authorized }
@@ -41,14 +44,16 @@ struct LinkScreen: View {
         .fullScreenCover(isPresented: $scanning, onDismiss: sitFound) { scanner }
     }
 
-    private var top: some View {
-        Button(action: settings) {
-            Label(words.settings.title, systemImage: "gearshape").font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14).frame(height: 44)
+    @ViewBuilder private var goBack: some View {
+        if let back {
+            Button(action: back) {
+                Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
+            }
+            .foregroundStyle(Theme.ink)
+            .glassButton(in: Circle())
+            .accessibilityLabel(words.stories.back)
+            .accessibilityIdentifier("link.back")
         }
-        .foregroundStyle(Theme.ink)
-        .glassButton(in: Capsule())
-        .accessibilityIdentifier("link.settings")
     }
 
     private func reach(_ link: TableLink) {
@@ -101,6 +106,21 @@ struct LinkScreen: View {
     private func openSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
+    }
+}
+
+/// Settings, at the top right of the screens before a table.
+struct SettingsButton: View {
+    let settings: () -> Void
+
+    var body: some View {
+        Button(action: settings) {
+            Label(Words.current.settings.title, systemImage: "gearshape").font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14).frame(height: 44)
+        }
+        .foregroundStyle(Theme.ink)
+        .glassButton(in: Capsule())
+        .accessibilityIdentifier("link.settings")
     }
 }
 

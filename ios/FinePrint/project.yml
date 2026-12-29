@@ -81,6 +81,8 @@ targets:
       - package: TableKit
         product: TableLink
       - package: TableKit
+        product: Stories
+      - package: TableKit
         product: Relay
       - package: TableKit
         product: Seat

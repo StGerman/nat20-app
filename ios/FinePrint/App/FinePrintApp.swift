@@ -51,7 +51,8 @@ struct FinePrintApp: App {
         // Signed in and starting: the title page, its hairline drawing, nothing to press yet.
         case .starting: TitlePage(name: words.appName, line: "", busy: true) { EmptyView() }
         case .signedOut: SignInScreen(account: flow.account)
-        case .link: LinkScreen(lastTable: flow.lastTable, sit: flow.sit(at:)) { sheet = .settings }
+        case .link where flow.page != nil: StoriesScreen(flow: flow) { sheet = .settings }
+        case .link: LinkScreen(lastTable: flow.shelf.lastTable, sit: flow.sit(at:), settings: { sheet = .settings })
         case .table(let store):
             // A new link is a new table: a new screen, with its own sockets.
             TableScreen(
