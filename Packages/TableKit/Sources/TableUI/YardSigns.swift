@@ -1,0 +1,99 @@
+import Screen
+import SwiftUI
+
+/// What is heard or seen at a place of the yard, who minds it and who went to it (nat20-table decision
+/// 0171, design §7.3). Nothing here moves: the arrow and the line say it standing still.
+extension YardDrawing {
+    /// A sound or a sight: a dashed ring in the map's ink, so it reads as no real thing, and its name.
+    @ViewBuilder func sign(_ mark: YardMark) -> some View {
+        let size = 3.6 * marks
+        (mark.heard ? Mark.audioLines : Mark.picture).image.resizable().scaledToFit()
+            .frame(width: size * 0.53, height: size * 0.53)
+            .frame(width: size, height: size)
+            .foregroundStyle(Theme.mapInk)
+            .background(Theme.ground.opacity(0.78), in: Circle())
+            .overlay(Circle().strokeBorder(Theme.mapInk, style: StrokeStyle(lineWidth: 2, dash: [4, 3])))
+            .position(at(mark.x, mark.y))
+            .accessibilityElement()
+            .accessibilityLabel(TableWords(language).sign(mark))
+            .accessibilityIdentifier("where.mark.\(mark.handle)")
+        label(
+            mark.label, of: (mark.x, mark.y), text: mark.name, color: Theme.mapInk, font: .system(size: nameSize, weight: .semibold))
+    }
+
+    /// The way a token took to a mark: dashes from the open ring where it set out to where it stands.
+    @ViewBuilder func wayTaken(_ token: YardToken) -> some View {
+        if let way = token.way {
+            let (from, to) = (at(way.x, way.y), at(token.x, token.y))
+            let color = ring(token.cls).opacity(0.75)
+            Path { path in
+                path.move(to: from)
+                path.addLine(to: to)
+            }
+            .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 6]))
+            .accessibilityHidden(true)
+            Circle().strokeBorder(color, style: StrokeStyle(lineWidth: 2, dash: [3, 3])).frame(width: 12, height: 12).position(from)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// A filled arrow on a token's rim, in the ring's colour, pointing at the mark the token minds.
+struct HeedArrow: View {
+    let heed: Heed
+    /// From the token's middle to its rim, in points.
+    let rim: CGFloat
+    let color: Color
+
+    var body: some View {
+        let arrow = Self.path(heed, rim: rim)
+        ZStack {
+            arrow.fill(color)
+            arrow.stroke(Theme.ground, style: StrokeStyle(lineWidth: 1.2, lineJoin: .round))
+        }
+        .frame(width: rim * 4, height: rim * 4)
+        .accessibilityHidden(true)
+    }
+
+    /// The arrow in a square four rims wide, the token's middle at its centre: half as wide as the
+    /// token, its foot under the ring, its tip less than a third of the token past it.
+    static func path(_ heed: Heed, rim: CGFloat) -> Path {
+        let (dx, dy) = (CGFloat(heed.dx), CGFloat(heed.dy))
+        func point(_ along: CGFloat, _ across: CGFloat) -> CGPoint {
+            CGPoint(x: rim * (2 + dx * along - dy * across), y: rim * (2 + dy * along + dx * across))
+        }
+        return Path { path in
+            path.move(to: point(0.95, -0.5))
+            path.addLine(to: point(1.63, 0))
+            path.addLine(to: point(0.95, 0.5))
+            path.closeSubpath()
+        }
+    }
+}
+
+extension TableWords {
+    private var russian: Bool { rollNo.hasPrefix("Бросок") }
+
+    /// A mark, for VoiceOver: heard or seen there, and what.
+    func sign(_ mark: YardMark) -> String {
+        if russian { return mark.heard ? "Здесь слышно: \(mark.name)" : "Здесь видно: \(mark.name)" }
+        return mark.heard ? "Heard here: \(mark.name)" : "Seen here: \(mark.name)"
+    }
+
+    /// Where someone stands and what they look toward, for VoiceOver: what the arrow, the line and the
+    /// place on the plan say to the eye.
+    func onTheYard(_ token: YardToken, from hero: YardToken, reach: Double) -> String {
+        let place = token.cls == "me" ? "" : whereFrom(hero, to: token, reach: reach)
+        return [minds(token), place].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    private func minds(_ token: YardToken) -> String {
+        if let heed = token.heed {
+            let near = token.way?.mark == heed.mark
+            if russian { return "смотрит туда, где \(heed.mark)\(near ? ", уже рядом" : "")" }
+            return "looking toward: \(heed.mark)\(near ? ", close to it" : "")"
+        }
+        guard let way = token.way else { return "" }
+        return russian ? "стоит там, где \(way.mark)" : "standing by: \(way.mark)"
+    }
+}

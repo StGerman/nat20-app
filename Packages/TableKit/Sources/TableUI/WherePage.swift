@@ -109,12 +109,12 @@ struct YardDrawing: View {
     static let largestFace: CGFloat = 48
     /// Points per foot for faces, names and the room between them: the plan's own, up to the largest face.
     static func markScale(_ scale: CGFloat) -> CGFloat { min(scale, largestFace / 3.8) }
-    private var marks: CGFloat { Self.markScale(scale) }
+    var marks: CGFloat { Self.markScale(scale) }
     /// A face as wide as the mark the screen placed names around, and names as tall as it sized them.
     private var face: CGFloat { 3.8 * marks }
     /// Names follow the phone's text size too, on top of the zoom (spec E1).
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
-    private var nameSize: CGFloat { 1.3 * marks * 0.85 * textScale }
+    var nameSize: CGFloat { 1.3 * marks * 0.85 * textScale }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -124,12 +124,14 @@ struct YardDrawing: View {
                     .offset(x: (plan.x + shift.x) * scale, y: (plan.y + shift.y) * scale)
             }
             if yard.walk > 0 { walkRing }
+            ForEach(yard.who.filter { $0.way != nil }, id: \.handle) { wayTaken($0) }
             ForEach(Array(yard.anchors.enumerated()), id: \.offset) { _, anchor in
                 Circle().fill(Theme.ink3).frame(width: 7, height: 7).position(at(anchor.x, anchor.y))
                     .accessibilityLabel(anchor.name)
                 label(
                     anchor.label, of: (anchor.x, anchor.y), text: anchor.name, color: Theme.ink3, font: .system(size: nameSize))
             }
+            ForEach(yard.marks ?? [], id: \.handle) { sign($0) }
             ForEach(yard.who, id: \.handle) { token($0) }
             token(yard.me)
         }
@@ -154,12 +156,15 @@ struct YardDrawing: View {
     private func token(_ token: YardToken) -> some View {
         let gone = token.cls.contains("gone") || token.cls.contains("down")
         return Group {
+            if let heed = token.heed {
+                HeedArrow(heed: heed, rim: face / 2, color: ring(token.cls)).position(at(token.x, token.y))
+            }
             Portrait(handle: token.handle, kind: token.kind, name: token.name, size: face, art: art)
                 .overlay(Circle().strokeBorder(ring(token.cls), lineWidth: 2.5))
                 .opacity(gone ? 0.45 : 1)
                 .position(at(token.x, token.y))
                 .accessibilityLabel(token.cls == "me" ? "\(token.title), \(words.text("ui.page.you"))" : token.title)
-                .accessibilityValue(token.cls == "me" ? "" : TableWords(language).whereFrom(yard.me, to: token, reach: yard.walk))
+                .accessibilityValue(TableWords(language).onTheYard(token, from: yard.me, reach: yard.walk))
             label(
                 token.label, of: (token.x, token.y), text: token.label.text ?? token.name,
                 color: token.cls == "me" ? Theme.accent : Theme.ink, font: .system(size: nameSize, weight: .semibold))
@@ -167,7 +172,7 @@ struct YardDrawing: View {
     }
 
     /// The player in the accent, the party in ink, foes in harm, everyone else on a plain line (design §7.3).
-    private func ring(_ cls: String) -> Color {
+    func ring(_ cls: String) -> Color {
         if cls == "me" { return Theme.accent }
         if cls.hasPrefix("party") || cls.hasPrefix("ally") { return Theme.ink }
         if cls.hasPrefix("hostile") { return Theme.harm }
@@ -176,7 +181,7 @@ struct YardDrawing: View {
 
     /// A name on the side of its mark where the screen placed it, as far off as the mark is large: its
     /// baseline there, anchored at its start, middle or end.
-    private func label(_ label: Yard.Name, of mark: (x: Double, y: Double), text: String, color: Color, font: Font) -> some View {
+    func label(_ label: Yard.Name, of mark: (x: Double, y: Double), text: String, color: Color, font: Font) -> some View {
         let place = Self.name(label, of: mark, at: at(mark.x, mark.y), scale: scale)
         // A wash of paper behind each name, so it reads on the painted plan.
         return Text(text).font(font).foregroundStyle(color).fixedSize()
@@ -200,7 +205,7 @@ struct YardDrawing: View {
         return CGPoint(x: point.x + (label.x - mark.x) * marks, y: point.y + (label.y - mark.y) * marks)
     }
 
-    private func at(_ x: Double, _ y: Double) -> CGPoint {
+    func at(_ x: Double, _ y: Double) -> CGPoint {
         let (x, y) = inside(x, y)
         return CGPoint(x: (x + shift.x) * scale, y: (y + shift.y) * scale)
     }

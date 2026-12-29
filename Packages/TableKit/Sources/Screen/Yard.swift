@@ -20,6 +20,9 @@ public struct YardToken: Equatable, Sendable, Encodable {
     public var cls: String
     public var title: String
     public var label: Label
+    /// Swift's own (nat20-table decision 0171): the mark it minds, and the way it took to one.
+    public var heed: Heed?
+    public var way: WayTo?
 }
 
 /// The yard drawn from the engine's positions and the scene's anchors, in feet, north up (`page/screen.ts`).
@@ -45,6 +48,8 @@ public struct Yard: Equatable, Sendable, Encodable {
     /// Swift's own (system design §6.3): the place's painted plan and the ground it covers, in the
     /// yard's feet from its top left; it may reach past the yard's edges (MAP-39, nat20-table #590).
     public var underlay: Underlay?
+    /// Swift's own (nat20-table decision 0171): what is heard or seen somewhere; nil when nothing is.
+    public var marks: [YardMark]?
 
     public struct Underlay: Equatable, Sendable, Encodable {
         public var light: String
@@ -104,42 +109,55 @@ extension PageView {
         // Swift keeps no key order: the creatures go in their handles' order, as the goldens replay them.
         let who = (positions["creatures"]?.object ?? [:]).sorted { $0.key < $1.key }.map { ($0.key, Feet($0.value)) }
         let anchors = (positions["anchors"]?.array ?? []).map { ($0, Feet($0["position_ft"])) }
+        let seen = SeenMarks(positions)
         let walk = walkLeft
-        let xs = [mine.x - walk, mine.x + walk] + who.map(\.1.x) + anchors.map(\.1.x)
-        let ys = [mine.y - walk, mine.y + walk] + who.map(\.1.y) + anchors.map(\.1.y)
+        let xs = [mine.x - walk, mine.x + walk] + who.map(\.1.x) + anchors.map(\.1.x) + seen.places.map(\.x)
+        let ys = [mine.y - walk, mine.y + walk] + who.map(\.1.y) + anchors.map(\.1.y) + seen.places.map(\.y)
         let pad = 8.0
         let (x0, x1) = ((xs.min() ?? 0) - pad, (xs.max() ?? 0) + pad)
         let (y0, y1) = ((ys.min() ?? 0) - pad, (ys.max() ?? 0) + pad)
         // North is up: the engine's y grows away from the viewer, the screen's grows down.
         let frame = YardFrame(x0: x0, y1: y1)
         let names = who.map { shownName($0.0) }
-        let placed = labels(frame, mine: mine, who: zip(who, names).map { ($0.0, $0.1, $1) }, anchors: anchors, words)
+        let placed = labels(frame, mine: mine, who: zip(who, names).map { ($0.0, $0.1, $1) }, anchors: anchors, seen)
         func label(_ key: String, _ text: String? = nil) -> Label {
             let at = placed[key]
             return Label(x: at?.x ?? 0, y: at?.y ?? 0, anchor: at?.anchor ?? "middle", text: text)
         }
-        let you = YardToken(
+        var you = YardToken(
             handle: me, name: named(me), x: frame.x(mine), y: frame.y(mine), cls: "me", title: named(me),
             label: label("who:\(me)", words.text("ui.page.you")))
+        you.mind(seen, at: mine, frame)
         let tokens = zip(who, names).map { pair, name in
-            token(pair.0, name, (frame.x(pair.1), frame.y(pair.1)), label("who:\(pair.0)", name), words)
+            var token = token(pair.0, name, (frame.x(pair.1), frame.y(pair.1)), label("who:\(pair.0)", name), words)
+            token.mind(seen, at: pair.1, frame)
+            return token
         }
         return Yard(
             width: x1 - x0, height: y1 - y0, walk: walk, me: you, who: tokens,
             anchors: anchors.map { anchor, at in
                 let id = anchor["id"]?.string ?? ""
                 return .init(id: id, name: anchor["name"]?.string ?? "", x: frame.x(at), y: frame.y(at), label: label("place:\(id)"))
-            }, underlay: underlay(frame))
+            }, underlay: underlay(frame),
+            marks: seen.all.isEmpty
+                ? nil
+                : seen.all.map {
+                    let sign = label("mark:\($0.handle)", $0.name)
+                    return .init(handle: $0.handle, name: $0.name, heard: $0.heard, x: frame.x($0.at), y: frame.y($0.at), label: sign)
+                })
     }
 
     /// Each name placed where no other name or mark covers it, by its key.
     private func labels(
-        _ frame: YardFrame, mine: Feet, who: [(String, Feet, String)], anchors: [(JSONValue, Feet)], _ words: Words
+        _ frame: YardFrame, mine: Feet, who: [(String, Feet, String)], anchors: [(JSONValue, Feet)], _ seen: SeenMarks
     ) -> [String: Placed] {
         var asks = [
-            LabelAsk(key: "who:\(me)", text: words.text("ui.page.you"), size: 1.3, x: frame.x(mine), y: frame.y(mine), spots: meSpots)
+            LabelAsk(key: "who:\(me)", text: Words(language).text("ui.page.you"), size: 1.3, x: frame.x(mine), y: frame.y(mine), spots: meSpots)
         ]
         asks += who.map { LabelAsk(key: "who:\($0.0)", text: $0.2, size: 1.3, x: frame.x($0.1), y: frame.y($0.1), spots: tokenSpots) }
+        asks += seen.all.map {
+            LabelAsk(key: "mark:\($0.handle)", text: $0.name, size: 1.3, x: frame.x($0.at), y: frame.y($0.at), spots: tokenSpots)
+        }
         asks += anchors.map { anchor, at in
             LabelAsk(
                 key: "place:\(anchor["id"]?.string ?? "")", text: anchor["name"]?.string ?? "", size: 1.3, x: frame.x(at), y: frame.y(at),
@@ -148,6 +166,11 @@ extension PageView {
         let marks =
             [Mark(x: frame.x(mine), y: frame.y(mine), radius: 1.9)] + who.map { Mark(x: frame.x($0.1), y: frame.y($0.1), radius: 1.9) }
             + anchors.map { Mark(x: frame.x($0.1), y: frame.y($0.1), radius: 0.75) }
+            + seen.all.map { Mark(x: frame.x($0.at), y: frame.y($0.at), radius: 1.8) }
+            // The arrow on the rim of whoever minds a mark: the name takes a side it leaves free.
+            + ([(me, mine)] + who.map { ($0.0, $0.1) }).compactMap { handle, at in
+                seen.heed(handle, at: at).map { Mark(x: frame.x(at) + $0.dx * 2.5, y: frame.y(at) + $0.dy * 2.5, radius: 0.8) }
+            }
         return Dictionary(placeLabels(asks, marks).map { ($0.key, $0) }, uniquingKeysWith: { _, last in last })
     }
 
@@ -179,6 +202,14 @@ extension PageView {
     private var walkLeft: Double {
         guard case .moves(_, let prompt, let options) = dock, prompt == .combatTurn else { return 0 }
         return options?.body["budget"]?["movement_ft"]?.number ?? 0
+    }
+}
+
+extension YardToken {
+    /// Takes in the mark it minds and the way it took to one; one who is down or gone looks nowhere.
+    fileprivate mutating func mind(_ seen: SeenMarks, at place: Feet, _ frame: YardFrame) {
+        heed = cls.contains("gone") || cls.contains("down") ? nil : seen.heed(handle, at: place)
+        way = seen.way(handle).map { WayTo(mark: $0.mark, x: frame.x($0.from), y: frame.y($0.from)) }
     }
 }
 
