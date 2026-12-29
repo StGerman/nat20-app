@@ -138,6 +138,31 @@ final class MotionTests: AppTestCase {
         turns(app, "settings.pen", to: "0")
     }
 
+    /// Decision 65: the bass has a volume of its own. Let go, it plays its low note, and the things keep theirs.
+    func testTheMusicHasItsOwnVolume() throws {
+        let table = try FakeTable(party: Tale.party, Tale.told)
+        defer { table.stop() }
+        let app = try sit(at: table)
+        let (effects, music) = (app.sliders["settings.effects"], app.sliders["settings.music"])
+        func percent(_ slider: XCUIElement) -> Int { Int((slider.value as? String ?? "").filter(\.isNumber)) ?? -1 }
+        func open() {
+            app.buttons["table.settings"].tap()
+            for _ in 0..<5 where !inView(music) { app.swipeUp() }
+        }
+        open()
+        let things = percent(effects)
+        XCTAssertGreaterThan(percent(music), 40)
+        for _ in 0..<3 where percent(music) > 40 { music.adjust(toNormalizedSliderPosition: 0.2) }
+        XCTAssertTrue(settles { (1...40).contains(percent(music)) }, "\(percent(music))")
+        XCTAssertEqual(percent(effects), things)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(settles { Set(heard(app).split(separator: " ")) == ["theme-end"] }, heard(app))
+        open()
+        XCTAssertTrue((1...40).contains(percent(music)), "it is kept: \(percent(music))")
+        // About where the app starts, for the tests after this one.
+        music.adjust(toNormalizedSliderPosition: 0.7)
+    }
+
     /// Decision 62: four stops, and the app starts at "fast".
     func testTheAnimationSpeedIsChosenInSettings() throws {
         let table = try FakeTable(party: Tale.party, [Tale.saying(1, "I knock.")])
