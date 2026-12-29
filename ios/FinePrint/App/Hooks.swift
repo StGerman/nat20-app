@@ -16,6 +16,9 @@ enum Hooks {
     /// The camera's permission: `denied` or `authorized`.
     static var camera: String? { value("-uitest-camera") }
 
+    /// How many seconds a story on its way is waited for: a slow simulator must not run out of them.
+    static var wait: Duration? { value("-uitest-wait").flatMap(Int.init).map { .seconds($0) } }
+
     /// What stands a moment to be read, the die and the signature, stands on (`momentsHold`).
     static var momentsHold: Bool { has("-uitest-hold") }
 

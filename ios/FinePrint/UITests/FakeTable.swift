@@ -11,6 +11,7 @@ final class FakeTable: @unchecked Sendable {
     private var frames: [Data]
     private var connections: [NWConnection] = []
     private var said: [String] = []
+    private var silent = false
     private let queue = DispatchQueue(label: "fake-table")
 
     /// Plays the tape's messages up to, not including, line `upTo`.
@@ -60,6 +61,9 @@ final class FakeTable: @unchecked Sendable {
         }
     }
 
+    /// Silent, the table takes a seat and tells it nothing: one on its way that is not here yet.
+    func keepsSilent(_ silent: Bool) { queue.sync { self.silent = silent } }
+
     /// What the seat has sent since the table opened, in order.
     var heard: [String] { queue.sync { said } }
 
@@ -72,7 +76,7 @@ final class FakeTable: @unchecked Sendable {
         connections.append(connection)
         connection.start(queue: queue)
         receive(connection)
-        for frame in frames { send(frame, on: connection) }
+        if !silent { for frame in frames { send(frame, on: connection) } }
     }
 
     private func send(_ frame: Data, on connection: NWConnection) {

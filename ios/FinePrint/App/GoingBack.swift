@@ -26,7 +26,7 @@ final class GoingBack {
     private var asking: Task<Void, Never>?
 
     /// How long a table may take to say hello before the page says that it does not answer.
-    private static let patience = Duration.seconds(10)
+    private static let patience = Hooks.wait ?? .seconds(10)
 
     var opening: Bool { table != nil }
 
