@@ -21,6 +21,8 @@ final class GoingBack {
     private var waiting: Task<Void, Never>?
     /// The table's server said that it does not know the table.
     private var forgotten = false
+    /// The question to that server.
+    private var asking: Task<Void, Never>?
 
     /// How long a table may take to say hello before the page says that it does not answer.
     private static let patience = Duration.seconds(10)
@@ -35,6 +37,7 @@ final class GoingBack {
         waiting = Task {
             let end = await wait(for: table)
             guard !Task.isCancelled else { return }
+            asking?.cancel()
             self.table = nil
             if let end {
                 table.stop()
@@ -49,8 +52,9 @@ final class GoingBack {
     /// Lets go of a table on its way: the app left the screen, or the player went elsewhere.
     func stop() {
         waiting?.cancel()
+        asking?.cancel()
         table?.stop()
-        (waiting, table) = (nil, nil)
+        (waiting, asking, table) = (nil, nil, nil)
     }
 
     /// The page is again the one of the story played last.
@@ -62,14 +66,13 @@ final class GoingBack {
     /// Nil once the table shows something, a refusal and a fault too: those have their own notice.
     private func wait(for table: TableStore) async -> Trouble? {
         let deadline = ContinuousClock.now + Self.patience
-        var asked = false
         while !Task.isCancelled {
             if table.screen != nil || table.fault != nil || table.seatState == .replaced { return nil }
-            if table.seatState == .offline, !asked {
-                asked = true
+            if table.seatState == .offline, asking == nil {
                 // Beside the clock: over a line that is down the question waits with everything else.
-                Task {
-                    if await table.art.isForgotten(), self.table === table { forgotten = true }
+                asking = Task {
+                    let gone = await table.art.isForgotten()
+                    if gone, !Task.isCancelled { forgotten = true }
                 }
             }
             if forgotten { return .gone }
