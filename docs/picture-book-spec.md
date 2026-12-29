@@ -77,7 +77,7 @@ What the player comes back to (2026-12-29; nat20-table `docs/design/your-stories
 - **Y1.** The story played last is the page: the place's drawing, the story's name, "You are Torva, and you left off at the mill yard.", "Continue", and when it was played. The others are lines under it: the hero's face, the name, hero and place, when. A tap on a line opens that story.
 - **Y2.** Only what the player's screen held is kept: name, hero, place, its drawing, the time. The link stays in the Keychain. A story that is over leaves the list; the arrivals book never comes on it.
 - **Y3.** After "Continue" the page stays, its hairline draws, and the table takes the screen once it has something to show.
-- **Y4.** No answer in 10 s: "This story is on your Mac, which does not answer. Wake it, and the story goes on." with "Try again". The Mac's server answers that it does not know the table: "This story is no longer on your Mac: …" and no way to go on.
+- **Y4.** No answer in 10 s: "This story is on your Mac, which does not answer. Wake it, and the story goes on." with a quiet "Try again", since waking the Mac comes first. The Mac's server answers that it does not know the table: "This story is no longer on your Mac: …" and no way to go on.
 - **Y5.** "Take it off the list" stands under both, and in a line's long-press menu. It asks first, but for a story that is gone.
 - **Y6.** "New story" opens Table link, with a way back.
 - **L8.** On the Mac (a `table:` change): the game prints the code where it starts, as well as copying the link as it does today. The code carries the same link, tokens included, and lasts as long as the run.
