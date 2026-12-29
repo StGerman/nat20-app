@@ -1,13 +1,15 @@
 # What auto-merge waits for besides ci-ok (nat20-table decision 0125; green-review dropped by nat20-table 0137):
 #
 # stas-gate: holds a PR that touches a design path, or that has had five 🟠 verdicts (five
-# failed review cycles), until Stas has read it. Any other PR passes at once. A held PR
-# passes once the repository's owner has commented `/lgtm` on it in GitHub, not through the
+# failed review cycles). Any other PR passes at once. A held PR of the owner's passes once Codex has
+# read its head and found nothing (Stas, 2026-12-27), except one that changes the gate itself, a
+# workflow other than ci.yml, or the rules the review goes by, and one with five 🟠: those wait for Stas.
+# Any held PR passes once the repository's owner has commented `/lgtm` on it in GitHub, not through the
 # Claude app (every call the app makes carries `performed_via_github_app`). Any one of his
 # unedited `/lgtm` comments holds for the PR's life, even after later pushes; to take it back
 # he edits or deletes every one (nat20-table decision 0133). The five-🟠 hold needs a `/lgtm` posted
 # after the fifth 🟠.
-# lgtm.yml re-runs this workflow when such a comment arrives.
+# lgtm.yml re-runs this workflow when such a comment or a Codex review arrives.
 #
 # A PR whose commits are all Dependabot's needs no verdict and no /lgtm for .github/
 # (nat20-table Rule 9); Rule 9 still keeps breaking bumps for Stas, who merges those himself.
@@ -31,8 +33,10 @@ permissions:
   contents: read
 
 env:
-  # Paths that need Stas: the brief and designs in docs/, the rules, the agents, CI and this gate.
-  DESIGN_PATHS: '^(docs/|CLAUDE\.md$|\.claude/|\.github/)'
+  # Paths that need a reader: the brief and designs in docs/, the rules, the agents, CI and this gate.
+  DESIGN_PATHS: '^(docs/|AGENTS\.md$|CLAUDE\.md$|\.claude/|\.github/)'
+  # Those of them that Codex may read in Stas's place. The rest decide what a review is worth.
+  CODEX_PATHS: '^(docs/|\.github/workflows/ci\.yml$)'
   # After this many 🟠 verdicts on a PR, a person decides (Stas, 2026-12-11).
   MAX_ORANGE: 5
   # Shell helpers both jobs load with eval.
@@ -62,6 +66,20 @@ env:
         | "\(.submitted_at) \(.id) \(.commit_id) \($v)"' | sort -k1,1 -k2,2n
     }
 
+    # true when the last review of the managed Codex app is of this commit, is over and found nothing.
+    # It is read from the JSON in the app's own summary, the one comment it keeps up to date. The
+    # format is observed, not documented: anything else answers false. As in nat20-table #940.
+    codex_is_clean() {
+      gh api "repos/$REPO/issues/$PR/comments?per_page=100" --paginate --slurp | jq -r --arg head "$HEAD_SHA" '
+        [.[][] | select(.user.id == 199175422 and .user.login == "chatgpt-codex-connector[bot]" and .user.type == "Bot")
+          | (.body // "") | split("\n")
+          | select(.[0] == "<!-- codex-pull-request-review-summary -->") | .[1] // ""]
+        | length == 1 and (.[0]
+            | (capture("^<!-- codex-review-state:v1 (?<state>\\{.*\\}) -->$").state | fromjson | .code_review
+               | .commit_sha == $head and .status == "completed"
+                 and .has_any_findings == false and .has_unresolved_findings == false) // false)' || echo false
+    }
+
 jobs:
   stas-gate:
     name: stas-gate
@@ -72,13 +90,14 @@ jobs:
       pull-requests: read
       issues: read
     steps:
-      - name: Design paths and five 🟠 need Stas's /lgtm
+      - name: Design paths need a clean Codex review or Stas's /lgtm, five 🟠 only his /lgtm
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           OWNER: ${{ github.repository_owner }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           eval "$HELPERS"
@@ -120,6 +139,18 @@ jobs:
           if [ "$orange" -ge "$MAX_ORANGE" ]; then
             echo "$orange 🟠 verdicts on this PR: a person decides now."
             why+="${why:+ }It has $orange 🟠 verdicts."
+          fi
+
+          if [ -z "$lgtm_at" ] && [ "$AUTHOR" = "$OWNER" ] && [ "$orange" -lt "$MAX_ORANGE" ]; then
+            his=$(printf '%s\n' "$design" | grep -vE "$CODEX_PATHS" || true)
+            if [ -n "$his" ]; then
+              wait_for_stas "it changes the gate or the rules of review ($(paste -sd' ' <<<"$his"))."
+            fi
+            if [ "$(codex_is_clean)" = "true" ]; then
+              echo "Codex read $HEAD_SHA and found nothing: passes."
+              exit 0
+            fi
+            wait_for_stas "$why Codex has no clean review of $HEAD_SHA; comment @codex review to ask for one."
           fi
 
           # One /lgtm holds for the PR's life, whatever is pushed or rebased after it (nat20-table decision 0133).
