@@ -122,18 +122,23 @@ private func until(_ check: () -> Bool) async {
         #expect(sockets.all.first?.heard == [#"{"seq":5,"type":"resume"}"#])
     }
 
-    @Test func theChosenVoiceGoesBeforeResumeAndAgainOnAChange() async {
+    @Test func thePlayersChoicesGoBeforeResumeAndAgainOnAChange() async {
         let sockets = Sockets { _ in ScriptedSeat(hello) }
         let seat = SeatClient(
-            url: URL(fileURLWithPath: "/"), lastSeq: { 0 }, voice: { .fireside }, backoff: fast, connect: { _ in sockets.open() })
-        await seat.choose(.plain)
+            url: URL(fileURLWithPath: "/"), lastSeq: { 0 },
+            choices: { [.minds(.init(narratorModel: "gpt-6.3-astra", playersEffort: .high)), .voice(.init(voice: .fireside))] },
+            backoff: fast, connect: { _ in sockets.open() })
+        await seat.choose(.voice(.init(voice: .plain)))
         await seat.start()
         _ = await outputs(of: seat) { $0.count == 3 }
-        await seat.choose(.dare)
+        await seat.choose(.voice(.init(voice: .dare)))
+        await seat.choose(.minds(.init()))
         await seat.stop()
         #expect(
             sockets.all.first?.heard == [
+                #"{"narrator_model":"gpt-6.3-astra","players_effort":"high","type":"minds"}"#,
                 #"{"type":"voice","voice":"fireside"}"#, #"{"seq":0,"type":"resume"}"#, #"{"type":"voice","voice":"dare"}"#,
+                #"{"type":"minds"}"#,
             ])
     }
 

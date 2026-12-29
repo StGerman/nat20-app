@@ -16,12 +16,16 @@ final class Account {
 
     private(set) var status: Status
     let session: SignInSession
+    /// The models the sign-in offers, for the Narrator's in Settings.
+    let models: ModelList
     private var sheet: ASWebAuthenticationSession?
     /// The sheet holds its context provider weakly, so the account keeps it.
     private var anchor: SheetAnchor?
 
-    init(session: SignInSession) {
+    init(session: SignInSession, models: ModelList? = nil) {
         self.session = session
+        let file = URL.cachesDirectory.appending(path: "models.json")
+        self.models = models ?? ModelList(file: file, ask: { try await ModelsClient().models(for: session) })
         status = .unknown
         Task { await check() }
     }
@@ -40,6 +44,7 @@ final class Account {
         Task {
             do {
                 try await run()
+                await models.forget()
                 status = .signedIn
             } catch LoopbackError.ended(Self.closed) {
                 // The player closed the sheet: no failure, the screen returns to its first state (spec S2).
