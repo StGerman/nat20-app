@@ -77,8 +77,6 @@ public struct PageView: Equatable, Sendable, Encodable {
         guard ask?.prompt == .combatTurn else { return nil }
         return "\(fights.count).\(panel?["round"]?.number ?? 0)"
     }
-    /// It is night where the party is. The evening is day, and so is a table that does not say.
-    public var nightHere: Bool { situation?.body["place"]?["daylight"]?.string == "night" }
     /// The panel: `situation` of the situation event.
     var panel: JSONValue? { situation?.body["situation"] }
 

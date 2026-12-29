@@ -6,7 +6,7 @@ import Testing
 @testable import TableUI
 
 /// A speaker that writes down what it is given.
-@MainActor private final class Listener {
+@MainActor final class Listener {
     var played: [Playing] = []
     var hushes = 0
     var tunes: [Playing] = []
@@ -169,19 +169,6 @@ import Testing
         saved.set(0.0, forKey: Sounds.music)
         state.sounds?.stroke()
         #expect(tape.pens.count == 1)
-    }
-
-    /// By the table's own word for the place; a table without one has day.
-    @Test func theTableSaysWhenItIsNight() throws {
-        func night(_ said: String) throws -> Bool {
-            let place = #"{\#(said)"name":"","plan":"","plate":""}"#
-            let event = try JSONDecoder().decode(JSONValue.self, from: Data(#"{"kind":"situation","place":\#(place)}"#.utf8))
-            var page = PageView()
-            page.situation = try TableEvent(json: event)
-            return page.nightHere
-        }
-        #expect(try night(#""daylight":"night","#))
-        #expect(try !night(#""daylight":"day","#) && !night(""))
     }
 
     @Test func theTablesWordsTellTheOutcome() {

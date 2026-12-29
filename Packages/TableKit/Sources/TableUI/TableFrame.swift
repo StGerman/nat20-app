@@ -126,9 +126,9 @@ public struct TableFrame: View {
 
     private func openTheChapter() {
         guard let line = lastOpener else { return }
-        let (asks, night) = (ArtAhead.asks(screen), screen.view.nightHere)
+        let asks = ArtAhead.asks(screen)
         state.turning?.cancel()
-        state.turning = Task { await state.open(line, asks: asks, art: art, night: night, quietly: reduceMotion) }
+        state.turning = Task { await state.open(line, asks: asks, art: art, quietly: reduceMotion) }
     }
 
     /// Whether the table told anything between the last place's line and the new one's.
