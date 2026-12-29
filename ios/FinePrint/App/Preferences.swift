@@ -1,3 +1,5 @@
+import Foundation
+import Seat
 import SwiftUI
 import TableUI
 
@@ -7,6 +9,9 @@ enum Preferences {
     static let vibrate = Hand.key
     static let developer = "developer"
     static let voice = "voice"
+    /// The Narrator's model and how hard the companions think; the table's own while absent.
+    static let narratorModel = "narratorModel"
+    static let playersEffort = "playersEffort"
     static let textSpeed = "textSpeed"
     static let animationSpeed = "animationSpeed"
     static let lightEndTurn = "lightEndTurn"
@@ -24,6 +29,21 @@ enum Preferences {
             case .dark: .dark
             }
         }
+    }
+
+    /// How the player asked the table's agents to think, as the table is told it.
+    static var minds: Wire.PageMessage {
+        let kept = UserDefaults.standard
+        return .minds(
+            .init(
+                narratorModel: kept.string(forKey: narratorModel),
+                playersEffort: kept.string(forKey: playersEffort).map(Wire.PlayersEffort.init(rawValue:))))
+    }
+
+    /// The Narrator's voice, as the table is told it.
+    static var voiceChoice: Wire.PageMessage {
+        let kept = UserDefaults.standard.string(forKey: voice).map(Wire.NarratorVoice.init(rawValue:))
+        return .voice(.init(voice: kept ?? .plain))
     }
 
     /// On in a debug build by default; seven taps on Version turn it on in any build (spec D1).

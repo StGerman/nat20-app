@@ -9,7 +9,6 @@ struct SettingsSheet: View {
     let account: Account
     let developer: () -> Void
     @AppStorage(Preferences.appearance) private var appearance = Preferences.Appearance.phone
-    @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
     @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
     @State private var taps = 0
     @State private var usage = false
@@ -20,18 +19,8 @@ struct SettingsSheet: View {
         NavigationStack {
             Form {
                 Section(words.chatGPT) { chatGPT }
-                Section {
-                    Picker(words.settings.voice, selection: $voice) {
-                        ForEach([Wire.NarratorVoice.plain, .fireside, .appetite, .defence, .dare], id: \.self) {
-                            Text(words.settings.voices[$0]?.name ?? "").tag($0)
-                        }
-                    }
-                    .accessibilityIdentifier("settings.voice")
-                } header: {
-                    Text(words.settings.storyteller)
-                } footer: {
-                    Text([words.settings.voices[voice]?.line, words.settings.voiceChange].compactMap(\.self).joined(separator: " "))
-                }
+                StorytellerSections(account: account, words: words.settings)
+                CompanionsSection(words: words.settings.minds)
                 Section(words.settings.reading) {
                     Picker(words.settings.appearance, selection: $appearance) {
                         Text(words.settings.asPhone).tag(Preferences.Appearance.phone)

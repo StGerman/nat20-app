@@ -23,5 +23,6 @@ extension Wire.HumanPrompt {
     }
 }
 
-/// Kept by its wire spelling in the app's settings.
+/// Kept by their wire spelling in the app's settings.
 extension Wire.NarratorVoice: RawRepresentable {}
+extension Wire.PlayersEffort: RawRepresentable {}
