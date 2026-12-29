@@ -5,7 +5,8 @@ import Network
 /// messages to every seat socket that opens, as the table's `WebSeat` sends them, and keeps what the
 /// seat says back without answering it. The simulator's app reaches it on the Mac's own loopback.
 final class FakeTable: @unchecked Sendable {
-    let token = "0123456789abcdef0123456789abcdef"
+    /// Its own, as every table's: the phone tells its stories apart by it.
+    let token = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
     private let listener: NWListener
     private var frames: [Data]
     private var connections: [NWConnection] = []
