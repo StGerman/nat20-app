@@ -134,6 +134,7 @@ struct SettingsWords {
     let animations: [AnimationSpeed: String]
     let vibrate: String
     let lightEndTurn: String
+    let sound: SoundWords
     let storyteller: String
     let voice: String
     let voiceChange: String
@@ -151,7 +152,7 @@ struct SettingsWords {
         inGame: "В игре", animation: "Скорость анимаций",
         animations: [.slow: "медленно", .medium: "средне", .fast: "быстро", .atOnce: "сразу"],
         vibrate: "Вибрация в важные моменты",
-        lightEndTurn: "Подсветка «Закончить ход» в бою",
+        lightEndTurn: "Подсветка «Закончить ход» в бою", sound: .russian,
         storyteller: "Рассказчик", voice: "Манера",
         voiceChange: "Менять можно в любой момент: история останется той же.",
         voices: .russian, about: "О приложении", version: "Версия", credits: "Авторы и лицензии")
@@ -164,7 +165,7 @@ struct SettingsWords {
         inGame: "In the game", animation: "Animation speed",
         animations: [.slow: "slow", .medium: "medium", .fast: "fast", .atOnce: "at once"],
         vibrate: "Vibrate at big moments",
-        lightEndTurn: "Light up “End turn” in a fight",
+        lightEndTurn: "Light up “End turn” in a fight", sound: .english,
         storyteller: "Storyteller", voice: "Manner",
         voiceChange: "Change it whenever you like: the story stays the same.",
         voices: .english, about: "About", version: "Version", credits: "Credits and licences")

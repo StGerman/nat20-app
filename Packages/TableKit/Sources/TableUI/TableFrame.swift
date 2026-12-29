@@ -81,7 +81,7 @@ public struct TableFrame: View {
                 }
             }
             // The player hears of their turn when they have what it answers to (decision 46).
-            .onChange(of: state.writes(screen) ? nil : screen.view.ask?.id, initial: true) { _, id in state.asked(id) }
+            .onChange(of: state.writes(screen) ? nil : screen.view.ask?.id, initial: true) { _, id in if id != nil { state.asked(screen) } }
             .onChange(of: screen.view.ask?.id, initial: true) { _, _ in askForSheet() }
             .onChange(of: screen.view.mapNotes.count, initial: true) { _, count in state.noted(count) }
             .onChange(of: state.overlay) { _, overlay in

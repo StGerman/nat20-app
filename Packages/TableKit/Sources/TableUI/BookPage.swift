@@ -86,6 +86,8 @@ public struct BookPage: View {
         .safeAreaBar(edge: .bottom, spacing: 8) {
             if book.closed, let name = book.name {
                 Signature(name: name) {
+                    state.sounds?.play(.signed, landsIn: $0)
+                } signed: {
                     state.feel(.signed)
                 } read: {
                     titled = true
