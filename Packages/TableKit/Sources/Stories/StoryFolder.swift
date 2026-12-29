@@ -29,6 +29,11 @@ public struct StoryFolder: Sendable {
         try? Data(contentsOf: home(of: id).appendingPathComponent(picture.rawValue))
     }
 
+    /// Whether the picture was kept, without reading it: asked on every screen a table sends.
+    public func has(_ picture: Picture, of id: Story.ID) -> Bool {
+        FileManager.default.fileExists(atPath: home(of: id).appendingPathComponent(picture.rawValue).path)
+    }
+
     public func keep(_ data: Data, as picture: Picture, of id: Story.ID) throws {
         try FileManager.default.createDirectory(at: home(of: id), withIntermediateDirectories: true)
         try data.write(to: home(of: id).appendingPathComponent(picture.rawValue), options: .atomic)

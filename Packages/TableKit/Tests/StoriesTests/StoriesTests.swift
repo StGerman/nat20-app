@@ -78,10 +78,11 @@ import Testing
         try folder.keep(Data([1]), as: .face, of: "../a")
         #expect(StoryFolder(place).list() == list)
         #expect(folder.picture(.face, of: "../a") == Data([1]))
+        #expect(folder.has(.face, of: "../a") && !folder.has(.light, of: "../a"))
         let inside = try FileManager.default.contentsOfDirectory(atPath: place.path).sorted()
         #expect(inside == ["stories.json", "story----a"], "an id never leaves the folder")
         folder.drop(of: "../a")
-        #expect(folder.picture(.face, of: "../a") == nil)
+        #expect(folder.picture(.face, of: "../a") == nil && !folder.has(.face, of: "../a"))
     }
 
     @Test func aListThatCannotBeReadIsAnEmptyOne() throws {

@@ -1,4 +1,5 @@
 import ArtCache
+import CoreGraphics
 import Foundation
 import Screen
 import SignIn
@@ -88,7 +89,13 @@ final class Shelf {
         self.fetching = nil
     }
 
-    func picture(_ picture: StoryFolder.Picture, of id: Story.ID) -> Data? { folder.picture(picture, of: id) }
+    /// Read and made small away from the main thread: a drawing is up to 8 MB.
+    func picture(_ picture: StoryFolder.Picture, of id: Story.ID, pixels: Int) async -> CGImage? {
+        let folder = folder
+        return await Task.detached {
+            folder.picture(picture, of: id).flatMap { try? ArtCache.downsample($0, pixels: pixels) }
+        }.value
+    }
 
     /// The link first: a story with no way back never comes on the list.
     private func keep(_ link: TableLink, of id: Story.ID) -> Bool {
@@ -107,7 +114,7 @@ final class Shelf {
     /// The hero's face and the place's two drawings, those the phone does not have yet.
     private func fetch(_ story: Story, _ art: ArtCache) {
         let id = story.id
-        let faceless = folder.picture(.face, of: id) == nil
+        let faceless = !folder.has(.face, of: id)
         guard faceless || missing(id) != nil, fetching?.run != id || fetching?.art !== art else { return }
         fetching?.task.cancel()
         let task = Task {
@@ -126,7 +133,7 @@ final class Shelf {
     /// The drawing of the story's place, when the phone does not have it.
     private func missing(_ id: Story.ID) -> Story.Drawing? {
         guard let drawing = list.stories.first(where: { $0.id == id })?.drawing else { return nil }
-        return folder.picture(.light, of: id) == nil || folder.picture(.dark, of: id) == nil ? drawing : nil
+        return folder.has(.light, of: id) && folder.has(.dark, of: id) ? nil : drawing
     }
 
     private static func both(_ drawing: Story.Drawing, _ art: ArtCache) async -> [StoryFolder.Picture: Data]? {

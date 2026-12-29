@@ -186,9 +186,7 @@ private struct KeptPicture<Content: View>: View {
     var body: some View {
         let asked = Asked(id: story.id, picture: face ? .face : scheme == .dark ? .dark : .light, kept: shelf.pictures)
         content(picture).task(id: asked) {
-            guard let data = shelf.picture(asked.picture, of: asked.id) else { return picture = nil }
-            let pixels = face ? 180 : 1200
-            let read = await Task.detached { try? ArtCache.downsample(data, pixels: pixels) }.value
+            let read = await shelf.picture(asked.picture, of: asked.id, pixels: face ? 180 : 1200)
             if !Task.isCancelled { picture = read }
         }
     }
