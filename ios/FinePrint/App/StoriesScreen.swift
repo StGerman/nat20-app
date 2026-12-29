@@ -212,5 +212,3 @@ extension Shelf {
         }.value
     }
 }
-
-extension ArtCache: @retroactive StoryArt {}

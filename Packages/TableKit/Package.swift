@@ -26,7 +26,7 @@ let package = Package(
         // The page's reducer ported (system design §5.3): pure, it imports Foundation and Seat only.
         .target(name: "Screen", dependencies: ["Seat"]),
         // The stories the phone sat at (nat20-table docs/design/your-stories-design.md §4): the list on disk, their links in the Keychain.
-        .target(name: "Stories", dependencies: ["Screen", "Seat", "SignIn", "TableLink"]),
+        .target(name: "Stories", dependencies: ["ArtCache", "Screen", "Seat", "SignIn", "TableLink"]),
         // The table's pictures, fetched with the seat token in a header and cached (system design §7).
         .target(name: "ArtCache"),
         // The views of a Screen (system design §3): never the socket, the relay or the sign-in.
@@ -44,7 +44,7 @@ let package = Package(
         // Reads the tapes in Tests/Goldens/ (ci/pull-goldens.sh) by path, so no target copies 6 MB.
         .testTarget(name: "SeatTests", dependencies: ["Seat", "Relay"]),
         .testTarget(name: "ScreenTests", dependencies: ["Screen", "Seat"]),
-        .testTarget(name: "StoriesTests", dependencies: ["Stories", "Screen", "Seat", "SignIn", "TableLink"]),
+        .testTarget(name: "StoriesTests", dependencies: ["Stories", "ArtCache", "Screen", "Seat", "SignIn", "TableLink"]),
         .testTarget(name: "ArtCacheTests", dependencies: ["ArtCache"]),
         .testTarget(name: "TableUITests", dependencies: ["TableUI", "Screen", "Seat"]),
         .testTarget(name: "LauncherTests", dependencies: ["Launcher", "Seat"]),

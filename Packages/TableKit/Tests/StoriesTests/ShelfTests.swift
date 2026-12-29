@@ -1,6 +1,8 @@
+import ArtCache
 import Foundation
 import Seat
 import SignIn
+import Synchronization
 import TableLink
 import Testing
 
@@ -39,20 +41,15 @@ import Testing
         Shelf(store: store ?? self.store, folder: folder)
     }
 
-    /// Waits until the shelf has settled on `done`: its pictures come beside the screens.
-    private func settles(_ done: () -> Bool) async -> Bool {
-        for _ in 0..<400 where !done() { try? await Task.sleep(for: .milliseconds(5)) }
-        return done()
-    }
-
     @Test func aTableBecomesAStoryWithItsPicturesAndItsWayBack() async throws {
         let (shelf, art, link) = (shelf(), Art(), try link("a"))
         shelf.sat(at: link)
         #expect(shelf.lastTable == link)
-        shelf.tell(try screen("mill"), from: link, art: art)
+        shelf.tell(try screen("mill"), from: link, art: art.cache)
         #expect(shelf.list.stories.map(\.id) == ["mill"])
         #expect(shelf.link(of: "mill") == link && shelf.lastTable == nil)
-        #expect(await settles { shelf.pictures == 2 })
+        await shelf.fetching?.task.value
+        #expect(shelf.pictures == 2)
         #expect(folder.picture(.light, of: "mill") == Data("yard-l".utf8) && folder.has(.face, of: "mill"))
         let again = self.shelf()
         #expect(again.list == shelf.list && again.link(of: "mill") == link, "the next launch finds it")
@@ -61,8 +58,9 @@ import Testing
     /// The seat token and the relay's pass are in the Keychain only.
     @Test func noFileHoldsAnythingOfTheLink() async throws {
         let (shelf, art) = (shelf(), Art())
-        shelf.tell(try screen("mill"), from: try link("c"), art: art)
-        #expect(await settles { shelf.pictures == 2 })
+        shelf.tell(try screen("mill"), from: try link("c"), art: art.cache)
+        await shelf.fetching?.task.value
+        #expect(shelf.pictures == 2)
         let files = try #require(FileManager.default.enumerator(at: place, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }
         let texts = files.compactMap { try? Data(contentsOf: $0) }.compactMap { String(bytes: $0, encoding: .utf8) }
         #expect(texts.count == 4)
@@ -74,41 +72,60 @@ import Testing
     /// The table tells many screens a second; one with no picture for this hero is not asked on each of them.
     @Test func aTableWithoutAPictureIsNotAskedOnEveryScreen() async throws {
         let (shelf, art, link) = (shelf(), Art(serves: []), try link("a"))
-        for _ in 0..<50 {
-            shelf.tell(try screen("mill"), from: link, art: art)
-            try await Task.sleep(for: .milliseconds(2))
-        }
-        #expect(art.asked == ["yard-l", "face bren"])
-        shelf.tell(try screen("mill", at: "cellar"), from: link, art: art)
-        #expect(await settles { art.asked.count == 4 }, "another place is asked for at once")
+        for _ in 0..<50 { shelf.tell(try screen("mill"), from: link, art: art.cache) }
+        await shelf.fetching?.task.value
+        for _ in 0..<50 { shelf.tell(try screen("mill"), from: link, art: art.cache) }
+        #expect(shelf.fetching == nil && art.asked == ["yard-l", "portraits/bren.jpg"])
+        shelf.tell(try screen("mill", at: "cellar"), from: link, art: art.cache)
+        await shelf.fetching?.task.value
+        #expect(art.asked.count == 4, "another place is asked for at once")
     }
 
     @Test func anotherPlaceTakesTheOldDrawingAway() async throws {
         let (shelf, art, link) = (shelf(), Art(), try link("a"))
-        shelf.tell(try screen("mill"), from: link, art: art)
-        #expect(await settles { shelf.pictures == 2 })
-        shelf.tell(try screen("mill", at: "cellar"), from: link, art: art)
+        shelf.tell(try screen("mill"), from: link, art: art.cache)
+        await shelf.fetching?.task.value
+        #expect(shelf.pictures == 2)
+        shelf.tell(try screen("mill", at: "cellar"), from: link, art: art.cache)
         #expect(!folder.has(.light, of: "mill"))
-        #expect(await settles { folder.picture(.dark, of: "mill") == Data("cellar-d".utf8) })
+        await shelf.fetching?.task.value
+        #expect(folder.picture(.dark, of: "mill") == Data("cellar-d".utf8))
     }
 
+    /// The first picture is held on its way until the story is off the list.
     @Test func aStoryTakenOffWhileItsPicturesComeKeepsNone() async throws {
-        let (shelf, art) = (shelf(), Art(after: .milliseconds(50)))
-        shelf.tell(try screen("mill"), from: try link("a"), art: art)
-        #expect(await settles { !art.asked.isEmpty })
+        let gate = Gate()
+        let (shelf, art) = (shelf(), Art(gate: gate))
+        shelf.tell(try screen("mill"), from: try link("a"), art: art.cache)
+        let task = try #require(shelf.fetching?.task)
+        await gate.reached()
         shelf.remove("mill")
-        #expect(await settles { art.asked.contains("face bren") })
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(shelf.list.stories.isEmpty && store.get(.stories) == nil)
+        await gate.open()
+        await task.value
+        #expect(shelf.list.stories.isEmpty && store.get(.stories) == nil && shelf.pictures == 0)
         #expect(try FileManager.default.contentsOfDirectory(atPath: place.path) == ["stories.json"])
+    }
+
+    /// Its pictures went with it, so the same table sat at again brings them again, at once.
+    @Test func aStoryTakenOffAndSatAtAgainHasItsPictures() async throws {
+        let (shelf, art, link) = (shelf(), Art(), try link("a"))
+        shelf.tell(try screen("mill"), from: link, art: art.cache)
+        await shelf.fetching?.task.value
+        // This screen finds every picture here, and the next do not look.
+        shelf.tell(try screen("mill"), from: link, art: art.cache)
+        shelf.remove("mill")
+        #expect(!folder.has(.face, of: "mill"))
+        shelf.tell(try screen("mill"), from: link, art: art.cache)
+        await shelf.fetching?.task.value
+        #expect(folder.has(.light, of: "mill") && folder.has(.dark, of: "mill") && folder.has(.face, of: "mill"))
     }
 
     /// An app closed before the ending was read finds the story again; leaving the table lets it go.
     @Test func aStoryThatIsOverGoesWhenThePlayerLeaves() throws {
         let (shelf, art, link) = (shelf(), Art(), try link("a"))
-        shelf.tell(try screen("mill"), from: link, art: art)
+        shelf.tell(try screen("mill"), from: link, art: art.cache)
         let ending = try screen("mill", over: true)
-        shelf.tell(ending, from: link, art: art)
+        shelf.tell(ending, from: link, art: art.cache)
         #expect(self.shelf().link(of: "mill") == link)
         shelf.left(try screen("mill"), at: link)
         #expect(shelf.list.stories.count == 1, "a table left in the middle stays")
@@ -120,9 +137,9 @@ import Testing
 
     @Test func oneTableIsOneStory() throws {
         let (shelf, art) = (shelf(), Art())
-        shelf.tell(try screen("mill"), from: try link("a"), art: art)
-        shelf.tell(try screen("wend"), from: try link("b"), art: art)
-        shelf.tell(try screen("mill.2"), from: try link("a", port: 7_001), art: art)
+        shelf.tell(try screen("mill"), from: try link("a"), art: art.cache)
+        shelf.tell(try screen("wend"), from: try link("b"), art: art.cache)
+        shelf.tell(try screen("mill.2"), from: try link("a", port: 7_001), art: art.cache)
         #expect(shelf.list.stories.map(\.id) == ["mill.2", "wend"], "opened again under another run")
         #expect(shelf.link(of: "mill") == nil)
     }
@@ -130,9 +147,9 @@ import Testing
     /// Another table that says it plays a story this phone has does not become the way back to it.
     @Test func aStoryKeepsItsWayBackFromAnotherTable() throws {
         let (shelf, art, mine, other) = (shelf(), Art(), try link("a"), try link("b"))
-        shelf.tell(try screen("mill"), from: mine, art: art)
+        shelf.tell(try screen("mill"), from: mine, art: art.cache)
         shelf.sat(at: other)
-        shelf.tell(try screen("mill", at: "cellar"), from: other, art: art)
+        shelf.tell(try screen("mill", at: "cellar"), from: other, art: art.cache)
         #expect(shelf.link(of: "mill") == mine && shelf.list.stories.first?.place == "yard")
         #expect(shelf.lastTable == other)
     }
@@ -143,11 +160,11 @@ import Testing
         let keychain = Refusing()
         let first = shelf(keychain)
         first.sat(at: link)
-        keychain.refuses = true
-        first.tell(try screen("mill"), from: link, art: art)
+        keychain.refuses.withLock { $0 = true }
+        first.tell(try screen("mill"), from: link, art: art.cache)
         #expect(first.list.stories.isEmpty && first.lastTable == link)
-        keychain.refuses = false
-        first.tell(try screen("mill"), from: link, art: art)
+        keychain.refuses.withLock { $0 = false }
+        first.tell(try screen("mill"), from: link, art: art.cache)
         #expect(first.list.stories.count == 1 && first.lastTable == nil, "the next screen tries again")
 
         // A file where the folder should be: the disk refuses.
@@ -155,13 +172,13 @@ import Testing
         try Data().write(to: blocked)
         let second = Shelf(store: MemoryStore(), folder: StoryFolder(blocked))
         second.sat(at: link)
-        second.tell(try screen("mill"), from: link, art: art)
+        second.tell(try screen("mill"), from: link, art: art.cache)
         #expect(second.list.stories.isEmpty && second.lastTable == link)
     }
 
     @Test func aStoryAndItsLinkComeTogetherOrNotAtAll() throws {
         let (shelf, art) = (shelf(), Art())
-        shelf.tell(try screen("mill"), from: try link("a"), art: art)
+        shelf.tell(try screen("mill"), from: try link("a"), art: art.cache)
         // A phone set up from a backup: the list, and no Keychain.
         #expect(self.shelf(MemoryStore()).list.stories.isEmpty)
         // A list that can't be read says nothing about the links.
@@ -177,32 +194,63 @@ import Testing
 }
 
 /// A table's pictures: each is its own path's bytes, and what was asked for is counted.
-private final class Art: StoryArt, @unchecked Sendable {
-    private let lock = NSLock()
-    private let serves: [String]?
-    private let after: Duration
-    private var paths: [String] = []
-    var asked: [String] { lock.withLock { paths } }
+private final class Art: Sendable {
+    let cache: ArtCache
+    private let paths: Paths
+    var asked: [String] { paths.asked.withLock { $0 } }
 
-    init(serves: [String]? = nil, after: Duration = .zero) { (self.serves, self.after) = (serves, after) }
-
-    func data(_ path: String) async throws -> Data {
-        lock.withLock { paths.append(path) }
-        if after > .zero { try? await Task.sleep(for: after) }
-        guard serves?.contains(path) ?? true else { throw CancellationError() }
-        return Data(path.utf8)
+    /// With `gate`, every picture waits on its way until the gate is open.
+    init(serves: [String]? = nil, gate: Gate? = nil) {
+        let paths = Paths()
+        self.paths = paths
+        cache = ArtCache(
+            token: "", address: { URL(string: "http://mac.local/art/\($0)") },
+            carry: { path, _ in
+                paths.asked.withLock { $0.append(path) }
+                await gate?.pass()
+                let there = serves?.contains(path) ?? true
+                return ArtCache.Answer(status: there ? 200 : 404, etag: nil, data: Data(path.utf8))
+            }, configuration: .ephemeral)
     }
 
-    func face(of hero: String) async -> Data? { try? await data("face \(hero)") }
+    private final class Paths: Sendable {
+        let asked = Mutex<[String]>([])
+    }
 }
 
-private final class Refusing: SecretStore, @unchecked Sendable {
+/// Holds whoever passes until it is opened, and tells when the first one stands at it.
+private actor Gate {
+    private var isOpen = false
+    private var held: [CheckedContinuation<Void, Never>] = []
+    private var watchers: [CheckedContinuation<Void, Never>] = []
+
+    func pass() async {
+        if isOpen { return }
+        await withCheckedContinuation { continuation in
+            held.append(continuation)
+            watchers.forEach { $0.resume() }
+            watchers = []
+        }
+    }
+
+    func reached() async {
+        if held.isEmpty { await withCheckedContinuation { watchers.append($0) } }
+    }
+
+    func open() {
+        isOpen = true
+        held.forEach { $0.resume() }
+        held = []
+    }
+}
+
+private final class Refusing: SecretStore {
     private let store = MemoryStore()
-    var refuses = false
+    let refuses = Mutex(false)
 
     func get(_ key: SecretKey) -> String? { store.get(key) }
     func set(_ key: SecretKey, _ value: String?) throws {
-        if refuses { throw CancellationError() }
+        if refuses.withLock({ $0 }) { throw CancellationError() }
         try store.set(key, value)
     }
 }
