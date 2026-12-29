@@ -80,9 +80,6 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 | ChatGPT | Signed in · "Playing on your ChatGPT plan." | Nothing; it is a statement |
 | | How much of your plan is left | Opens chatgpt.com/settings/usage in a browser sheet over the app |
 | | Sign out | Signs out at once, no confirmation (nothing is lost; A1 and the notice handle it) |
-| Storyteller | Manner: Plain, Fireside, Appetite, Defence, Dare | "Plain" by default; the Narrator takes another one up at its next call (nat20-table AGT-184) |
-| | ChatGPT model (added 2026-12-29 on Stas's word) | "The game's choice", the table's own, by default; below it the models the player's own sign-in lists, `GET /v1/models` with `visibility` "list". The list is kept on the phone, asked for at most once a day and again after a sign-in; the kept one shows at once. Another model tells from the next scene on; one the plan has lost gives way to the table's own. Hidden while signed out |
-| Companions (added 2026-12-29 on Stas's word) | Thinking time: The game's choice, Short, Medium, Long | The table's own by default; how hard every AI player thinks (`low`, `medium`, `high`), from the next scene on. The suggested moves are never made slower (nat20-table CON-142) |
 | Reading | Appearance: As on the phone, Light, Dark | Applies at once to every screen, the map's dark sheet included; kept across launches |
 | | Vibrate when it is your turn | On by default; one light vibration when a question opens for the player, nothing on others' turns. Gives way to "Vibrate at big moments" below (design decision 59) |
 | | Text speed: a slider with 120, 240, 360, 480 words a minute and "at once" | 360 by default; applies from the next word; a line under it is written at the chosen speed. Hidden under Reduce Motion and VoiceOver (from 2026-12-26, design decision 46) |
