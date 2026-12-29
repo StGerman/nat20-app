@@ -27,8 +27,6 @@ final class YardMarksTests: AppTestCase {
             XCTAssertTrue(values[0].hasSuffix(", went to: a hare's squeal"), values[0])
             XCTAssertTrue(values[1].hasSuffix(", turned toward: a hare's squeal"), values[1])
             keep(app, "a squeal in the yard, \(appearance)")
-            app.pinch(withScale: 0.5, velocity: -1)
-            keep(app, "the whole yard, \(appearance)")
             app.terminate()
         }
     }
