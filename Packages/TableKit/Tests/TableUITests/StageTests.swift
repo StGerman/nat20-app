@@ -72,6 +72,18 @@ import Testing
         #expect(StoryItem.all(told, heldFrom: state.held(told)).count == 2)
     }
 
+    /// The Narrator's words can come while the die turns: the row they take the place of stays until it stops.
+    @Test func theRowHeldOpenStaysWhileTheDieHoldsTheWords() throws {
+        let screen = try screen(own: false, Self.telling("You hear them."))
+        let state = TableViewState()
+        state.wholeRows = true
+        #expect(state.openRow(screen, heldFrom: state.held(screen)) == nil, "none stood, and none comes up")
+        state.stoodRow = .narrator
+        #expect(state.openRow(screen, heldFrom: state.held(screen)) == .narrator)
+        state.dieStopped(on: "r7")
+        #expect(state.openRow(screen, heldFrom: state.held(screen)) == nil)
+    }
+
     /// Once the die is on its tile, what lands after it does not take it off.
     @Test func aDieOnItsTileStays() throws {
         let state = TableViewState()

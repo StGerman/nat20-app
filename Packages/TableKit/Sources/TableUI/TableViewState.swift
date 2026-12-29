@@ -91,6 +91,8 @@ public final class TableViewState {
     /// Where the die's tile stands on the screen while it does, whose roll it is, and the taps on it.
     var tile: CGRect?
     var tileRoll: String?
+    /// The row held open at the story's foot, as the page shows it now.
+    var stoodRow: WaitingScreen.Row?
     var tileTaps = 0
     /// The keyboard is up: the bar of four steps aside and the dock sits on the keyboard.
     var keyboardUp = false {
@@ -186,6 +188,13 @@ public final class TableViewState {
         guard let roll = screen.view.stage, let token = screen.view.rolls[roll] else { return nil }
         if token.own || roll == tileRoll { return token }
         return placeWaits(before: roll, screen) || stand.waits || writes(screen) ? nil : token
+    }
+
+    /// The row held open for whoever comes next. The words it waited for can come while the player's die still
+    /// turns and holds them back: it stays until they are shown, or the page would drop and rise again.
+    func openRow(_ screen: Screen, heldFrom: Int?) -> WaitingScreen.Row? {
+        if dieTurns(screen), let stoodRow { return stoodRow }
+        return heldFrom == nil || heldFrom == screen.view.next ? screen.waiting?.row : nil
     }
 
     /// A new place that came before this roll still waits for the reader.
