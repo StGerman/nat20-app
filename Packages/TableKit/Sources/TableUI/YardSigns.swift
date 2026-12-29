@@ -29,7 +29,7 @@ extension YardDrawing {
             let color = ring(token.cls).opacity(0.75)
             Self.dashes(from: from, to: at(token.x, token.y), rim: face / 2)
                 .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 6]))
-            .accessibilityHidden(true)
+                .accessibilityHidden(true)
             Circle().strokeBorder(color, style: StrokeStyle(lineWidth: 2, dash: [3, 3])).frame(width: 12, height: 12).position(from)
                 .accessibilityHidden(true)
         }
