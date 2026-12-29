@@ -1,7 +1,8 @@
 import AVFoundation
 
 /// The phone's speaker (design §8.2, "How it plays"): a few voices into one mixer, a little louder than the files
-/// are, and a limiter after it, as on the page the sounds were chosen on. The files are read when it is made.
+/// are, and a limiter after it, as on the page the sounds were chosen on. The bass has a voice of its own.
+/// The files are read when it is made.
 @MainActor public final class Speaker {
     private struct Voice {
         let player = AVAudioPlayerNode()
@@ -13,6 +14,11 @@ import AVFoundation
     private let engine = AVAudioEngine()
     private let mixer = AVAudioMixerNode()
     private let voices = (0..<4).map { _ in Voice() }
+    /// Its own, so that a page of words never takes a voice from what happens at the table.
+    private let pens = (0..<2).map { _ in Voice() }
+    private var nextPen = 0
+    private let bass = Voice()
+    private var fading: Task<Void, Never>?
     private var next = 0
     private var files: [URL: AVAudioPCMBuffer] = [:]
 
@@ -32,11 +38,23 @@ import AVFoundation
     }
 
     public func play(_ playing: Playing) {
+        switch playing.part {
+        case .things:
+            sound(playing, with: voices[next])
+            next = (next + 1) % voices.count
+        case .bass:
+            fading?.cancel()
+            sound(playing, with: bass)
+        case .pen:
+            sound(playing, with: pens[nextPen])
+            nextPen = (nextPen + 1) % pens.count
+        }
+    }
+
+    private func sound(_ playing: Playing, with voice: Voice) {
         guard let file = files[playing.take.file], let sound = Self.cut(file, skips: playing.skips, waits: playing.waits), running else {
             return
         }
-        let voice = voices[next]
-        next = (next + 1) % voices.count
         voice.player.stop()
         voice.volume.outputVolume = Float(playing.gain)
         voice.speed.rate = Float(playing.rate)
@@ -46,6 +64,29 @@ import AVFoundation
 
     public func hush() {
         for voice in voices { voice.volume.outputVolume = 0 }
+    }
+
+    /// A third of a second, in steps too small to hear.
+    public func fade() {
+        fading?.cancel()
+        let from = bass.volume.outputVolume
+        guard bass.player.isPlaying, from > 0 else { return }
+        fading = Task { [bass] in
+            for step in 1...15 {
+                bass.volume.outputVolume = from * (1 - Float(step) / 15)
+                try? await Task.sleep(for: .milliseconds(20))
+                if Task.isCancelled { return }
+            }
+            bass.player.stop()
+        }
+    }
+
+    public var othersPlay: Bool {
+        #if os(iOS)
+            AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint
+        #else
+            false
+        #endif
     }
 
     /// A call, another output or the background stops the engine; the next sound starts it again.
@@ -63,7 +104,7 @@ import AVFoundation
                 componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter,
                 componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
         for node in [mixer, louder, limiter] { engine.attach(node) }
-        for voice in voices {
+        for voice in voices + pens + [bass] {
             for node in [voice.player, voice.speed, voice.volume] { engine.attach(node) }
             engine.connect(voice.player, to: voice.speed, format: format)
             engine.connect(voice.speed, to: voice.volume, format: format)

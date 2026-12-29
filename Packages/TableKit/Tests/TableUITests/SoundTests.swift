@@ -1,16 +1,27 @@
 import Foundation
+import Seat
 import Testing
 
 @testable import Screen
 @testable import TableUI
 
 /// A speaker that writes down what it is given.
-@MainActor private final class Listener {
+@MainActor final class Listener {
     var played: [Playing] = []
     var hushes = 0
-    func play(_ playing: Playing) { played.append(playing) }
+    var tunes: [Playing] = []
+    var othersPlay = false
+    var fades = 0
+    var pens: [Playing] = []
+    func play(_ playing: Playing) {
+        switch playing.part {
+        case .things: played.append(playing)
+        case .bass: tunes.append(playing)
+        case .pen: pens.append(playing)
+        }
+    }
     func hush() { hushes += 1 }
-    var out: SoundOut { SoundOut(play: play, hush: hush) }
+    var out: SoundOut { SoundOut(play: play, hush: hush, fade: { self.fades += 1 }, othersPlay: { self.othersPlay }) }
     /// The files played, without their folder and ending.
     var names: [String] { played.map { $0.take.file.deletingPathExtension().lastPathComponent } }
 }
@@ -30,7 +41,7 @@ import Testing
 
     private func table(told: @escaping (String) -> Void = { _ in }) -> Sounds {
         var takes: [String: [SoundShelf.Take]] = [:]
-        for name in Sound.allCases.flatMap(\.choices) {
+        for name in Sound.allCases.flatMap(\.choices) + Tune.allCases.map(\.rawValue) + ["pen"] {
             takes[name] = (1...3).map { .init(file: URL(filePath: "/\(name)-\($0).wav"), lands: ["die", "sign"].contains(name) ? 0.5 : 0) }
         }
         return Sounds(saved: saved, shelf: SoundShelf(takes: takes), out: tape.out, clock: { self.now }, told: told)
@@ -114,6 +125,73 @@ import Testing
         let felt = state.felt
         state.healthMoved(blow: false)
         #expect(tape.names.last == "heal-breath-1" && state.felt == felt, "a healing is heard and not felt")
+    }
+
+    /// The bass (decision 64) has its own volume, is played as recorded, and gives way to the player's own music.
+    @Test func theBassStandsApart() throws {
+        let table = table()
+        saved.set(0.0, forKey: Sounds.effects)
+        for _ in 0..<2 { table.tune(.night, after: 0.5) }
+        #expect(tape.tunes.map { $0.take.file.lastPathComponent } == ["theme-night-1.wav", "theme-night-2.wav"])
+        #expect(tape.tunes.allSatisfy { $0.rate == 1 && $0.waits == 0.5 })
+        tape.othersPlay = true
+        table.tune(.day)
+        #expect(tape.tunes.count == 2)
+        table.sampleTune()
+        #expect(tape.tunes.last?.take.file.lastPathComponent == "theme-end-1.wav", "in Settings it is heard all the same")
+        saved.set(0.0, forKey: Sounds.music)
+        table.sampleTune()
+        #expect(tape.tunes.count == 3 && tape.played.isEmpty)
+        table.fadeTune()
+        #expect(tape.fades == 1)
+    }
+
+    /// The Narrator's pen (decision 67): off until it is turned on, with the bass's volume, and never for others.
+    @Test func thePenScratchesTheNarratorsWords() async {
+        #expect(writing(.speech, with: table()).strokes(after: now).isEmpty)
+        let state = writing(.narration, with: table())
+        let strokes = state.strokes(after: now)
+        #expect(strokes.count == 4 && strokes.first == now, "a dash is no word")
+        #expect(state.strokes(after: strokes[1] + 0.11) == Array(strokes[2...]), "what was written in silence stays silent")
+        for start in strokes { #expect(state.strokes(after: start).first == start) }
+        state.sounds?.stroke()
+        #expect(tape.pens.isEmpty)
+        saved.set(true, forKey: Sounds.pen)
+        state.sounds?.stroke()
+        #expect(tape.pens.count == 1 && tape.played.isEmpty && tape.tunes.isEmpty)
+        saved.set(0.0, forKey: Sounds.music)
+        state.sounds?.stroke()
+        #expect(tape.pens.count == 1)
+    }
+
+    /// The app sleeps under the first word for so many seconds: what was written meanwhile is not scratched at once
+    /// when it wakes.
+    @Test(arguments: [(0.0, 4), (10, 1)]) func thePenMakesUpForNothing(asleep: Double, heard: Int) async {
+        saved.set(true, forKey: Sounds.pen)
+        var clock = now
+        let state = writing(.narration, with: table { _ in clock += asleep })
+        await state.scratch { clock }
+        #expect(tape.pens.count == heard)
+    }
+
+    /// Turned off again, or Settings closed: the words of the sample still to come are not heard.
+    @Test func theSampleOfThePenStops() async {
+        var sample: Task<Void, Never>?
+        let table = table { _ in sample?.cancel() }
+        sample = Task { await table.samplePen() }
+        await sample?.value
+        #expect(tape.pens.count == 1)
+    }
+
+    private func writing(_ beat: Beat, with sounds: Sounds) -> TableViewState {
+        var line = StoryLine(beat, "Волк — у телеги. Тихо.")
+        line.id = 1
+        let state = TableViewState()
+        state.sounds = sounds
+        state.speed = .fast
+        state.tell([.line(line, look: RowLook(), key: 1)], at: now)
+        state.write(at: now)
+        return state
     }
 
     @Test func theTablesWordsTellTheOutcome() {

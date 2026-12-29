@@ -24,7 +24,7 @@ enum Goldens {
 /// Keys the Swift screen writes that the page's never does (§6.3): each feature PR names its own here.
 let swiftOnly: Set<String> = [
     "picture", "look", "underlay", "partyMap", "mapNotes", "targetHandle", "moveName", "targetName", "targetInReach", "moveKind",
-    "opensPick", "usesLeft", "healthBand", "fightLines", "mainMade", "bonusLeft", "moveHeals", "chapterDrawing",
+    "opensPick", "usesLeft", "healthBand", "fightLines", "mainMade", "bonusLeft", "moveHeals", "chapterDrawing", "daylight",
     "going", "pickBack", "pickNote", "bag", "powers", "search", "found",
     // The page's bar turned at a quarter, this one at half (decision 40, `HealthTests`).
     "low",
