@@ -142,7 +142,7 @@ struct StoriesScreen: View {
     }
 
     private func line(_ story: Story) -> some View {
-        StoryLine(name: name(story), row: lines.row(story), note: note(line: story)) {
+        ShelfRow(name: name(story), row: lines.row(story), note: note(line: story)) {
             KeptPicture(shelf: flow.shelf, story: story, face: true) { StoryFace(name: story.heroName, picture: $0) }
         } action: {
             flow.goBack(to: story.id)
@@ -157,7 +157,7 @@ struct StoriesScreen: View {
 
     /// A table the player sat at that is no story yet, the arrivals book say: the way back to it is kept.
     private func lastTable(_ mac: String, _ sit: @escaping () -> Void) -> some View {
-        StoryLine(name: Words.current.lastTable, row: "\(words.onMac), \(mac)", note: nil) {
+        ShelfRow(name: Words.current.lastTable, row: "\(words.onMac), \(mac)", note: nil) {
             StoryFace(name: mac, picture: nil)
         } action: {
             sit()

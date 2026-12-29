@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One story in the list under the page: the hero's face, the story's name, who and where, and when.
-public struct StoryLine<Face: View>: View {
+public struct ShelfRow<Face: View>: View {
     let name: String
     let row: String
     let note: String?
