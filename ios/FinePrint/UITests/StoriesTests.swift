@@ -59,6 +59,19 @@ final class StoriesTests: AppTestCase {
         XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience))
     }
 
+    /// The game came to its end while the player was away: they are shown it, though the story leaves the list.
+    func testAStoryThatEndedMeanwhileOpensOnItsEnding() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        leaves(app, by: app.buttons["link.last"])
+        table.play([#"{"event":{"kind":"end","text":"The adventure is over."},"seat":"bren","seq":3}"#])
+        app.buttons["stories.continue"].tap()
+        XCTAssertTrue(app.buttons["table.leave"].waitForExistence(timeout: patience), "the table, not the page to scan a code")
+        app.buttons["table.leave"].tap()
+        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience), "and it is off the list")
+    }
+
     /// The phone put away while the table is on its way: the way back goes on when it is taken up again.
     func testAPhonePutAwayWhileAStoryOpensStillOpensIt() throws {
         let table = try FakeTable(tape: "green", upTo: 6)

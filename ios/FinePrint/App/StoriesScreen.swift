@@ -59,7 +59,7 @@ struct StoriesScreen: View {
     private var opening: Bool { flow.back.opening }
 
     /// One story and nothing else to go back to: its button stands at the foot, by the thumb.
-    private var alone: Bool { flow.shelf.list.stories.count == 1 && flow.shelf.lastTable == nil }
+    private var alone: Bool { flow.shelf.list.stories.count <= 1 && flow.shelf.lastTable == nil }
 
     /// Who and where; a story that is gone from the Mac is not told as if it waited.
     private func line(_ story: Story) -> String {
@@ -93,7 +93,7 @@ struct StoriesScreen: View {
         return VStack(spacing: 10) {
             if flow.back.trouble != .gone {
                 Button {
-                    flow.goBack(to: story.id)
+                    flow.goBack(to: story)
                 } label: {
                     // Quiet once the Mac did not answer: waking it comes first, and the accent would say press here.
                     Text(quiet ? words.tryAgain : words.goOn).font(.headline)
@@ -146,7 +146,7 @@ struct StoriesScreen: View {
         ShelfRow(name: name(story), row: lines.row(story), note: note(line: story)) {
             KeptPicture(shelf: flow.shelf, story: story, face: true) { StoryFace(name: story.heroName, picture: $0) }
         } action: {
-            flow.goBack(to: story.id)
+            flow.goBack(to: story)
         }
         .contextMenu {
             Button(words.takeOff, systemImage: "trash", role: .destructive) { leaving = story }

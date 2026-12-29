@@ -14,8 +14,9 @@ final class GoingBack {
         case gone
     }
 
-    /// The story on the page: the one the player chose, or nil for the one played last.
-    private(set) var story: Story.ID?
+    /// The story on the page: the one the player chose, or nil for the one played last. Kept whole, as it
+    /// leaves the list when its table's first word is that it is over, and the page stays until then.
+    private(set) var story: Story?
     private(set) var trouble: Trouble?
     private var table: TableStore?
     private var waiting: Task<Void, Never>?
@@ -31,7 +32,7 @@ final class GoingBack {
     var opening: Bool { table != nil }
 
     /// Opens `table` for `story`, and gives it to `arrived` once it shows something.
-    func start(_ story: Story.ID, _ table: TableStore, arrived: @escaping (TableStore) -> Void) {
+    func start(_ story: Story, _ table: TableStore, arrived: @escaping (TableStore) -> Void) {
         stop()
         (self.story, self.table, self.arrived, trouble) = (story, table, arrived, nil)
         phase(.active)

@@ -42,7 +42,8 @@ final class AppFlow {
 
     /// The story on the page: the one chosen, else the one played last (L2).
     var page: Story? {
-        shelf.list.stories.first { $0.id == back.story } ?? shelf.list.stories.first
+        let stories = shelf.list.stories
+        return stories.first { $0.id == back.story?.id } ?? (back.opening ? back.story : nil) ?? stories.first
     }
 
     /// The offered link's question shows once signed in, at a table too: while signed out it waits (A2).
@@ -63,9 +64,9 @@ final class AppFlow {
     }
 
     /// Opens the table of a story the phone kept. The page stays until the table shows something (L6).
-    func goBack(to id: Story.ID) {
-        guard let link = shelf.link(of: id) else { return }
-        back.start(id, TableStore(link: link, account: account, shelf: shelf)) { [weak self] in self?.table = $0 }
+    func goBack(to story: Story) {
+        guard let link = shelf.link(of: story.id) else { return }
+        back.start(story, TableStore(link: link, account: account, shelf: shelf)) { [weak self] in self?.table = $0 }
     }
 
     /// The player took a story off the list.
