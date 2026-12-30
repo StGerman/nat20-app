@@ -135,13 +135,31 @@ final class StoriesTests: AppTestCase {
 private final class RefusingMac: Sendable {
     private let listener: NWListener
 
-    /// Listens where the table did, and returns once it does: its socket may still be closing.
+    /// Listens where the table did, and returns once it does. The table's socket may still be closing, and a
+    /// listener that met it does not try again, so a new one does.
     init(at link: String, seat: Int, pictures: Int) throws {
         guard let port = URLComponents(string: link)?.queryItems?.first(where: { $0.name == "port" })?.value.flatMap(NWEndpoint.Port.init)
         else { throw FakeTableError.noPort }
+        listener = try Self.takes(port, seat: seat, pictures: pictures)
+    }
+
+    func stop() { listener.cancel() }
+
+    private static func takes(_ port: NWEndpoint.Port, seat: Int, pictures: Int) throws -> NWListener {
+        for _ in 0..<20 {
+            let tried = try listens(on: port, seat: seat, pictures: pictures)
+            if tried.state == .ready { return tried }
+            tried.cancel()
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        throw FakeTableError.noPort
+    }
+
+    /// A listener that is ready, or could not be.
+    private static func listens(on port: NWEndpoint.Port, seat: Int, pictures: Int) throws -> NWListener {
         let parameters = NWParameters.tcp
         parameters.allowLocalEndpointReuse = true
-        listener = try NWListener(using: parameters, on: port)
+        let listener = try NWListener(using: parameters, on: port)
         let queue = DispatchQueue(label: "refusing-mac")
         listener.newConnectionHandler = { connection in
             connection.start(queue: queue)
@@ -151,11 +169,15 @@ private final class RefusingMac: Sendable {
                 connection.send(content: answer, completion: .contentProcessed { _ in connection.cancel() })
             }
         }
-        let ready = DispatchSemaphore(value: 0)
-        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+        let settled = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { state in
+            switch state {
+            case .ready, .waiting, .failed: settled.signal()
+            default: break
+            }
+        }
         listener.start(queue: queue)
-        guard ready.wait(timeout: .now() + 5) == .success else { throw FakeTableError.noPort }
+        _ = settled.wait(timeout: .now() + 5)
+        return listener
     }
-
-    func stop() { listener.cancel() }
 }

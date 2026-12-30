@@ -68,9 +68,14 @@ final class FakeTable: @unchecked Sendable {
     /// What the seat has sent since the table opened, in order.
     var heard: [String] { queue.sync { said } }
 
+    /// Returns once it no longer listens, so another can listen where it did.
     func stop() {
+        let stopped = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { if case .cancelled = $0 { stopped.signal() } }
+        guard listener.state != .cancelled else { return }
         listener.cancel()
         queue.sync { connections.forEach { $0.cancel() } }
+        _ = stopped.wait(timeout: .now() + 5)
     }
 
     private func serve(_ connection: NWConnection) {
