@@ -1,3 +1,4 @@
+import ArtCache
 import Stories
 import SwiftUI
 import TableLink
@@ -10,6 +11,8 @@ final class GoingBack {
     enum Trouble: Equatable {
         /// Nothing answered: the Mac sleeps, or is off, or out of reach.
         case unanswered
+        /// The server is there and knows the table, whose story it could not open.
+        case unopened
         /// The server is there and does not know the table.
         case gone
     }
@@ -20,8 +23,8 @@ final class GoingBack {
     private var table: TableStore?
     private var waiting: Task<Void, Never>?
     private var arrived: (TableStore) -> Void = { _ in }
-    /// The table's server said that it does not know the table.
-    private var forgotten = false
+    /// What the table's server said of the table.
+    private var word = ArtCache.Word.none
     /// The question to that server.
     private var asking: Task<Void, Never>?
 
@@ -47,7 +50,7 @@ final class GoingBack {
     }
 
     private func watch(_ table: TableStore) {
-        forgotten = false
+        word = .none
         waiting = Task {
             let end = await wait(for: table)
             guard !Task.isCancelled else { return }
@@ -90,12 +93,12 @@ final class GoingBack {
             if table.seatState == .offline, asking == nil {
                 // Beside the clock: over a line that is down the question waits with everything else.
                 asking = Task {
-                    let gone = await table.art.isForgotten()
-                    if gone, !Task.isCancelled { forgotten = true }
+                    let said = await table.art.word()
+                    if !Task.isCancelled { word = said }
                 }
             }
-            if forgotten { return .gone }
-            if ContinuousClock.now > deadline { return .unanswered }
+            if word == .forgotten { return .gone }
+            if ContinuousClock.now > deadline { return word == .known ? .unopened : .unanswered }
             try? await Task.sleep(for: .milliseconds(50))
         }
         return nil

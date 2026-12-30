@@ -4,6 +4,8 @@ import Screen
 /// player has not read (decision 41), and never before it is written out (decision 46).
 enum DockFace: Equatable {
     case readOn, turnPage, intoFight, leave
+    /// The story can't be opened any more: the way to another one.
+    case newStory
     /// The question whole, for the question it is open for.
     case whole(String)
     /// The question is there, and its moves would cover something unread: a tap opens them.
@@ -37,7 +39,7 @@ extension TableViewState {
         if writes(screen), let party = screen.waiting ?? screen.view.party() { return .waiting(party) }
         if heldFrom != nil { return .turnPage }
         if screen.fightWaits { return .intoFight }
-        if dock.form == "ended", page == .story { return .leave }
+        if dock.form == "ended", page == .story { return screen.view.dock.left == .lost ? .newStory : .leave }
         if asks {
             switch cover(question, screen) {
             case .nothing: return .whole(question)

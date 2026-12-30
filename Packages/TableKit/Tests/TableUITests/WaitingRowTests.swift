@@ -30,6 +30,9 @@ import Testing
         #expect(words.line(waiting("torva"), on: "Torva is thinking", footInSight: true) == "Not your turn yet")
         #expect(words.line(waiting("torva"), on: "Torva is thinking", footInSight: false) == "Torva is thinking")
         #expect(words.line(waiting(), on: nil, footInSight: false) == "Not your turn yet")
+        var opening = waiting()
+        opening.opening = true
+        #expect(words.line(opening, on: nil, footInSight: true) == "Opening your story…" && words.spoken(opening) == words.opening)
     }
 
     /// Three dots light in turn, 1.5 s a round, 2.6 s once the wait is 8 s long.

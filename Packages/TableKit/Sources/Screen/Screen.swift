@@ -19,9 +19,10 @@ public struct Screen: Equatable, Sendable, Encodable {
     /// with the table, and nobody waits for them to be written out.
     public var toldBefore = 0
 
-    /// `fightWaits`: the screen of the stop. What was under way when the fight opened is the fight's own:
-    /// nobody thinks, nothing is being written, and the pill names the place, not a turn.
-    public init(_ page: PageView, fightWaits: Bool = false, toldBefore: Int = 0) {
+    /// `opening`: the table is still setting the story out where it stopped. `fightWaits`: the screen of the
+    /// stop. What was under way when the fight opened is the fight's own: nobody thinks, nothing is being
+    /// written, and the pill names the place, not a turn.
+    public init(_ page: PageView, fightWaits: Bool = false, toldBefore: Int = 0, opening: Bool = false) {
         var view = page
         if fightWaits { (view.thinking, view.preview) = (nil, nil) }
         self.view = view
@@ -33,6 +34,7 @@ public struct Screen: Equatable, Sendable, Encodable {
         book = view.bookScreen()
         levelUp = view.levelUpScreen()
         waiting = view.waitingScreen()
+        waiting?.opening = opening
     }
 }
 
@@ -50,6 +52,9 @@ public actor Feed {
     private var joined = 0
     /// How many rows the story had when the screen last caught up.
     private var toldBefore = 0
+    /// The page of a story begun before is here, and its table has said nothing since: it may still be
+    /// setting the game out where it stopped (nat20-table `docs/design/saves-design.md` §8).
+    private var opening = false
     /// What the table sent since a fight opened, in order, until the reader goes in; nil with no fight waiting.
     private var held: [Action]?
     private let built: Built
@@ -94,7 +99,7 @@ public actor Feed {
         fault = fault ?? why
     }
 
-    private var shown: Screen? { catchingUp ? nil : Screen(view, fightWaits: held != nil, toldBefore: toldBefore) }
+    private var shown: Screen? { catchingUp ? nil : Screen(view, fightWaits: held != nil, toldBefore: toldBefore, opening: opening) }
 
     private func take(_ action: Action) {
         if held != nil {
@@ -117,7 +122,9 @@ public actor Feed {
     private func step(_ action: Action) -> Bool {
         if case .message(.hello(let hello)) = action {
             mark = hello.seq ?? 0
-            if leaves(hello) { (joined, toldBefore) = (mark, 0) }
+            if leaves(hello) { (joined, toldBefore, opening) = (mark, 0, mark > 0) }
+        } else if !catchingUp {
+            opening = false
         }
         let (wasCatchingUp, fights) = (catchingUp, view.fights.count)
         view = view.reduce(action, built: built)

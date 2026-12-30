@@ -48,7 +48,7 @@ final class StoriesTests: AppTestCase {
         let app = launch("-uitest-signed-in", "-uitest-last", link)
         leaves(app, by: app.buttons["link.last"])
         table.stop()
-        let mac = try ForgetfulMac(at: link)
+        let mac = try RefusingMac(at: link, seat: 401, pictures: 401)
         defer { mac.stop() }
         app.buttons["stories.continue"].tap()
         XCTAssertTrue(app.buttons["stories.off"].waitForExistence(timeout: patience))
@@ -57,6 +57,38 @@ final class StoriesTests: AppTestCase {
         keep(app, "the table was closed")
         app.buttons["stories.off"].tap()
         XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience))
+    }
+
+    /// The Mac is there and knows the story, and could not open it now.
+    func testAStoryThatDoesNotOpenIsSaidToBeSafe() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        let link = try table.start()
+        let app = launch("-uitest-signed-in", "-uitest-last", link)
+        leaves(app, by: app.buttons["link.last"])
+        table.stop()
+        let mac = try RefusingMac(at: link, seat: 503, pictures: 404)
+        defer { mac.stop() }
+        app.buttons["stories.continue"].tap()
+        XCTAssertTrue(settles { app.staticTexts["stories.note"].label.hasPrefix("Your story is safe") })
+        XCTAssertFalse(app.buttons["stories.off"].exists, "it is not offered to be let go of")
+        XCTAssertEqual(app.buttons["stories.continue"].label, "Try again")
+        keep(app, "the story did not open")
+    }
+
+    /// The game has changed since, and can't read the story any more: its page leads to a new one.
+    func testAStoryThatCanNotBeOpenedLeadsToANewOne() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        leaves(app, by: app.buttons["link.last"])
+        let text = "Your story in The Silent Mill can't be opened any more."
+        table.play([#"{"event":{"kind":"end","text":"\#(text)","story":"lost"},"seat":"bren","seq":3}"#])
+        app.buttons["stories.continue"].tap()
+        XCTAssertTrue(reads(app, to: app.buttons["dock.new"]))
+        keep(app, "a story that can't be opened")
+        app.buttons["dock.new"].tap()
+        XCTAssertTrue(app.buttons["link.scan"].waitForExistence(timeout: patience))
+        XCTAssertFalse(app.buttons["link.back"].exists, "it is off the list, and there is no other")
     }
 
     /// The game came to its end while the player was away: they are shown it, and then it leaves the list.
@@ -98,22 +130,24 @@ final class StoriesTests: AppTestCase {
     }
 }
 
-/// The Mac's server where a table used to be: it answers, and knows no such table.
-private final class ForgetfulMac: Sendable {
+/// The Mac's server where a table used to be: it opens no seat and has no picture, and answers each with
+/// this status.
+private final class RefusingMac: Sendable {
     private let listener: NWListener
 
     /// Listens where the table did, and returns once it does: its socket may still be closing.
-    init(at link: String) throws {
+    init(at link: String, seat: Int, pictures: Int) throws {
         guard let port = URLComponents(string: link)?.queryItems?.first(where: { $0.name == "port" })?.value.flatMap(NWEndpoint.Port.init)
         else { throw FakeTableError.noPort }
         let parameters = NWParameters.tcp
         parameters.allowLocalEndpointReuse = true
         listener = try NWListener(using: parameters, on: port)
-        let queue = DispatchQueue(label: "forgetful-mac")
+        let queue = DispatchQueue(label: "refusing-mac")
         listener.newConnectionHandler = { connection in
             connection.start(queue: queue)
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
-                let answer = Data("HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { asked, _, _, _ in
+                let picture = asked.map { String(bytes: $0, encoding: .utf8)?.contains("/art/") == true } ?? false
+                let answer = Data("HTTP/1.1 \(picture ? pictures : seat) No\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8)
                 connection.send(content: answer, completion: .contentProcessed { _ in connection.cancel() })
             }
         }

@@ -39,6 +39,22 @@ private func narration(_ seq: Int) -> String {
         #expect(await feed.apply([try message(other), try message(narration(1))])?.toldBefore == 0)
     }
 
+    /// A story begun before: until its table says something of its own, it is still being opened.
+    @Test func aStoryIsOpeningUntilItsTableSpeaks() async throws {
+        let ask = #"{"type":"ask","id":"a1","prompt":{"kind":"explore"}}"#
+        let said = #"{"type":"event","seq":2,"event":{"kind":"said","intent":{"kind":"text","text":"I wait."},"text":"I wait."}}"#
+        let thinks = #"{"type":"busy","on":"The Narrator is thinking","who":["dm"],"lands":"dm"}"#
+        let page = [try message(hello(seq: 2)), try message(narration(1)), try message(ask), try message(said)]
+        for speaks in [thinks, narration(3), ask] {
+            let feed = Feed()
+            #expect(await feed.apply(page)?.waiting?.opening == true)
+            #expect(await feed.apply([try message(speaks)])?.waiting?.opening != true)
+            // The same table after a lost line: it was open all along.
+            #expect(await feed.apply([try message(hello(seq: 2))])?.waiting?.opening == false)
+        }
+        #expect(await Feed().apply([try message(hello(seq: 0))])?.waiting?.opening == false, "a new story")
+    }
+
     @Test func aFaultStopsTheScreenWithItsSeqKept() async throws {
         let feed = Feed()
         await feed.apply([try message(hello(seq: 0)), try message(narration(1))])

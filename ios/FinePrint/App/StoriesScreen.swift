@@ -10,7 +10,6 @@ import TableUI
 struct StoriesScreen: View {
     let flow: AppFlow
     let settings: () -> Void
-    @State private var scanning = false
     /// The story the player is asked about before it leaves the list.
     @State private var leaving: Story?
     @Environment(\.scenePhase) private var phase
@@ -19,8 +18,8 @@ struct StoriesScreen: View {
     private let lines = StoryWords(russian: Words.isRussian)
 
     var body: some View {
-        if scanning {
-            LinkScreen(lastTable: nil, sit: flow.sit(at:), settings: settings) { scanning = false }
+        if flow.scanning {
+            LinkScreen(lastTable: nil, sit: flow.sit(at:), settings: settings) { flow.scanning = false }
         } else if let story = flow.page {
             page(story, others: flow.shelf.list.stories.filter { $0.id != story.id })
                 .onChange(of: phase) { _, now in flow.back.phase(now) }
@@ -82,8 +81,7 @@ struct StoriesScreen: View {
         VStack(spacing: 14) {
             if alone { going(story) }
             Button {
-                flow.back.forget()
-                scanning = true
+                flow.newStory()
             } label: {
                 Text(words.newStory).font(.headline).frame(maxWidth: .infinity, minHeight: 50)
                     .foregroundStyle(Theme.ink).background(Theme.fill2, in: Capsule())
@@ -119,7 +117,8 @@ struct StoriesScreen: View {
                 .foregroundStyle(quiet ? Theme.ink2 : Theme.ink3).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stories.note")
-            if let trouble = flow.back.trouble {
+            // A story that is safe is not offered to be let go of in the same breath.
+            if let trouble = flow.back.trouble, trouble != .unopened {
                 Button {
                     // Gone from the Mac too: there is nothing left to ask about.
                     if trouble == .gone { flow.takeOff(story.id) } else { leaving = story }
@@ -135,6 +134,7 @@ struct StoriesScreen: View {
     private func note(_ story: Story) -> String {
         switch flow.back.trouble {
         case .unanswered: flow.shelf.link(of: story.id)?.away == nil ? words.unansweredAtHome : words.unanswered
+        case .unopened: words.unopened
         case .gone: words.gone
         case nil: "\(lines.played(story, now: .now)) · \(words.onMac)"
         }

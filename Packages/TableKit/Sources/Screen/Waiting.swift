@@ -38,6 +38,8 @@ public struct WaitingScreen: Equatable, Sendable, Encodable {
     public var companions: [Companion]
     /// Nil when everyone who thinks does so to themselves, and once the Narrator's words are coming.
     public var row: Row?
+    /// The table is still opening the story: nobody is waited for, and no turn has come.
+    public var opening = false
 }
 
 extension PageView {

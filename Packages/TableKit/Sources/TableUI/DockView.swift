@@ -166,7 +166,9 @@ struct DockView: View {
             }
             .accessibilityIdentifier("dock.enterFight")
         case .leave:
-            leaveLine
+            wayOut(words.leave, "dock.leave", actions.leave)
+        case .newStory:
+            wayOut(words.newStory, "dock.new", actions.newStory)
         case .whole:
             VStack(alignment: .leading, spacing: 8) {
                 if parts.lines != .none {
@@ -218,14 +220,14 @@ struct DockView: View {
     }
 
     /// The game is over or has stopped, and the story's last line says why: the way out (design §7.2, §11).
-    private var leaveLine: some View {
-        Button(action: actions.leave) {
-            Text(words.leave).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+    private func wayOut(_ word: String, _ id: String, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) {
+            Text(word).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(Theme.fill2, in: Capsule())
         }
         .buttonStyle(PressStyle(in: Capsule(), on: .other))
-        .accessibilityIdentifier("dock.leave")
+        .accessibilityIdentifier(id)
     }
 
     /// Who is thinking, and whose turn it is not (decision 38). With the story's foot out of sight the
@@ -262,7 +264,7 @@ struct DockView: View {
     }
 
     private var foldedLine: String {
-        if case .ended(let text) = screen.view.dock { return text }
+        if case .ended(let text, _) = screen.view.dock { return text }
         return dock.placeholder
     }
 

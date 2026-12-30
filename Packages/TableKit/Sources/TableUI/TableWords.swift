@@ -18,6 +18,8 @@ public struct TableWords: Sendable {
     /// The dock's line while unread text waits under it, and while his moves would cover some (decision 41).
     let readOn: String
     let yourTurn: String
+    /// The way on from a story that can't be opened any more.
+    let newStory: String
     /// The table's own words (`words.json`), for the lines the table now names: the dock field's
     /// prompt, the told line after the main move, "unconscious", "Turn the page", "what was rolled".
     private var table = Words("en")
@@ -46,7 +48,7 @@ public struct TableWords: Sendable {
     private init(_ frame: [String], people: [String], states: [String: String]) {
         (map, settings, leave, send, rollNo) = (frame[0], frame[1], frame[2], frame[3], frame[4])
         (back, questionWaiting, mapUnopened, opensSheet) = (frame[5], frame[6], frame[7], frame[8])
-        (readOn, yourTurn) = (frame[9], frame[10])
+        (readOn, yourTurn, newStory) = (frame[9], frame[10], frame[11])
         (withYou, met, dead, heard, lastSeen, remembers) = (people[0], people[1], people[2], people[3], people[4], people[5])
         self.states = states
     }
@@ -69,7 +71,7 @@ public struct TableWords: Sendable {
     static let english = TableWords(
         [
             "Map", "Settings", "Leave the table", "Send", "Roll no. {0}", "Back", "A question is waiting", "Not opened yet",
-            "Opens the sheet", "Read on", "Your turn",
+            "Opens the sheet", "Read on", "Your turn", "New story",
         ],
         people: ["With you", "You have met", "No longer alive", "Only heard of", "Last seen at {0}.", "Remembers"],
         states: [
@@ -82,7 +84,7 @@ public struct TableWords: Sendable {
     static let russian = TableWords(
         [
             "Карта", "Настройки", "Встать из-за стола", "Отправить", "Бросок № {0}", "Назад", "Ждёт вопрос", "Ещё не открыта",
-            "Открывает лист", "Читать дальше", "Твой ход",
+            "Открывает лист", "Читать дальше", "Твой ход", "Новая история",
         ],
         people: ["С тобой идут", "Встречались", "Нет в живых", "Только слышали", "Последняя встреча: {0}.", "Помнит"],
         states: [
