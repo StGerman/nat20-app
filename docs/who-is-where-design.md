@@ -1,8 +1,8 @@
 # Who's where as a small model of the place: the screen and how it is built
 
-- **Status:** Proposed, 2026-12-30. No code, no task rows and no paid pictures until Stas says ok to this document; §9 holds his open choices.
+- **Status:** Proposed, 2026-12-30, §6 rewritten on 2026-12-31 to the way Stas set for making the figures. No code and no task rows until he says ok to this document; §9 holds his open choices. Pictures are paid for only on his word, set by set.
 - **Asked by:** Stas, 2026-12-29: «может быть даже принести чуть-чуть 3D в разде "кто где"», then, on the first prototype, «изометрия заметно качественней».
-- **His picks, 2026-12-30:** painted cut-out figures («Краска»); friend, foe and you told by the outline («Контур»); ground by the place, the Mill's yard as sparse stone («Редкий камень»); real shadows («Тени»); the time of day by the scene. In the evening, on the living page: a **meadow** around the yard («Луг»), which replaces the table with its checked cloth, mug and pen that he had picked that afternoon; soft light from the sky as well as the sun («Рассеянный»); mist only in the distance («Вдали»); the camera at 52 degrees. Dropped: 3D miniatures, plaster, portraits on stands, marks on the base only or over the whole figure, the table and its cloth, walnut, the circle of light.
+- **His picks, 2026-12-30:** painted cut-out figures («Краска»); friend, foe and you told by the outline («Контур»); ground by the place, the Mill's yard as sparse stone («Редкий камень»); real shadows («Тени»); the time of day by the scene. In the evening, on the living page: a **meadow** around the yard («Луг»), which replaces the table with its checked cloth, mug and pen that he had picked that afternoon; soft light from the sky as well as the sun («Рассеянный»); mist only in the distance («Вдали»); the camera at 52 degrees. Dropped: 3D miniatures, plaster, portraits on stands, marks on the base only or over the whole figure, the table and its cloth, walnut, the circle of light, and the swing and hurt poses («зачем нам вот эти замах и ранен?»).
 - **Drawn on:** the living page, https://claude.ai/artifact/B3TcDfmf8YohErDfjJCbDP, which opens on his picks, and before it the options lab, https://claude.ai/artifact/BWKnepGQ38qxiFoNpN46dz (both private to Stas). The canvas gets its page when he accepts them (§10).
 - **Builds on:** `picture-book-design.md` §7.3 (today's page), decisions 43 and 68; nat20-table's place records (`docs/design/registries-and-picture-book-design.md`), its `CON-123`, and the seat wire. Checked on app `master` 69dd9f4 and table `main` d7868b6.
 
@@ -14,7 +14,7 @@ What the page knows does not change. Positions, names, the reach ring, a heard s
 
 This is the rework that decision 43 and CON-123 wait for ("6 together with the rework of the plan that we planned before v1 closes"), if Stas agrees (§9, question 1). Following a whole fight here with one changing caption is the step after it, on top of it.
 
-**Would Vera get through this alone?** To read it, yes. She read the screens blind four times (§8). The first time nine things stopped her, and the rules marked V in §4 come from those. The fourth time, on the living page, she placed every friend, every foe and the one out of the fight from the side view alone, and for the first time said who was aiming at whom. What she does not believe yet is how people stand in a fight, as if "on parade": that is what the poses of §6 are for. The view from above stays one tap away and is remembered (§9, question 2).
+**Would Vera get through this alone?** To read it, yes. She read the screens blind four times (§8). The first time nine things stopped her, and the rules marked V in §4 come from those. The fourth time, on the living page, she placed every friend, every foe and the one out of the fight from the side view alone, and for the first time said who was aiming at whom. What she does not believe yet is how people stand in a fight, as if "on parade". Stas dropped the poses that were to answer it, so that stays as it is (§8). The view from above stays one tap away and is remembered (§9, question 2).
 
 ## 2. What Stas would ask of it (scope litmus)
 
@@ -86,33 +86,48 @@ The file is refused at load, as today's rules refuse it, when a solid leaves the
 
 ## 6. Who draws the figures, and what it costs
 
-The player sees a flat painted cut-out. Behind it stands a 3D model nobody sees, used as a mannequin: it gives the same person from any side and in any pose, which eight separate drawings never do, because the image model moves a strap or a shield from one drawing to the next.
+The player sees a flat painted cut-out («как итог должны получится плоские спрайты»). Behind it stands a mannequin nobody sees: one rigged human figure in Blender, put into every pose we need. An image model draws our person over it. The mannequin holds the body, its size and the turn, and since all ten stand on one sheet the model keeps their clothes the same, which it does not do across separate drawings. The model gives the hand, the face and the cloth, which a script cannot.
 
-| Step | Done by | Costs |
+| Step | Done by | Costs on fal |
 |---|---|---|
-| 1. A full painted figure from our own portrait or hero drawing | FLUX.3 Klein edit, two tries | about $0.03 |
-| 2. A model from that picture | Trellis 2 | $0.30 |
-| 3. A skeleton, the poses, eight sides of each | Blender, from our script, without a window | nothing |
-| 4. The sheet the app loads: how light each point is, the ink line, the distance to the edge, which way the surface faces, and which zone it belongs to. **No colour in it** | our script | nothing |
-| 5. Colour: one line per zone (cloth, skin, leather, metal, hair) | written by us | nothing |
+| 1. **Character Sheet**: one person alone on it, front, three quarters, side and back, arms out and legs apart like the Vitruvian man, with their gear beside them. The hand comes from our doodle, the face and clothes from their portrait | Nano Banana 3, over the mannequin | $0.07 to $0.09 |
+| 2. **Stas approves it.** Nothing further is drawn before that | Stas | nothing |
+| 3. The grey guide: ten cells, eight sides standing and two lying (on the back, face down). The approved face is projected onto the mannequin; skirts, shields and packs stand on it as plain volumes | Blender, from our script, without a window | nothing |
+| 4. The ten figures drawn over that guide on one sheet | Nano Banana 3 | $0.07 to $0.09 |
+| 5. The material map: skin, hair, cloth, leather, metal and so on, each in one flat key colour | FLUX.3 Klein, then our script mends it by the mannequin's body parts | $0.036 |
+| 6. The sheet the app loads: the drawing without its colour, which way the surface faces, the distance to the edge, the material of each point | our script | nothing |
+| 7. Colour: one line per material | written by us | nothing |
 
-So a second goblin in another shirt, or a grey wolf and a brown one, is a line of colours and not a new drawing, and the outline is worked out from the sheet at whatever width the screen needs.
+So a second goblin in another shirt is a line of colours and not a new drawing, and the outline is worked out from the sheet at whatever width the screen needs.
 
-**Poses.** Standing, hurt and lying. All of them follow Stas's rule for the hero drawings, a figure about to act and never mid-act («это момент перед движением а не само движение», 2026-12-26). A trial on Bren's model gave a hurt pose, down on one knee, that holds from every side; a tear under the raised arm and specks on the sleeves are still to clean. A dead wolf lies on its side: Vera took the first one, paws up, for a toy.
+**What the first five taught.** Two goblin warriors, two goblin archers and Kit stand on the living page made this way.
+- The guide's proportions are the result's. The first try at the four heroes stood on the goblins' mannequin, four heads tall, and Kit came out a child. People stand seven heads tall; goblins keep their big heads.
+- A person is always alone on their Character Sheet.
+- Every sheet of ten that Nano Banana 3 drew kept to its guide on the first try. The two warriors were drawn by Klein; Nano Banana's results please Stas more («нравятся сильно лучше чем Klein»), so it draws from now on and Klein only maps the materials.
+- Still wrong: the archers smirk, both have his cuffs, and her cape is missing face down.
 
-**Blender through MCP** ([the connector](https://academy.claude.com/tutorials/using-the-blender-connector-in-claude)) drives a Blender that is open on the same Mac. It is good for looking at one figure together and mending a face by hand. The set is made by the script, because a script does the twentieth figure as it did the first, and needs no open window. Nothing of Blender goes into the app: only the finished sheets do.
+**Poses.** Standing, and two lying. No swing and no hurt pose. The standing one follows Stas's rule for the hero drawings, a figure about to act and never mid-act («это момент перед движением а не само движение», 2026-12-26). A four-legged mannequin, for the wolf and the rat, is untried; a dead wolf is to lie on its side, since Vera took the first one, paws up, for a toy.
 
-Stas sees one sample before any batch, and each batch waits for his word. Zoya reads each set against the people's `look` lines.
+| Considered | Why not |
+|---|---|
+| Goblins sculpted and painted by a script in Blender | Made and rejected: «Так это совсем не то!» |
+| A 3D model of each person from one picture (Trellis 2, $0.30) | What this section proposed first. The drawing would still have to be done over it, and it buys poses we no longer want |
+| Eight separate drawings | The image model moves a strap or a shield from one to the next |
+
+**What it adds up to.** Kit cost about $0.20, everything right the first time. With retakes a figure is $0.25 to $0.42.
 
 | Set | Figures | About |
 |---|---|---|
-| The Mill: Gritch, the giant rat, Osric, Bertil, Wenna new; Bren, Torva, Kit, Ilsa again from their portraits (W6). The goblins and wolves have models already | 9 | $3 |
+| The Mill, still to draw: Ilsa, Bren, Torva, Osric, Bertil, Wenna, Gritch, the wolf, the giant rat | 9 | $2 to $4 |
 | Skins and standing boards for all fifteen places | about 60 pictures | $2 |
-| The other creature kinds in the packs | about 21 | $7 |
-| The rest of the 51 people of Wend | about 48 | $16, and a little more where there is no portrait |
-| Made heroes: 13 peoples, he and she, 8 looks | 208 | $69 one by one. Cheaper if a look is gear and colours over 26 shared bodies, about $9; nobody has tried that yet |
+| The other people of Wend | about 46 | $11 to $19 |
+| The other creatures of the written quests | about 20 | $5 to $8 |
+| Made heroes: 13 peoples, he and she, 8 looks | about 206 | $51 to $85 |
+| The other SRD creatures of tier 1, as their quests get written | about 195 | $49 to $81 |
 
-About $28 without the made heroes, where flat drawings came to $6.50: the difference is the model, and it buys the backs, the turning, the poses and the free recolouring. The first step needs at most $3. Until a made hero is painted, their ink drawing stands in, so the last line can wait. Anyone with no lying pose lies as their standing one turned on its side.
+The same model bought from Google and drawn overnight in batches should cost about 2.4 times less. That is worked out from the price pages and untried.
+
+Until a made hero is painted, their ink drawing stands in, so the last sets can wait. Zoya reads each set against the people's `look` lines. Anyone with no lying pose lies as their standing one turned on its side. Nothing of Blender goes into the app: only the finished sheets do.
 
 ## 7. How it is built
 
@@ -173,7 +188,7 @@ The same moments again with the eight-sided figures, each turned to the nearest 
 | "Is that me, the one with the blue shield? No, that's Kit. Then why is it written on his sword?" | The mock's fault: a name stands at its own base and on nobody else |
 | "wolf 2, down: it is standing on four legs with its tail out … Here only the word died" | A lying pose (§6), from above too |
 | "28 ft … From me? To the nearest goblin or to all four?" | Said in full by VoiceOver and on the card: "the nearest 28 ft from you". The chip stays short |
-| "Two wolves at my back, and my man looks calmly off to the side"; "a group photograph with dogs" | Eight sides: everyone faces the nearest foe (§3). The poses come with §6 |
+| "Two wolves at my back, and my man looks calmly off to the side"; "a group photograph with dogs" | Eight sides: everyone faces the nearest foe (§3) |
 | "I want to hit a wolf, and I see no word for hitting" | Hitting stays in the dock, under "Your turn" (§9, question 5) |
 
 **Vera, blind, the living page: two fights from the side, by day and by night (a fresh read, in Russian).** She placed everyone on both screens and said it herself: «кто свой, кто чужой, ясно». The step was not on the page yet.
@@ -182,7 +197,7 @@ The same moments again with the eight-sided figures, each turned to the nearest 
 |---|---|
 | «волков за моей спиной почти не видно, нашла их по подписям» | The one-foot step, on the page since: the least anyone shows went from 24% to 71% |
 | «лапы кверху, как у игрушки. Убитый зверь валится на бок» | The lying pose (§6) |
-| «волки рядом, а он стоит ровно, как на параде» | The poses (§6) |
+| «волки рядом, а он стоит ровно, как на параде» | **Stays.** Everyone has one standing pose, by Stas's choice (§6) |
 | «Кит повёрнут ко мне, меч у моего плеча. Первая мысль: он нападает на меня» | **Open.** He faces the goblin beyond you. When a friend stands on the line to the foe, the figure turns one side off it; to be seen on the page before PR 4 |
 | «гоблин 2 натянул лук почти мне в грудь» | The engine put him there; the model only shows it (W1) |
 | The dashed line: «докуда я могу дойти. Или докуда бьют. Нигде не сказано» | The ring's own words (§3), which the page does not have yet |
@@ -198,8 +213,8 @@ The same moments again with the eight-sided figures, each turned to the nearest 
 3. **What lies around a room?** A cellar has no meadow. Recommended: the same soft mist, in the colour of that room's own dark, with the walls standing in it; nothing painted beyond them. (Your question here was the camera, and you picked 52 degrees.)
 4. **When a place has a model, does it still need the three painted plans?** Your rule of 2026-12-17 (MAP-56) asks for them. Recommended: a new place needs a model or the plans; the plans we have stay as the fallback.
 5. **A tap on a foe picks them as the target.** Recommended: the next step, together with the fight on this page (CON-123). Here a tap only tells who and how far.
-6. **Is this the way to make the figures** (§6): a hidden 3D model, Blender from a script, a sheet with no colour and a palette? Recommended: yes. It answers every read of Vera's that stopped at figures looking away. The price is about $0.33 a figure instead of $0.03.
-7. **The pictures' budget:** at most $3 for the first step, the Mill's nine figures, Bren first as the sample. The skins and everything else are asked for later, set by set.
+
+How the figures are made was the sixth question. Stas answered it with a way of his own, which §6 now describes. The money for pictures is asked set by set, outside this document.
 
 ## 10. PRs, tests and the exit
 
