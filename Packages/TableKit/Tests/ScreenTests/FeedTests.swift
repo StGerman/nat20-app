@@ -16,6 +16,10 @@ private func narration(_ seq: Int) -> String {
     #"{"type":"event","seq":\#(seq),"event":{"kind":"narration","speaker":"dm","text":"Line \#(seq)."}}"#
 }
 
+private func info(_ title: String) -> String {
+    #"{"type":"event","seq":1,"event":{"kind":"info","title":"\#(title)","text":"The last moment was lost."}}"#
+}
+
 @Suite struct FeedTests {
     @Test func catchingUpPublishesNothingUntilTheMark() async throws {
         let feed = Feed()
@@ -41,10 +45,12 @@ private func narration(_ seq: Int) -> String {
 
     /// The line for a lost moment has no title, and no heading is drawn over it.
     @Test func aLineWithNoTitleHasNoHeading() async throws {
-        let line = { #"{"type":"event","seq":1,"event":{"kind":"info","title":"\#($0)","text":"The last moment was lost."}}"# }
-        for (title, heading) in [("", String?.none), ("This scene starts again", "This scene starts again")] {
-            let row = await Feed().apply([try message(hello(seq: 0)), try message(line(title))])?.view.story.last
-            #expect(row?.text == "The last moment was lost." && row?.title == heading)
+        let titles: [(title: String, heading: String?)] = [("", nil), ("This scene starts again", "This scene starts again")]
+        for (title, heading) in titles {
+            let feed = Feed()
+            let shown = await feed.apply([try message(hello(seq: 0)), try message(info(title))])
+            #expect(shown?.view.story.last?.text == "The last moment was lost.")
+            #expect(shown?.view.story.last?.title == heading)
         }
     }
 
