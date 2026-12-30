@@ -120,7 +120,7 @@ About $12 for all of it; the first step needs at most $3. Until a made hero is p
 - `SeatPlace.hour`: morning, day, evening or night. `daylight` stays as it is.
 - `SeatPositions.figures`: by handle, the art path, the height and base in feet, and where the head is. The table looks it up from what this seat may see (W9), and its art route serves only files a seat was sent.
 
-An older table sends none of it and the app shows today's page; an older app ignores it.
+Any new field makes a new wire: the app refuses a table whose hash is not its own (`Reduce.swift`, `greeted`), and that check stays. So the app and the table move together: the app fetches the new types right after the table's PR merges (PR 2), and his iPhone and Mac get both builds at once. The fallbacks of §3 are for a table on the same wire that has no model, figure or hour to send for this place yet.
 
 ## 8. What was checked
 
@@ -166,7 +166,7 @@ An older table sends none of it and the app shows today's page; an older app ign
 | PR | Carries | Tested by |
 |---|---|---|
 | 1 `app:` Spike | `RealityRenderer` with the lab's yard behind a developer switch; the numbers of §7 | a person with the phone: Instruments on his iPhone |
-| 2 `table:` The model on the wire | `model`, `hour`, `figures` in the seat contract with fixtures; the place record and the scene header read them; a decision record | tests with no model: fixtures, load refusals, a disguised creature's figure (W9) |
+| 2 `table:` The model on the wire | `model`, `hour`, `figures` in the seat contract with fixtures; the place record and the scene header read them; a decision record. A small `app:` PR follows at once with the fetched types and nothing drawn yet | tests with no model: fixtures, load refusals, a disguised creature's figure (W9) |
 | 3 `studio:` The yard | the ground script, the skins, the yard's `model`, the Mill's figures | the pack load; Zoya, W6 among the rest; Stas looks |
 | 4 `app:` The geometry | `Diorama` in `Screen` | tests with no model: W1 to W5 on the recorded fights |
 | 5 `app:` The page | the model, both views, chips, the card, the four lights, the fallbacks | screenshots in light and dark; W7 on them; W8 by counting frames |
