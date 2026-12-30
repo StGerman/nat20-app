@@ -1,4 +1,5 @@
 import Screen
+import Seat
 
 /// What stands under the health line in the dock (design §7.1): one thing at a time, never over text the
 /// player has not read (decision 41), and never before it is written out (decision 46).

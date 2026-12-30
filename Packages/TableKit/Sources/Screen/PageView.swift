@@ -97,14 +97,6 @@ public struct PlaceDrawing: Equatable, Sendable, Encodable {
     public func path(dark: Bool) -> String { dark ? self.dark : light }
 }
 
-/// What becomes of a story whose table stopped before its end (nat20-table CON-151).
-public enum StoryLeft: String, Equatable, Sendable, Encodable {
-    /// It is kept, and goes on when the player comes back.
-    case waits
-    /// The table can't open it any more.
-    case lost
-}
-
 /// The dock's form: what the bottom of the screen offers now.
 public enum Dock: Equatable, Sendable, Encodable {
     /// Nobody asks the human: who the table waits on, if anyone is named.
@@ -120,7 +112,7 @@ public enum Dock: Equatable, Sendable, Encodable {
     /// The arrivals book waits on the hero's answer (CON-88): its offers, own words among them.
     case book(ask: String, options: TableEvent?)
     /// The run is over, or stopped early: then `left` says what becomes of the story.
-    case ended(text: String, left: StoryLeft?)
+    case ended(text: String, left: Wire.StoryLeft?)
 
     public var form: String {
         switch self {
@@ -143,7 +135,7 @@ public enum Dock: Equatable, Sendable, Encodable {
     }
 
     /// What becomes of a story that stopped early.
-    public var left: StoryLeft? {
+    public var left: Wire.StoryLeft? {
         if case .ended(_, let left) = self { left } else { nil }
     }
 

@@ -43,7 +43,7 @@ extension PageView {
         case .end:
             (page.overlay, page.reaction, page.question, page.ask) = (nil, nil, nil, nil)
             page = page.add(page.others(event))
-            page.dock = .ended(text: body["text"]?.string ?? "", left: StoryLeft(rawValue: body["story"]?.string ?? ""))
+            page.dock = .ended(text: body["text"]?.string ?? "", left: body["story"]?.string.map(Wire.StoryLeft.init(rawValue:)))
             return page
         default: break
         }
