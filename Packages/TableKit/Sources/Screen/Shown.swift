@@ -43,7 +43,7 @@ extension PageView {
         case .end:
             (page.overlay, page.reaction, page.question, page.ask) = (nil, nil, nil, nil)
             page = page.add(page.others(event))
-            page.dock = .ended(text: body["text"]?.string ?? "")
+            page.dock = .ended(text: body["text"]?.string ?? "", left: body["story"]?.string.map(Wire.StoryLeft.init(rawValue:)))
             return page
         default: break
         }
@@ -165,7 +165,7 @@ extension PageView {
             return text == Words(language).text("seat.yourTurn") ? [] : [StoryLine(.place, text)]
         case .info:
             var row = StoryLine(.info, text)
-            row.title = event.body["title"]?.string
+            row.title = spoken(event.body["title"]?.string)
             return [row]
         case .end: return [StoryLine(.end, text)]
         default: return []

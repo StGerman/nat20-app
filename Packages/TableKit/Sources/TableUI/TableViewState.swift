@@ -276,6 +276,8 @@ public struct TableActions {
     public var settle: (String) -> Void
     /// The player goes into the fight that waits for them (decision 42).
     public var enterFight: () -> Void
+    /// The player goes from a story that can't be opened any more to another one.
+    public var newStory: () -> Void = {}
 
     public init(
         send: @escaping (Wire.PlayerIntent) -> Void, leave: @escaping () -> Void, settings: @escaping () -> Void,

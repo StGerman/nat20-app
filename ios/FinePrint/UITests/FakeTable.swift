@@ -68,9 +68,22 @@ final class FakeTable: @unchecked Sendable {
     /// What the seat has sent since the table opened, in order.
     var heard: [String] { queue.sync { said } }
 
+    /// Returns once its sockets are closed, so another can listen where it did.
     func stop() {
-        listener.cancel()
-        queue.sync { connections.forEach { $0.cancel() } }
+        let closing = DispatchGroup()
+        queue.sync {
+            if listener.state != .cancelled {
+                closing.enter()
+                listener.stateUpdateHandler = { if case .cancelled = $0 { closing.leave() } }
+                listener.cancel()
+            }
+            for connection in connections where connection.state != .cancelled {
+                closing.enter()
+                connection.stateUpdateHandler = { if case .cancelled = $0 { closing.leave() } }
+                connection.cancel()
+            }
+        }
+        _ = closing.wait(timeout: .now() + patience)
     }
 
     private func serve(_ connection: NWConnection) {
@@ -106,6 +119,8 @@ final class FakeTable: @unchecked Sendable {
 
 enum FakeTableError: Error {
     case noPort, noTape
+    /// The state a listener stopped at in place of ready.
+    case notListening(String)
 }
 
 private func unwrapURL(_ url: URL?) throws -> URL {

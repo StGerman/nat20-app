@@ -18,6 +18,8 @@ final class AppFlow {
     /// A link opened from another app, waiting for the player's yes: a table the phone sits at runs its
     /// model calls on the player's ChatGPT, so nobody else's link may start that on its own.
     var offered: TableLink?
+    /// The player asked for a new story: Table link stands over Your stories.
+    var scanning = false
     /// The stories this phone sat at.
     let shelf: Shelf
     /// A story on its way back, or why it did not open.
@@ -55,7 +57,7 @@ final class AppFlow {
 
     /// Sits the player at `link`; at another table, that one is left first (A2).
     func sit(at link: TableLink) {
-        offered = nil
+        (offered, scanning) = (nil, false)
         back.forget()
         close()
         shelf.sat(at: link)
@@ -78,6 +80,13 @@ final class AppFlow {
     func leave() {
         close()
         table = nil
+    }
+
+    /// To Table link for another story, from Your stories or from a table that has none left (Y6).
+    func newStory() {
+        back.forget()
+        leave()
+        scanning = true
     }
 
     private func close() {

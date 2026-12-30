@@ -53,10 +53,12 @@ private let pixel =
 
     /// A server that is there and does not know the table refuses; one that knows it only lacks the picture.
     @Test func aTableIsForgottenOnlyWhenItsServerSaysSo() async {
-        StubTable.respond = { _ in (401, Data()) }
-        #expect(await cache().isForgotten())
-        StubTable.respond = { _ in (404, Data()) }
-        #expect(await !cache().isForgotten())
+        for (status, word) in [(401, ArtCache.Word.forgotten), (404, .known), (200, .known)] {
+            StubTable.respond = { _ in (status, pixel) }
+            #expect(await cache().word() == word)
+        }
+        let away = ArtCache(token: "seat-token", address: { _ in nil })
+        #expect(await away.word() == .none)
     }
 
     /// A table off the home network: the copy kept is asked about by its tag, and nothing goes out over HTTP.

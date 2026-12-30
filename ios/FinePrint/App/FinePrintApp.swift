@@ -56,7 +56,7 @@ struct FinePrintApp: App {
         case .table(let store):
             // A new link is a new table: a new screen, with its own sockets.
             TableScreen(
-                store: store, account: flow.account, leave: flow.leave, settings: { sheet = .settings }
+                store: store, account: flow.account, leave: flow.leave, newStory: flow.newStory, settings: { sheet = .settings }
             )
             .id(ObjectIdentifier(store))
         }

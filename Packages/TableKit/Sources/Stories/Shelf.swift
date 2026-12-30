@@ -66,7 +66,8 @@ public final class Shelf {
     /// The player left the table at `link`, which showed `screen` last: a story that is over leaves the list (Y2).
     public func left(_ screen: Screen?, at link: TableLink) {
         guard let screen, screen.isOver else { return }
-        if let run = screen.view.hello?.hello.run, links[run]?.seatToken == link.seatToken { remove(run) }
+        // By its link: a story that can't be opened any more says so under another run's id.
+        for (id, other) in links where other.seatToken == link.seatToken { remove(id) }
         if lastTable == link { last(nil) }
     }
 

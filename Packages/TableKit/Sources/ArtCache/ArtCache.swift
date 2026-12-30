@@ -83,14 +83,25 @@ public final class ArtCache: Sendable {
         return answer.data
     }
 
-    /// Whether the table answers that it does not know this seat: the server is there, and the table is gone
-    /// from it. It answers so for any picture. No answer at all says nothing (false).
-    public func isForgotten() async -> Bool {
+    /// What a server says of the table when it is asked for a picture.
+    public enum Word: Sendable {
+        /// It does not know this seat: the server is there, and the table is gone from it.
+        case forgotten
+        /// It knows the table.
+        case known
+        /// Nothing answered.
+        case none
+    }
+
+    /// Asks the server whether it knows the table. It says so for any picture, one it does not have too.
+    public func word() async -> Word {
         do {
             _ = try await data("portraits/none.jpg")
-            return false
+            return .known
+        } catch Failure.missing(let status) {
+            return status == 0 ? .none : status == 401 ? .forgotten : .known
         } catch {
-            return error as? Failure == .missing(status: 401)
+            return .none
         }
     }
 

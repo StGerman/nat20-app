@@ -16,6 +16,10 @@ private func narration(_ seq: Int) -> String {
     #"{"type":"event","seq":\#(seq),"event":{"kind":"narration","speaker":"dm","text":"Line \#(seq)."}}"#
 }
 
+private func info(_ title: String) -> String {
+    #"{"type":"event","seq":1,"event":{"kind":"info","title":"\#(title)","text":"The last moment was lost."}}"#
+}
+
 @Suite struct FeedTests {
     @Test func catchingUpPublishesNothingUntilTheMark() async throws {
         let feed = Feed()
@@ -37,6 +41,33 @@ private func narration(_ seq: Int) -> String {
         #expect(await feed.apply([try message(hello(seq: 6))])?.toldBefore == 5)
         let other = hello(seq: 0).replacingOccurrences(of: #""run":"r""#, with: #""run":"r2""#)
         #expect(await feed.apply([try message(other), try message(narration(1))])?.toldBefore == 0)
+    }
+
+    /// The line for a lost moment has no title, and no heading is drawn over it.
+    @Test func aLineWithNoTitleHasNoHeading() async throws {
+        let titles: [(title: String, heading: String?)] = [("", nil), ("This scene starts again", "This scene starts again")]
+        for (title, heading) in titles {
+            let feed = Feed()
+            let shown = await feed.apply([try message(hello(seq: 0)), try message(info(title))])
+            #expect(shown?.view.story.last?.text == "The last moment was lost.")
+            #expect(shown?.view.story.last?.title == heading)
+        }
+    }
+
+    /// A story begun before: until its table says something of its own, it is still being opened.
+    @Test func aStoryIsOpeningUntilItsTableSpeaks() async throws {
+        let ask = #"{"type":"ask","id":"a1","prompt":{"kind":"explore"}}"#
+        let said = #"{"type":"event","seq":2,"event":{"kind":"said","intent":{"kind":"text","text":"I wait."},"text":"I wait."}}"#
+        let thinks = #"{"type":"busy","on":"The Narrator is thinking","who":["dm"],"lands":"dm"}"#
+        let page = [try message(hello(seq: 2)), try message(narration(1)), try message(ask), try message(said)]
+        for speaks in [thinks, narration(3), ask] {
+            let feed = Feed()
+            #expect(await feed.apply(page)?.waiting?.opening == true)
+            #expect(await feed.apply([try message(speaks)])?.waiting?.opening != true)
+            // The same table after a lost line: it was open all along.
+            #expect(await feed.apply([try message(hello(seq: 2))])?.waiting?.opening == false)
+        }
+        #expect(await Feed().apply([try message(hello(seq: 0))])?.waiting?.opening == false, "a new story")
     }
 
     @Test func aFaultStopsTheScreenWithItsSeqKept() async throws {

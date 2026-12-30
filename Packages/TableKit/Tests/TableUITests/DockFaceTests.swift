@@ -77,6 +77,10 @@ import Testing
         #expect(state.face(ended) == .readOn)
         state.toFoot()
         #expect(state.face(ended) == .leave)
+        for (story, face) in [("waits", DockFace.leave), ("lost", .newStory)] {
+            let stopped = try screen(#"{"type":"event","seq":2,"event":{"kind":"end","text":"The end.","story":"\#(story)"}}"#)
+            #expect(state.face(stopped) == face)
+        }
         state.heldFrom = 1
         state.tell(StoryItem.all(asked, heldFrom: 1))
         #expect(state.face(asked) == .turnPage)
