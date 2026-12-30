@@ -108,7 +108,7 @@ struct StoryRow: View {
 
     private var info: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let title = line.title, !title.isEmpty { Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink3) }
+            if let title = line.title { Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink3) }
             Text(line.text).font(.callout).foregroundStyle(Theme.ink)
         }
         .padding(12)

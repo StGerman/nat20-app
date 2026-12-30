@@ -39,6 +39,15 @@ private func narration(_ seq: Int) -> String {
         #expect(await feed.apply([try message(other), try message(narration(1))])?.toldBefore == 0)
     }
 
+    /// The line for a lost moment has no title, and no heading is drawn over it.
+    @Test func aLineWithNoTitleHasNoHeading() async throws {
+        let line = { #"{"type":"event","seq":1,"event":{"kind":"info","title":"\#($0)","text":"The last moment was lost."}}"# }
+        for (title, heading) in [("", String?.none), ("This scene starts again", "This scene starts again")] {
+            let row = await Feed().apply([try message(hello(seq: 0)), try message(line(title))])?.view.story.last
+            #expect(row?.text == "The last moment was lost." && row?.title == heading)
+        }
+    }
+
     /// A story begun before: until its table says something of its own, it is still being opened.
     @Test func aStoryIsOpeningUntilItsTableSpeaks() async throws {
         let ask = #"{"type":"ask","id":"a1","prompt":{"kind":"explore"}}"#

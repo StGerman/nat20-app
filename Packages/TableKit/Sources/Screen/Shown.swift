@@ -165,7 +165,7 @@ extension PageView {
             return text == Words(language).text("seat.yourTurn") ? [] : [StoryLine(.place, text)]
         case .info:
             var row = StoryLine(.info, text)
-            row.title = event.body["title"]?.string
+            row.title = spoken(event.body["title"]?.string)
             return [row]
         case .end: return [StoryLine(.end, text)]
         default: return []
