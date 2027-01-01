@@ -13,7 +13,7 @@ final class RealityYard {
     private let hours: [TextureResource]
     private var hour: Int?
     /// How much of RealityKit's light makes one of the living page's; found by drawing the same yard both ways.
-    static var power: Float = 1000
+    static var power: Float = 785
 
     init(device: any MTLDevice, model: YardModel, packed: Bool = false) throws {
         guard let queue = device.makeCommandQueue(), let library = device.makeDefaultLibrary() else { throw YardError.metal }
