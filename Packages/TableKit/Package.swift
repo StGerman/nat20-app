@@ -37,7 +37,7 @@ let package = Package(
         .target(name: "ArtCache"),
         // The views of a Screen (system design §3): never the socket, the relay or the sign-in.
         .target(
-            name: "TableUI", dependencies: ["Screen", "Seat", "ArtCache"],
+            name: "TableUI", dependencies: ["Screen", "Seat", "Scenery", "ArtCache"],
             resources: [.process("Resources/Theme.xcassets"), .copy("Resources/Fonts"), .copy("Resources/Marks-LICENSE.txt")]),
         // The Mac's table launcher (nat20-table decision 0148, docs/table-launcher-design.md): its state, the
         // steps behind a Shell, the /admin client on the generated types, and Claude's tools.
