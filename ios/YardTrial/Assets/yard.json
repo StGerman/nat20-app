@@ -1,0 +1,164 @@
+[
+ {
+  "file": "creek.webp",
+  "mode": "blend",
+  "cast": false,
+  "order": -0.5,
+  "test": 0,
+  "first": 0,
+  "count": 12
+ },
+ {
+  "file": "road.webp",
+  "mode": "blend",
+  "cast": false,
+  "order": -0.5,
+  "test": 0,
+  "first": 12,
+  "count": 6
+ },
+ {
+  "file": "g-quiet.webp",
+  "mode": "solid",
+  "cast": false,
+  "order": 0,
+  "test": 0,
+  "first": 18,
+  "count": 6
+ },
+ {
+  "file": "plan-light.jpg",
+  "mode": "solid",
+  "cast": true,
+  "order": 0,
+  "test": 0,
+  "first": 24,
+  "count": 54
+ },
+ {
+  "file": "planks.jpg",
+  "mode": "solid",
+  "cast": true,
+  "order": 0,
+  "test": 0,
+  "first": 78,
+  "count": 186
+ },
+ {
+  "file": "wall.jpg",
+  "mode": "solid",
+  "cast": true,
+  "order": 0,
+  "test": 0,
+  "first": 264,
+  "count": 12
+ },
+ {
+  "file": "gable.jpg",
+  "mode": "solid",
+  "cast": true,
+  "order": 0,
+  "test": 0,
+  "first": 276,
+  "count": 18
+ },
+ {
+  "file": "logs.jpg",
+  "mode": "solid",
+  "cast": true,
+  "order": 0,
+  "test": 0,
+  "first": 294,
+  "count": 24
+ },
+ {
+  "file": "trough.jpg",
+  "mode": "solid",
+  "cast": true,
+  "order": 0,
+  "test": 0,
+  "first": 318,
+  "count": 24
+ },
+ {
+  "file": "kennel.jpg",
+  "mode": "solid",
+  "cast": true,
+  "order": 0,
+  "test": 0,
+  "first": 342,
+  "count": 9
+ },
+ {
+  "file": "wheel.webp",
+  "mode": "cut",
+  "cast": true,
+  "order": 0,
+  "test": 0.5,
+  "first": 351,
+  "count": 12
+ },
+ {
+  "file": "hedge.webp",
+  "mode": "solid",
+  "cast": true,
+  "order": 0,
+  "test": 0,
+  "first": 363,
+  "count": 42
+ },
+ {
+  "file": "hedge.webp",
+  "mode": "cut",
+  "cast": true,
+  "order": 0,
+  "test": 0.5,
+  "first": 405,
+  "count": 2880
+ },
+ {
+  "file": "grass.webp",
+  "mode": "blend",
+  "cast": false,
+  "order": 0,
+  "test": 0.2,
+  "first": 3285,
+  "count": 3240
+ },
+ {
+  "file": "meadow.webp",
+  "mode": "solid",
+  "cast": false,
+  "order": 0,
+  "test": 0,
+  "first": 6525,
+  "count": 6
+ },
+ {
+  "file": "trees.webp",
+  "mode": "cut",
+  "cast": true,
+  "order": 0,
+  "test": 0.5,
+  "first": 6531,
+  "count": 354
+ },
+ {
+  "file": "glow",
+  "mode": "glow",
+  "cast": false,
+  "order": 0,
+  "test": 0,
+  "first": 6885,
+  "count": 6
+ },
+ {
+  "file": "mist",
+  "mode": "mist",
+  "cast": false,
+  "order": 0.5,
+  "test": 0,
+  "first": 6891,
+  "count": 36
+ }
+]

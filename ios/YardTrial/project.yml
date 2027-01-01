@@ -1,0 +1,40 @@
+# The trial of CON-158 (docs/who-is-where-design.md §7, PR 1): the Mill's yard drawn by the iPhone itself, in an app of its own
+# beside Fine Print. YardShot draws the same yard to a picture on a Mac. Thrown away once its numbers are in the design.
+name: YardTrial
+options:
+  bundleIdPrefix: dev.nat20
+  deploymentTarget: { iOS: "26.0", macOS: "26.0" }
+configFiles:
+  Debug: ../FinePrint/Signing.xcconfig
+  Release: ../FinePrint/Signing.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  YardTrial:
+    type: application
+    platform: iOS
+    sources: [App, Shared, { path: Assets, type: folder, buildPhase: resources }]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Двор
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CADisableMinimumFrameDurationOnPhone: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.nat20.yardtrial
+        TARGETED_DEVICE_FAMILY: "1"
+  YardShot:
+    type: application
+    platform: macOS
+    sources: [Shot, Shared, { path: Assets, type: folder, buildPhase: resources }]
+    info:
+      path: Shot/Info.plist
+      properties: { LSUIElement: true }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.nat20.yardshot
