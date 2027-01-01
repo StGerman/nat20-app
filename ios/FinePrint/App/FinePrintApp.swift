@@ -24,7 +24,10 @@ struct FinePrintApp: App {
                 .onOpenURL { flow.open($0) }
                 .sheet(item: $sheet) { sheet in
                     switch sheet {
-                    case .settings: SettingsSheet(account: flow.account, deleteAccount: flow.deleteAccount) { self.sheet = .developer }
+                    case .settings:
+                        SettingsSheet(account: flow.account, signOut: flow.signOut, deleteAccount: flow.deleteAccount) {
+                            self.sheet = .developer
+                        }
                     case .developer:
                         DeveloperScreen { text in
                             guard let link = TableLink(text) else { return false }

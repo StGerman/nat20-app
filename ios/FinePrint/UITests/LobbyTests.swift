@@ -28,6 +28,14 @@ final class LobbyTests: AppTestCase {
         XCTAssertTrue(lobby.heard.contains { $0.contains(#""kind":"continue""#) && $0.contains(#""story":"s1""#) })
     }
 
+    func testANewPhoneFindsTheStoriesOfItsPlayer() throws {
+        let lobby = try FakeLobby(table: nil, begun: true)
+        defer { lobby.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-lobby", lobby.address)
+        XCTAssertTrue(app.buttons["stories.continue"].waitForExistence(timeout: patience))
+        XCTAssertTrue(app.buttons["stories.new"].exists)
+    }
+
     func testANewHeroIsMadeFirst() throws {
         let lobby = try FakeLobby(table: nil)
         defer { lobby.stop() }
@@ -61,9 +69,11 @@ private final class FakeLobby: @unchecked Sendable {
     private var asked: [String] = []
     /// Nil when it has no room for another table.
     private let table: String?
+    /// The player has a story here: from the first one opened on.
+    private var begun: Bool
 
-    init(table: String?) throws {
-        self.table = table
+    init(table: String?, begun: Bool = false) throws {
+        (self.table, self.begun) = (table, begun)
         listener = try NWListener(using: .tcp, on: .any)
         let ready = DispatchSemaphore(value: 0)
         listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
@@ -121,11 +131,12 @@ private final class FakeLobby: @unchecked Sendable {
         }
         if path == "/open" {
             guard let table else { return (503, #"{"code":"host_busy","message":"As many tables run as may."}"#) }
+            begun = true
             return (200, #"{"story":"s1","link":"\#(table)"}"#)
         }
         if path == "/stories" {
             let one = #"{"id":"s1","title":"The Silent Mill","hero":"Bren","language":"en","last_played":"2027-01-01T20:00:00Z"}"#
-            return (200, table == nil ? #"{"stories":[]}"# : #"{"stories":[\#(one)]}"#)
+            return (200, !begun ? #"{"stories":[]}"# : #"{"stories":[\#(one)]}"#)
         }
         return (404, #"{"code":"not_found","message":"No such picture."}"#)
     }

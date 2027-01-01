@@ -134,23 +134,32 @@ final class AppFlow {
 
     /// The cloud stories as the lobby has them now; with no answer the list stays as the phone keeps it.
     func refresh() async {
-        guard let told = try? await account.cloud?.stories() else { return }
+        guard chooser?.back.opening != true, let cloud = account.cloud, let told = try? await cloud.stories(),
+            await cloud.isOpen
+        else { return }
         shelf.agree(with: told.map(Story.init))
     }
 
-    /// The player deleted a story in the cloud: it leaves the list when it is gone there.
-    func delete(_ id: Story.ID) async {
-        guard (try? await account.cloud?.deleteStory(id)) != nil else { return }
+    /// The player deleted a story in the cloud: it leaves the list when it is gone there. False when it is not.
+    func delete(_ id: Story.ID) async -> Bool {
+        guard (try? await account.cloud?.deleteStory(id)) != nil else { return false }
         takeOff(id)
+        return true
+    }
+
+    /// The player's stories in the cloud go from the phone with them: whoever signs in next has their own. At a table
+    /// on a Mac they stay, under the notice (spec §5.1).
+    func signOut() {
+        if table?.cloud != nil { leave() }
+        shelf.agree(with: [])
+        account.signOut()
     }
 
     /// The player deleted the account: nothing of it stays on the phone. Throws when the lobby did not answer.
     func deleteAccount() async throws {
         guard let cloud = account.cloud else { return }
         try await cloud.delete()
-        if table?.cloud != nil { leave() }
-        shelf.agree(with: [])
-        account.signOut()
+        signOut()
     }
 
     /// The player took a story off the list.

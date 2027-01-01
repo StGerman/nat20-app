@@ -12,13 +12,20 @@ struct StoriesScreen: View {
     let settings: () -> Void
     /// The story the player is asked about before it leaves the list.
     @State private var leaving: Story?
+    /// The story in the cloud that was to be deleted and was not.
+    @State private var undeleted: Story?
     @Environment(\.scenePhase) private var phase
     @Environment(\.dynamicTypeSize) private var type
     private let words = Words.current.stories
     private let cloud = Words.current.cloud
     private let lines = StoryWords(russian: Words.isRussian)
 
+    /// The lobby is asked whatever stands here: a new phone keeps no story, and the player may have some.
     var body: some View {
+        Group { screen }.task(id: phase == .active) { if phase == .active { await flow.refresh() } }
+    }
+
+    @ViewBuilder private var screen: some View {
         if flow.scanning {
             // On Your stories the last table is a line of the list.
             LinkScreen(lastTable: flow.page == nil ? flow.shelf.lastTable : nil, sit: flow.sit(at:), settings: settings) {
@@ -31,7 +38,6 @@ struct StoriesScreen: View {
         } else if let story = flow.page {
             page(story, others: flow.shelf.list.stories.filter { $0.id != story.id })
                 .onChange(of: phase) { _, now in flow.back.phase(now) }
-                .task(id: phase == .active) { if phase == .active { await flow.refresh() } }
                 .onChange(of: opening) { _, opens in
                     if opens { AccessibilityNotification.Announcement(words.opening).post() }
                 }
@@ -66,12 +72,23 @@ struct StoriesScreen: View {
             isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }), presenting: leaving
         ) { story in
             Button(story.cloud ? cloud.delete : words.take, role: .destructive) {
-                if story.cloud { Task { await flow.delete(story.id) } } else { flow.takeOff(story.id) }
+                if story.cloud { delete(story) } else { flow.takeOff(story.id) }
             }
             Button(words.keep, role: .cancel) {}
         } message: {
             Text($0.cloud ? cloud.noWayBack : words.staysOnMac)
         }
+        .alert(
+            cloud.account.failed, isPresented: Binding(get: { undeleted != nil }, set: { if !$0 { undeleted = nil } }),
+            presenting: undeleted
+        ) { story in
+            Button(words.tryAgain) { delete(story) }
+            Button(words.keep, role: .cancel) {}
+        }
+    }
+
+    private func delete(_ story: Story) {
+        Task { if await !flow.delete(story.id) { undeleted = story } }
     }
 
     private func asked(_ story: Story) -> String {

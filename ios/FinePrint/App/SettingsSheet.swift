@@ -8,6 +8,7 @@ import TableUI
 /// table's top right; at the table, the table keeps playing under it.
 struct SettingsSheet: View {
     let account: Account
+    let signOut: @MainActor () -> Void
     let deleteAccount: @MainActor () async throws -> Void
     let developer: () -> Void
     @AppStorage(Preferences.appearance) private var appearance = Preferences.Appearance.phone
@@ -58,7 +59,7 @@ struct SettingsSheet: View {
                 Text(words.settings.plan).font(.footnote).foregroundStyle(.secondary)
             }
             Button(words.settings.planLeft) { usage = true }
-            Button(words.signOut, role: .destructive) { account.signOut() }
+            Button(words.signOut, role: .destructive) { signOut() }
         } else {
             Button(words.signIn) { account.signIn() }.disabled(account.status == .signingIn)
         }
