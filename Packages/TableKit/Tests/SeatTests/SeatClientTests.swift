@@ -109,8 +109,8 @@ private func outputs(of client: SeatClient, until stop: @escaping @Sendable ([Se
     return await reader.value
 }
 
-private func until(_ check: () -> Bool) async {
-    for _ in 0..<200 where !check() { try? await Task.sleep(for: .milliseconds(10)) }
+private func until(_ check: () async -> Bool) async {
+    for _ in 0..<200 where await !check() { try? await Task.sleep(for: .milliseconds(10)) }
 }
 
 @Suite struct SeatClientTests {
@@ -202,7 +202,8 @@ private func until(_ check: () -> Bool) async {
         _ = await outputs(of: seat) { $0.count == 3 }
         sockets.all.first?.give(end(3, then: "The Silent Mill"))
         sockets.all.first?.drop(code: 1000)
-        try? await Task.sleep(for: .milliseconds(150))
+        await until { await seat.isResting }
+        #expect(await seat.isResting)
         #expect(sockets.all.count == 1)
         await seat.start()
         let seen = await outputs(of: seat) { $0.last == .state(.online) }

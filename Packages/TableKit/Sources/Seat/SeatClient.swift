@@ -44,6 +44,8 @@ public actor SeatClient {
     /// The table's last word was an `end` that another adventure follows: the next `hello` is the new run's,
     /// and it waits for the reader.
     private var rests = false
+    /// True from the close after such an `end` until the next `start`: the client has let go of the socket, and waits.
+    public private(set) var isResting = false
     /// Bumped by every `start` and `stop`: a loop that is no longer current touches nothing.
     private var generation = 0
 
@@ -65,7 +67,7 @@ public actor SeatClient {
     /// Starts connecting, and keeps coming back after drops until `stop` (the app left the screen).
     public func start() {
         guard loop == nil else { return }
-        rests = false
+        (rests, isResting) = (false, false)
         generation += 1
         let current = generation
         loop = Task { await self.run(current) }
@@ -124,7 +126,7 @@ public actor SeatClient {
                 return out.finish()
             }
             if rests {
-                (loop, self.socket) = (nil, nil)
+                (loop, self.socket, isResting) = (nil, nil, true)
                 return
             }
             out.yield(.state(.offline))
