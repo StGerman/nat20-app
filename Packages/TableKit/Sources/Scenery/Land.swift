@@ -17,10 +17,11 @@ struct Land {
     private static let reach = 300.0
 
     mutating func build(into mesh: inout Mesh) {
-        ground(into: &mesh)
-        guard model.around.land != .indoors else { return }
+        guard model.around.land != .indoors else { return ground(into: &mesh) }
         meadow(into: &mesh)
         for run in model.around.runs { self.run(run, into: &mesh) }
+        // Last of the flat ones: at its edge it melts into the land under it, and so no seam is seen.
+        ground(into: &mesh, .strip)
         for line in linesToTheEdge { solids.add(line, nil, to: &mesh) }
         trees(into: &mesh)
         grass(into: &mesh)
@@ -28,8 +29,11 @@ struct Land {
 
     // MARK: Flat
 
-    private func ground(into mesh: inout Mesh) {
-        let brush = Mesh.Brush(picture: .art(model.ground), shade: .ground, flat: true)
+    /// How much of the place's edge melts away, in feet; the same as in Scenery.metal.
+    private static let melts = 4.0
+
+    private func ground(into mesh: inout Mesh, _ mode: Piece.Mode = .solid) {
+        let brush = Mesh.Brush(picture: .art(model.ground), mode: mode, casts: false, shade: .ground, flat: true)
         mesh.flat((frame.westFt, frame.eastFt), (frame.southFt, frame.northFt), 0, ((0, 1), (0, 1)), brush)
     }
 
@@ -47,13 +51,13 @@ struct Land {
         let wide = max(run.toFt - run.fromFt, 1)
         // The picture's soft sides lie outside the road, so that they meet the grass.
         let (low, high) = (run.fromFt - wide * 0.08, run.toFt + wide * 0.08)
-        let long = Self.reach / 2
+        let (long, under) = (Self.reach / 2, Self.melts)
         let copies = long / (wide * 2)
         switch run.edge {
-        case .north: mesh.flat((low, high), (frame.northFt, frame.northFt + long), -0.02, ((0, 1), (0, copies)), brush)
-        case .south: mesh.flat((low, high), (frame.southFt - long, frame.southFt), -0.02, ((0, 1), (0, copies)), brush)
-        case .east: mesh.flat((frame.eastFt, frame.eastFt + long), (low, high), -0.02, ((0, copies), (0, 1)), brush)
-        case .west: mesh.flat((frame.westFt - long, frame.westFt), (low, high), -0.02, ((0, copies), (0, 1)), brush)
+        case .north: mesh.flat((low, high), (frame.northFt - under, frame.northFt - under + long), -0.02, ((0, 1), (0, copies)), brush)
+        case .south: mesh.flat((low, high), (frame.southFt + under - long, frame.southFt + under), -0.02, ((0, 1), (0, copies)), brush)
+        case .east: mesh.flat((frame.eastFt - under, frame.eastFt - under + long), (low, high), -0.02, ((0, copies), (0, 1)), brush)
+        case .west: mesh.flat((frame.westFt + under - long, frame.westFt + under), (low, high), -0.02, ((0, copies), (0, 1)), brush)
         case .unknown: break
         }
     }
@@ -134,32 +138,75 @@ struct Land {
     private mutating func grass(into mesh: inout Mesh) {
         guard model.around.land != .water else { return }
         let brush = Mesh.Brush(picture: .own(.grass), mode: .grass, casts: false, sway: 0.34)
-        let (west, south) = (frame.westFt - 55, frame.southFt - 25)
+        // The farthest first: a tuft's soft edges lie over what is behind it.
+        for tuft in (meadowTufts() + tuftsAtFeet()).sorted(by: { $0.at.north > $1.at.north }) {
+            let part = Double(tuft.kind) / 4
+            let foot = (tuft.at.east - tuft.tall / 2, tuft.at.east + tuft.tall / 2, tuft.at.north)
+            // Leaning back from the eye, so that it is seen from the side and from above.
+            mesh.upright(foot, tuft.tall * 0.72, ((part, part + 0.25), (0, 1)), brush, lean: tuft.tall * 0.58)
+        }
+    }
+
+    private mutating func tuft(_ east: Double, _ north: Double, _ low: Double, _ high: Double) -> Tuft {
+        Tuft(at: (east, north), tall: low + chance.next() * (high - low), kind: min(Int(chance.next() * 4), 3))
+    }
+
+    private mutating func meadowTufts() -> [Tuft] {
+        let (west, south) = (frame.westFt - 55, frame.southFt - 45)
         var tufts: [Tuft] = []
-        for _ in 0..<420 {
+        for _ in 0..<520 {
             let (east, north) = (west + chance.next() * (frame.eastFt + 55 - west), south + chance.next() * (frame.northFt + 60 - south))
-            let tuft = Tuft(east: east, north: north, tall: 2 + chance.next() * 1.6, kind: min(Int(chance.next() * 4), 3))
+            let tuft = tuft(east, north, 2, 3.6)
             let inside = east > frame.westFt - 1 && east < frame.eastFt + 1 && north > frame.southFt - 1 && north < frame.northFt + 1
             if !inside, !runs(east, north, 1) { tufts.append(tuft) }
         }
-        // The farthest first: a tuft's soft edges lie over what is behind it.
-        for tuft in tufts.sorted(by: { $0.north > $1.north }) {
-            let part = Double(tuft.kind) / 4
-            let foot = (tuft.east - tuft.tall / 2, tuft.east + tuft.tall / 2, tuft.north)
-            mesh.upright(foot, tuft.tall * 0.92, ((part, part + 0.25), (0, 1)), brush, lean: tuft.tall * 0.28)
+        return tufts
+    }
+
+    /// Where nobody treads: at the corners of houses and piles, and here and there along a hedge.
+    private mutating func tuftsAtFeet() -> [Tuft] {
+        var tufts: [Tuft] = []
+        for solid in model.solids {
+            switch solid {
+            case .house(let house): atCorners(house.footprintFt, into: &tufts)
+            case .box(let box): atCorners(box.footprintFt, into: &tufts)
+            case .line(let line):
+                for (one, two) in zip(line.pointsFt, line.pointsFt.dropFirst()) where one.count == 2 && two.count == 2 {
+                    let many = Int(hypot(two[0] - one[0], two[1] - one[1]) / 5)
+                    for _ in 0..<many where chance.next() < 0.6 {
+                        let along = chance.next()
+                        let (east, north) = (one[0] + (two[0] - one[0]) * along, one[1] + (two[1] - one[1]) * along)
+                        tufts.append(tuft(east, north - line.thickFt / 2 - 0.3, 1.5, 2.6))
+                    }
+                }
+            case .board, .unknown: continue
+            }
+        }
+        return tufts
+    }
+
+    private mutating func atCorners(_ outline: [[Double]], into tufts: inout [Tuft]) {
+        let spots = outline.compactMap(Solids.spot)
+        let middle = spots.reduce((east: 0.0, north: 0.0)) {
+            ($0.east + $1.east / Double(spots.count), $0.north + $1.north / Double(spots.count))
+        }
+        for spot in spots {
+            let (east, north) = (spot.east < middle.east ? -1.0 : 1, spot.north < middle.north ? -1.0 : 1)
+            for _ in 0..<2 {
+                tufts.append(tuft(spot.east + east * (0.2 + chance.next()), spot.north + north * 0.4 - chance.next() * 1.2, 1.5, 2.8))
+            }
         }
     }
 
     /// A tuft of grass; the picture has four kinds.
     private struct Tuft {
-        let east: Double
-        let north: Double
+        let at: Solids.Spot
         let tall: Double
         let kind: Int
     }
 
     /// How far behind the place each sheet of mist hangs, and how high it reaches.
-    static let mist: [(past: Double, tall: Double)] = [(4.5, 7), (23.5, 10), (35.5, 11), (54.5, 13), (79.5, 15), (107.5, 17)]
+    static let mist: [(past: Double, tall: Double)] = [(20, 17), (35.5, 20), (54.5, 23), (79.5, 26), (107.5, 30)]
 
     /// The sheets of mist, the farthest first. They come after everything else.
     static func mist(behind frame: Wire.SeatPlanFrame, into mesh: inout Mesh) {
@@ -184,15 +231,15 @@ extension Mesh {
             ], brush)
     }
 
-    /// A cut-out that stands on the ground across the view, its top leaning to the south by `lean` feet.
+    /// A cut-out that stands on the ground across the view, its top leaning back to the north by `lean` feet.
     mutating func upright(
         _ foot: (left: Double, right: Double, north: Double), _ tall: Double, _ over: (Range, Range), _ brush: Brush, lean: Double = 0
     ) {
         face(
             [
                 (Point(foot.left, foot.north), (over.0.0, over.1.0)), (Point(foot.right, foot.north), (over.0.1, over.1.0)),
-                (Point(foot.right, foot.north - lean, tall), (over.0.1, over.1.1)),
-                (Point(foot.left, foot.north - lean, tall), (over.0.0, over.1.1)),
+                (Point(foot.right, foot.north + lean, tall), (over.0.1, over.1.1)),
+                (Point(foot.left, foot.north + lean, tall), (over.0.0, over.1.1)),
             ], brush, facing: lean > 0 ? Point(0, -0.44, 0.9) : nil)
     }
 }

@@ -99,10 +99,13 @@ fragment float4 sceneryFragment(Seen in [[stage_in]], bool front [[front_facing]
         glow += float3(1, 0.337, 0.06) * 0.6 * s.ground.w * (1 - smoothstep(2.0, reach, d));
     }
     float risen = s.from.w, ao = 1;
-    if (in.shade > 1.5) ao = mix(0.62, 1.0, smoothstep(0.0, 3.2, in.world.y));
+    if (in.shade > 1.5) ao = mix(1.0, mix(0.62, 1.0, smoothstep(0.0, 3.2, in.world.y)), risen);
     else if (in.shade > 0.5) {
         float2 over = (in.world.xz - s.place.xy) / (2 * s.place.zw) + 0.5;
         ao = mix(1.0, 0.3 + 0.7 * shade.sample(edge, over).r, risen);
+        // The place melts into the land around it over its last four feet (`Land.melts`); a room has no land.
+        float2 within = s.place.zw - abs(in.world.xz - s.place.xy);
+        if (s.land.x > 0) t.a *= smoothstep(0.0, 4.0, min(within.x, within.y));
     }
     float3 c = t.rgb * light / M_PI_F * ao;
 
@@ -123,6 +126,6 @@ fragment float4 mistFragment(Seen in [[stage_in]], constant Scene& s [[buffer(1)
     float v = 1 - in.over.y;
     float2 p = float2(in.world.x * 0.034 + in.world.z * 0.7 + s.sunward.w * 0.09, v * 1.7 + in.world.z);
     float n = cloud(p) * 0.55 + cloud(p * float2(2.1, 1.6) + 3) * 0.3 + cloud(p * float2(4.7, 2.4)) * 0.15;
-    float a = smoothstep(0.0, 0.3, v) * (1 - smoothstep(0.15 + 0.75 * n, 0.45 + 0.75 * n, v));
+    float a = smoothstep(0.0, 0.5, v) * (1 - smoothstep(0.1 + 0.5 * n, 0.55 + 0.45 * n, v)) * 0.7;
     return float4(stored(s.mist.rgb * s.sunlight.w * mix(0.95, 1.08, n)), a * clamp(s.land.x * 9, 0.0, 0.95) * s.from.w);
 }
