@@ -14,7 +14,7 @@ struct DockView: View {
     let words: TableWords
     let art: ArtCache?
     let actions: TableActions
-    /// "Turn the page" was tapped: the held place shows (decision 34).
+    /// "Turn the page" was tapped: the held place shows (decision 34), or the title of what follows (CON-156).
     var turnPage: () -> Void = {}
     @FocusState private var typing: Bool
     @State private var health = HealthStand()
@@ -156,11 +156,11 @@ struct DockView: View {
             quiet("chevron.up", dock.card?.line ?? dock.placeholder, Theme.ink) { state.open(for: question) }
                 .accessibilityIdentifier("dock.card")
         case .measuring:
-            Color.clear.frame(height: Self.lineHeight)
+            Color.clear.frame(height: OneWayButton.height)
         case .turnPage:
-            oneWay(.bookOpen, words.turnPage, turnPage).accessibilityIdentifier("dock.turnPage")
+            OneWayButton(mark: .bookOpen, word: words.turnPage, go: turnPage).accessibilityIdentifier("dock.turnPage")
         case .intoFight:
-            oneWay(.swords, FightWords(screen.chrome.language).enter) {
+            OneWayButton(mark: .swords, word: FightWords(screen.chrome.language).enter) {
                 state.toFoot()
                 actions.enterFight()
             }
@@ -185,24 +185,7 @@ struct DockView: View {
         }
     }
 
-    private static let lineHeight: CGFloat = 48
-
-    /// One line under the health while a new place or a fight waits for the reader, on every page
-    /// (decisions 34 and 42).
-    private func oneWay(_ mark: Mark, _ word: String, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) {
-            HStack(spacing: 8) {
-                mark.image.resizable().frame(width: 20, height: 20)
-                Text(word).font(.body.weight(.semibold))
-            }
-            .foregroundStyle(Theme.onAccent)
-            .frame(maxWidth: .infinity, minHeight: Self.lineHeight)
-            .background(Theme.accent, in: Capsule())
-        }
-        .buttonStyle(PressStyle(in: Capsule(), on: .other))
-    }
-
-    /// The same line where the reader only turns the page or opens the moves (decision 41): it decides
+    /// `OneWayButton`'s line where the reader only turns the page or opens the moves (decision 41): it decides
     /// nothing, so it is not filled with the accent.
     private func quiet(_ arrow: String, _ word: String, _ colour: Color, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
@@ -212,7 +195,7 @@ struct DockView: View {
             }
             .padding(.horizontal, 14)
             .foregroundStyle(colour)
-            .frame(maxWidth: .infinity, minHeight: Self.lineHeight)
+            .frame(maxWidth: .infinity, minHeight: OneWayButton.height)
             .background(Theme.fill, in: Capsule())
             .contentShape(Capsule())
         }

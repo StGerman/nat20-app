@@ -23,6 +23,7 @@ final class GoingBack {
     private var table: TableStore?
     private var waiting: Task<Void, Never>?
     private var arrived: (TableStore) -> Void = { _ in }
+    private var failed: () -> Void = {}
     /// What the table's server said of the table.
     private var word = ArtCache.Word.none
     /// The question to that server.
@@ -33,10 +34,11 @@ final class GoingBack {
 
     var opening: Bool { table != nil }
 
-    /// Opens `table` for `story`, and gives it to `arrived` once it shows something.
-    func start(_ story: Story.ID, _ table: TableStore, arrived: @escaping (TableStore) -> Void) {
+    /// Opens `table` for `story`, and gives it to `arrived` once it shows something; `failed` hears that it did
+    /// not open, when `trouble` says why.
+    func start(_ story: Story.ID, _ table: TableStore, arrived: @escaping (TableStore) -> Void, failed: @escaping () -> Void = {}) {
         stop()
-        (self.story, self.table, self.arrived, trouble) = (story, table, arrived, nil)
+        (self.story, self.table, self.arrived, self.failed, trouble) = (story, table, arrived, failed, nil)
         phase(.active)
     }
 
@@ -59,6 +61,7 @@ final class GoingBack {
             if let end {
                 table.stop()
                 trouble = end
+                failed()
             } else {
                 self.story = nil
                 arrived(table)
@@ -102,5 +105,16 @@ final class GoingBack {
             try? await Task.sleep(for: .milliseconds(50))
         }
         return nil
+    }
+}
+
+/// Tells a table on its way when the app goes out of the front and comes back, on a screen that is not Your
+/// stories: the next adventure's title page.
+struct OnItsWay: ViewModifier {
+    let back: GoingBack
+    @Environment(\.scenePhase) private var phase
+
+    func body(content: Content) -> some View {
+        content.onChange(of: phase) { _, now in back.phase(now) }
     }
 }

@@ -42,6 +42,16 @@ import Testing
         #expect(Story(over, now: now) == nil)
     }
 
+    /// Another adventure follows at the same table, so there is a way on (CON-156).
+    @Test func aGameThatGoesOnAsAnotherIsStillAStory() throws {
+        var view = try #require(try screens("place-pictures-ru").last).view
+        (view.dock, view.follows) = (.ended(text: "The road ends here.", left: nil), "The Silent Mill")
+        #expect(!Screen(view).isOver)
+        #expect(Story(Screen(view), now: now)?.id == "place-pictures-ru")
+        view.follows = nil
+        #expect(Screen(view).isOver)
+    }
+
     @Test func theStoryPlayedLastStandsFirst() {
         var list = StoryList([story("b", now + 100), story("a", now)])
         list.keep(story("a", now + 200))

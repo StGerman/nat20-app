@@ -45,6 +45,9 @@ final class TableStore {
     private var offlineWait: Task<Void, Never>?
     /// Every start and stop of the seat, one after the other: separate tasks could reach it out of order.
     private var lifecycle: Task<Void, Never>?
+    /// The game ended and another adventure follows (CON-156): its run answers the next connect, so the seat is
+    /// not started again here, and the table that is closed meanwhile is no outage.
+    private var rests = false
     /// The player left: nothing starts the sockets again.
     private var stopped = false
     /// Hears every screen shown, and writes the story down.
@@ -103,7 +106,7 @@ final class TableStore {
             if seatState != .replaced { times.front() }
             line?.start()
             if carrier.state != .replaced { carrier.phase(phase) }
-            if seatState != .replaced { chain { seat in await seat.start() } }
+            if seatState != .replaced, !rests { chain { seat in await seat.start() } }
         case .background:
             times.rest()
             carrier.phase(phase)
@@ -173,6 +176,10 @@ final class TableStore {
         switch output {
         case .message(let message):
             view.heard(message)
+            if let end = message.end {
+                rests = end.then != nil
+                watchOffline()
+            }
             show(await feed.apply([.message(message)]))
         case .fault(let fault):
             await feed.stop(fault.why)
@@ -220,7 +227,7 @@ final class TableStore {
 
     /// One outage, one timer: retries in between keep it running, and only a socket back online ends it.
     private func watchOffline() {
-        guard seatDown || carrier.state == .offline else {
+        guard !rests, seatDown || carrier.state == .offline else {
             offlineWait?.cancel()
             offlineWait = nil
             offlineLong = false

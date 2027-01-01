@@ -70,6 +70,20 @@ final class AppFlow {
         back.start(id, TableStore(link: link, account: account, shelf: shelf)) { [weak self] in self?.table = $0 }
     }
 
+    /// The adventure that follows at the table on the screen (CON-156): a new table by the same link, as the run is
+    /// another. The one that ended keeps its last screen, the title page, until the new one shows something;
+    /// when it does not open, Your stories says why on the story's page.
+    func goOn() {
+        guard let table, !back.opening else { return }
+        guard let id = shelf.story(at: table.link) else { return sit(at: table.link) }
+        close()
+        back.start(id, TableStore(link: table.link, account: account, shelf: shelf)) { [weak self] in
+            self?.table = $0
+        } failed: { [weak self] in
+            self?.table = nil
+        }
+    }
+
     /// The player took a story off the list.
     func takeOff(_ id: Story.ID) {
         back.forget()
@@ -78,13 +92,14 @@ final class AppFlow {
 
     /// Back to Your stories at once (F2); the table on the Mac waits, and Continue comes back to it.
     func leave() {
+        // The next adventure may be on its way: it does not come after a player who left.
+        back.forget()
         close()
         table = nil
     }
 
     /// To Table link for another story, from Your stories or from a table that has none left (Y6).
     func newStory() {
-        back.forget()
         leave()
         scanning = true
     }

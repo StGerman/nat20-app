@@ -4,7 +4,8 @@ import Relay
 /// The seat's socket (system design §5.1): opens `ws://<host>:<port>/?token=<seat>`, reads `hello`,
 /// sends `resume` from the last `seq` the screen applied, and passes every message on in order. After
 /// a drop it comes back after 1, 2, 4, then every 5 s until `stop`; another window taking the seat
-/// (close 4001) ends it. It sends `intent` and `resume` and nothing else.
+/// (close 4001) ends it. When the game ends and another follows at the same table, the close after it is no
+/// drop: the client rests until the next `start`. It sends `intent` and `resume` and nothing else.
 public actor SeatClient {
     public enum State: Equatable, Sendable {
         case connecting, online, offline
@@ -40,6 +41,9 @@ public actor SeatClient {
     private var socket: RelaySocket?
     /// The open ask's id, which an intent answers.
     private var asked: String?
+    /// The table's last word was an `end` that another adventure follows: the next `hello` is the new run's,
+    /// and it waits for the reader.
+    private var rests = false
     /// Bumped by every `start` and `stop`: a loop that is no longer current touches nothing.
     private var generation = 0
 
@@ -61,6 +65,7 @@ public actor SeatClient {
     /// Starts connecting, and keeps coming back after drops until `stop` (the app left the screen).
     public func start() {
         guard loop == nil else { return }
+        rests = false
         generation += 1
         let current = generation
         loop = Task { await self.run(current) }
@@ -118,6 +123,10 @@ public actor SeatClient {
                 out.yield(.state(.replaced))
                 return out.finish()
             }
+            if rests {
+                (loop, self.socket) = (nil, nil)
+                return
+            }
             out.yield(.state(.offline))
             tries = welcomed ? 0 : tries
             try? await Task.sleep(for: backoff[min(tries, backoff.count - 1)])
@@ -147,11 +156,12 @@ public actor SeatClient {
         return welcomed
     }
 
-    /// Decodes a frame, notes an ask, and passes it on.
+    /// Decodes a frame, notes an ask and whether the game goes on as another, and passes it on.
     @discardableResult
     private func take(_ frame: Data) -> Output {
         let output = Self.output(of: frame)
         if case .message(.ask(let ask)) = output { asked = ask.id }
+        if case .message(let message) = output, let end = message.end { rests = end.then != nil }
         out.yield(output)
         return output
     }

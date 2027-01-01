@@ -38,7 +38,8 @@ extension TableViewState {
         if stand.waits { return .readOn }
         // Whatever comes next, it comes after the last word (decision 46).
         if writes(screen), let party = screen.waiting ?? screen.view.party() { return .waiting(party) }
-        if heldFrom != nil { return .turnPage }
+        // The last page of a game that goes on as another turns on every page, as a held place's does (CON-156).
+        if heldFrom != nil || screen.view.follows != nil { return .turnPage }
         if screen.fightWaits { return .intoFight }
         if dock.form == "ended", page == .story { return screen.view.dock.left == .lost ? .newStory : .leave }
         if asks {

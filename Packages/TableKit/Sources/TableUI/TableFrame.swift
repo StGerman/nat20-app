@@ -19,6 +19,8 @@ public struct TableFrame: View {
     }
 
     private var words: TableWords { TableWords(screen.chrome.language) }
+    /// The title of the adventure that follows, once the reader has turned the last page of this one.
+    private var following: String? { state.turned ? screen.view.follows : nil }
 
     public var body: some View {
         pages
@@ -56,6 +58,14 @@ public struct TableFrame: View {
                     LevelUpPage(page: levelUp, language: screen.chrome.language, send: actions.send)
                         .safeAreaBar(edge: .top, spacing: 0) { TopBar(chrome: screen.chrome, words: words, actions: actions) }
                         .transition(.opacity)
+                }
+            }
+            // The last page is turned, and another adventure follows: its title page over everything (CON-156),
+            // for VoiceOver too.
+            .accessibilityHidden(following != nil)
+            .overlay {
+                if let following {
+                    FollowingPage(title: following, state: state, words: words, actions: actions)
                 }
             }
             // A bottom safe area far taller than the home indicator's is the keyboard.
@@ -117,8 +127,13 @@ public struct TableFrame: View {
         }
     }
 
-    /// The tap on "Turn the page": the held place shows, its chapter page first.
+    /// The tap on "Turn the page": the held place shows, its chapter page first; with none held it was the
+    /// last page, and the title page of what follows shows.
     private func pageTurned() {
+        if state.heldFrom == nil, screen.view.follows != nil {
+            state.turned = true
+            return
+        }
         state.heldFrom = nil
         state.toFoot()
         openTheChapter()
@@ -173,12 +188,7 @@ struct TopBar: View {
 
     var body: some View {
         HStack(alignment: .top) {
-            Button(action: actions.leave) {
-                Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
-            }
-            .glassButton(in: Circle())
-            .accessibilityLabel(words.leave)
-            .accessibilityIdentifier("table.leave")
+            LeaveButton(words: words, leave: actions.leave)
             Spacer()
             if !title.isEmpty {
                 Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -202,6 +212,21 @@ struct TopBar: View {
     private var title: String {
         if chrome.fight == true, let pill = chrome.pill { return pill.text }
         return chrome.where ?? chrome.place?["name"]?.string ?? chrome.title
+    }
+}
+
+/// The way out of the table, at the top left.
+struct LeaveButton: View {
+    let words: TableWords
+    let leave: () -> Void
+
+    var body: some View {
+        Button(action: leave) {
+            Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: 44, height: 44)
+        }
+        .glassButton(in: Circle())
+        .accessibilityLabel(words.leave)
+        .accessibilityIdentifier("table.leave")
     }
 }
 

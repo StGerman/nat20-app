@@ -80,6 +80,11 @@ final class Sockets: Sendable {
 
 private let hello = #"{"type":"hello","wire":1,"hash":"h","seq":2,"run":"r","language":"en","handle":"bren","title":"T"}"#
 private let ask = #"{"type":"ask","id":"a7","prompt":{"kind":"explore"}}"#
+/// The table's last word on a game, with the adventure that follows when one does.
+private func end(_ seq: Int, then: String? = nil) -> String {
+    #"{"type":"event","seq":\#(seq),"event":{"kind":"end","text":"The end."\#(then.map { #","then":"\#($0)""# } ?? "")}}"#
+}
+
 private let fast: [Duration] = [.milliseconds(10), .milliseconds(20), .milliseconds(40), .milliseconds(50)]
 
 private func client(_ sockets: Sockets, lastSeq: Int = 0) -> SeatClient {
@@ -187,6 +192,39 @@ private func until(_ check: () -> Bool) async {
         await seat.stop()
         #expect(sockets.all.count == 2)
         #expect(sockets.all.last?.heard == [#"{"seq":9,"type":"resume"}"#])
+    }
+
+    /// Another adventure follows at this table: its `hello` waits until the reader has read the last page.
+    @Test func aGameThatGoesOnAsAnotherIsNotConnectedToAgainUntilTheStart() async {
+        let sockets = Sockets { _ in ScriptedSeat(hello) }
+        let seat = client(sockets)
+        await seat.start()
+        _ = await outputs(of: seat) { $0.count == 3 }
+        sockets.all.first?.give(end(3, then: "The Silent Mill"))
+        sockets.all.first?.drop(code: 1000)
+        try? await Task.sleep(for: .milliseconds(150))
+        #expect(sockets.all.count == 1)
+        await seat.start()
+        let seen = await outputs(of: seat) { $0.last == .state(.online) }
+        await seat.stop()
+        #expect(sockets.all.count == 2)
+        #expect(!seen.contains(.state(.offline)), "the close was no drop")
+    }
+
+    /// The next adventure did not start, and the table says so on the same socket.
+    @Test func anEndThatNothingFollowsTakesTheRestBack() async {
+        let sockets = Sockets { _ in ScriptedSeat(hello) }
+        let seat = client(sockets)
+        await seat.start()
+        _ = await outputs(of: seat) { $0.count == 3 }
+        sockets.all.first?.give(end(3, then: "The Silent Mill"))
+        sockets.all.first?.give(end(4))
+        sockets.all.first?.drop(code: 1006)
+        let seen = await outputs(of: seat) { $0.contains(.state(.offline)) }
+        await until { sockets.all.count == 2 }
+        await seat.stop()
+        #expect(seen.last == .state(.offline))
+        #expect(sockets.all.count == 2)
     }
 
     @Test func aTableThatNeverAnswersIsTriedAfterLongerWaits() async {

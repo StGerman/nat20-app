@@ -15,6 +15,14 @@ extension Wire.TableEvent {
     }
 }
 
+extension Wire.HostMessage {
+    /// The table's last word on the game, when this is one.
+    public var end: Wire.TableEvent.EndBody? {
+        if case .event(let body) = self, case .end(let end) = body.event { return end }
+        return nil
+    }
+}
+
 extension Wire.HumanPrompt {
     /// A road card waits for the human's word.
     public var isCard: Bool {
