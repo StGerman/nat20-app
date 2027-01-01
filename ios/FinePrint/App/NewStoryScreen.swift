@@ -42,7 +42,6 @@ struct NewStoryScreen: View {
             if let now { AccessibilityNotification.Announcement(now).post() }
         }
         .onDisappear { chooser.back.forget() }
-        .accessibilityIdentifier("new")
     }
 
     private var bar: some View {
