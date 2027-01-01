@@ -22,6 +22,8 @@ final class PlaceModel {
 
     /// Called with every event: one that fails is tried again with the next, as a picture is.
     func open(_ model: Wire.SeatModel?, art: ArtCache?) {
+        let told = "asked to open: model \(model != nil), art \(art != nil)"
+        Logger(subsystem: "dev.nat20.fineprint", category: "place").notice("\(told, privacy: .public)")
         guard let model, let art else { return close() }
         guard ready?.model != model, opening?.model != model else { return }
         opening?.task.cancel()
