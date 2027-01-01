@@ -28,3 +28,33 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: out, path: out }
+  page:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    defaults: { run: { working-directory: ios/FinePrint } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: ../../ci/build-shaders.sh && brew install xcodegen && xcodegen generate
+      - name: The page in the simulator
+        run: |
+          device="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          def version(key):
+              m = re.search(r"iOS-(\d+)-(\d+)", key)
+              return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+          ios = sorted((k for k in runtimes if version(k) >= (26, 0)), key=version, reverse=True)
+          print(next(d["udid"] for k in ios for d in runtimes[k] if d["name"].startswith("iPhone")))
+          ')"
+          ../../ci/lean-simulator.sh "$device"; xcrun simctl boot "$device"; xcrun simctl bootstatus "$device" -b >/dev/null
+          xcodebuild -project FinePrint.xcodeproj -scheme FinePrint -sdk iphonesimulator -destination "id=$device" \
+            -derivedDataPath build-sim -resultBundlePath out.xcresult -only-testing:FinePrintUITests/TrialPlaceTests \
+            -only-testing:FinePrintUITests/PlaceTests -only-testing:FinePrintUITests/YardMarksTests test > page.log 2>&1 \
+            || { grep -E 'error:' page.log | sort -u | head -60; echo FAILED > failed; }
+          mkdir -p page; cp page.log page/
+          xcrun xcresulttool export attachments --path out.xcresult --output-path page || true
+          [ ! -f failed ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: page, path: ios/FinePrint/page }
