@@ -145,7 +145,7 @@ extension DockChrome {
 }
 
 extension DockLines {
-    /// How the one a healing line is for stands, in harm: the table's band word for bloodied, and
+    /// How the one a healing line is for stands, in harm, and a struck foe who lies there: the table's band word for bloodied, and
     /// "unconscious" for down (the band's «вне боя» read as "only out of a fight").
     func band(_ move: Chrome.Move) -> String? {
         switch move.healthBand {

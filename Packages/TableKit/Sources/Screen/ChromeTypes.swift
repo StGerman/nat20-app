@@ -25,7 +25,7 @@ public struct Chrome: Equatable, Sendable, Encodable {
         public var opensPick = false
         /// Swift's own (decision 33): what is left of a limited move, "2 left", shown in place of its cost.
         public var usesLeft: String?
-        /// Swift's own: on a healing line, how the one it is for stands ("bloodied" or "down").
+        /// Swift's own: how the one a healing line is for stands ("bloodied" or "down"), and "down" on a strike at a fallen foe.
         public var healthBand: String?
         /// Swift's own: the table marks the move as healing (`about.heals`), for its mark.
         public var moveHeals = false

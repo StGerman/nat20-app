@@ -30,6 +30,8 @@ extension PageView {
     func health(of handle: String) -> String? {
         let situation = self.situation?.body["situation"]
         if situation?["me"]?["handle"]?.string == handle { return situation?["me"]?["health"]?.string }
+        // A foe out of the fight leaves the panel's creatures for its list of the fallen.
+        if (situation?["down"]?.array ?? []).contains(.string(handle)) { return "down" }
         let creature = (situation?["creatures"]?.array ?? []).first { $0["handle"]?.string == handle }
         return creature?["health"]?.string
     }
@@ -37,7 +39,8 @@ extension PageView {
     private func hurt(_ handle: String) -> Bool { ["bloodied", "down"].contains(health(of: handle) ?? "") }
 
     /// A line: the chip, with what is left of a limited move in place of its cost and, on healing,
-    /// how the one it is for stands.
+    /// how the one it is for stands. A strike says so only of a foe who lies unconscious: nobody
+    /// should learn it from the blow (table AGT-216).
     private func line(_ choice: Choice, _ words: Words) -> Chrome.Move {
         var move = chip(choice, words)
         let left = usesLeft(of: choice, in: dock.options?.body["uses"]?.array ?? [])
@@ -48,6 +51,8 @@ extension PageView {
             move.targetHandle = move.targetHandle ?? handle
             move.targetName = move.targetName ?? shownName(handle)
             move.healthBand = health(of: handle)
+        } else if isStrike(choice), let foe = choice.body["target"]?["handle"]?.string, health(of: foe) == "down" {
+            move.healthBand = "down"
         }
         return move
     }
