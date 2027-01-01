@@ -73,7 +73,7 @@ public enum PressGround {
 
 extension PrimitiveButtonStyle where Self == PressStyle<RoundedRectangle> {
     /// A row of a list with no ground of its own: it only darkens, a little past its words on both sides.
-    static var pressRow: Self {
+    public static var pressRow: Self {
         PressStyle(
             in: RoundedRectangle(cornerRadius: 12), on: .other, inset: EdgeInsets(top: 0, leading: -8, bottom: 0, trailing: -8),
             shrinks: false)
