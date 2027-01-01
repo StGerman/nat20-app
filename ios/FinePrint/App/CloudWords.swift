@@ -41,37 +41,37 @@ struct CloudWords {
     let account: AccountWords
 
     static let russian = CloudWords(
-        recorded: "Мы сохраняем твоё имя и почту из ChatGPT и записи твоих игр вместе с тем, что ты в них пишешь: "
-            + "так мы делаем игру лучше. Всё это можно удалить в настройках.",
+        recorded: "Мы сохраняем твоё имя и почту из ChatGPT, а ещё запись твоих игр: что в них происходит и что ты пишешь. "
+            + "Это помогает сделать игру лучше. Всё можно удалить в настройках.",
         whoYouPlay: "За кого ты играешь", whichStory: "Какая история", begin: "Начать",
-        newHero: "Новый герой", makeOne: "создать", ofTheStory: "герой истории", inAStory: "в истории",
-        hasTravelled: "уже в пути", makeHero: "Создать героя",
-        scan: "Отсканировать код", looking: "Смотрим, какие истории есть…", beginning: "Начинаем твою историю…",
-        openingBook: "Открываем книгу прибывших…",
+        newHero: "Новый герой", makeOne: "создать", ofTheStory: "герой этой истории", inAStory: "сейчас в другой истории",
+        hasTravelled: "здесь нужен новый герой", makeHero: "Создать героя",
+        scan: "Отсканировать код с Mac", looking: "Смотрим, какие истории есть…", beginning: "Начинаем твою историю…",
+        openingBook: "Готовим всё, чтобы создать героя…",
         unreachable: "Нет связи с игрой. Проверь интернет и попробуй ещё раз.",
         busy: "Сейчас играют слишком много людей. Попробуй ещё раз через несколько минут.",
-        signInAgain: "Войди через ChatGPT ещё раз, чтобы начать историю здесь.",
-        notOpened: "Не получилось открыть. Попробуй ещё раз через несколько минут.",
+        signInAgain: "Чтобы начать историю, войди через ChatGPT ещё раз.",
+        notOpened: "Не получилось. Попробуй ещё раз через несколько минут.",
         gone: "Этой истории больше нет, и продолжить её нельзя.",
-        offline: "Нет связи. Телефону нужен интернет. История сохранена и продолжится сама.",
-        oldApp: "Игра новее этого приложения. Обнови «Мелкий шрифт».",
+        offline: "Нет связи. Телефону нужен интернет. История сохранена и откроется, как только связь вернётся.",
+        oldApp: "Это приложение устарело. Обнови «Мелкий шрифт», чтобы играть дальше.",
         askDelete: ("Удалить историю «", "»?"), noWayBack: "Вернуться к ней будет нельзя.", delete: "Удалить", account: .russian)
 
     static let english = CloudWords(
-        recorded: "We keep your name and email from ChatGPT and a record of your games, with what you type in them, "
-            + "to make the game better. You can delete it all in Settings.",
+        recorded: "We keep your name and email from ChatGPT, and a record of your games: what happens in them and what you type. "
+            + "It helps us make the game better. You can delete it all in Settings.",
         whoYouPlay: "Who you play", whichStory: "Which story", begin: "Begin",
-        newHero: "New hero", makeOne: "make one", ofTheStory: "the story's own", inAStory: "in a story",
-        hasTravelled: "already on the road", makeHero: "Make a hero",
-        scan: "Scan a code", looking: "Looking for stories…", beginning: "Beginning your story…",
-        openingBook: "Opening the arrivals book…",
+        newHero: "New hero", makeOne: "make one", ofTheStory: "the hero of this story", inAStory: "in another story now",
+        hasTravelled: "this story takes a new hero", makeHero: "Make a hero",
+        scan: "Scan a code from a Mac", looking: "Looking for stories…", beginning: "Beginning your story…",
+        openingBook: "Getting ready to make your hero…",
         unreachable: "No connection to the game. Check the internet and try again.",
         busy: "Too many people are playing right now. Try again in a few minutes.",
-        signInAgain: "Sign in with ChatGPT once more to begin a story here.",
-        notOpened: "It did not open. Try again in a few minutes.",
+        signInAgain: "To begin a story, sign in with ChatGPT once more.",
+        notOpened: "That did not work. Try again in a few minutes.",
         gone: "This story is no longer there, so it can't be continued.",
-        offline: "No connection. The phone needs internet. Your story is kept, and it goes on by itself.",
-        oldApp: "The game is newer than this app. Update Fine Print.",
+        offline: "No connection. The phone needs internet. Your story is kept, and opens again when the connection is back.",
+        oldApp: "This app is out of date. Update the Fine Print app to play on.",
         askDelete: ("Delete ", "?"), noWayBack: "You will not be able to go back to it.", delete: "Delete", account: .english)
 }
 
@@ -92,7 +92,8 @@ struct AccountWords {
         title: "Твои истории", language: "Язык новых историй", asPhone: "Как на телефоне",
         languageNote: "Начатая история остаётся на своём языке.",
         delete: "Удалить мой аккаунт", ask: "Удалить твой аккаунт?",
-        whatGoes: "Вместе с ним навсегда удалятся твои истории, твои герои и записи твоих игр. Истории на твоём Mac останутся.",
+        whatGoes: "Вместе с ним навсегда удалятся твои истории, твои герои и записи твоих игр. "
+            + "Истории, в которые ты играешь через Mac, останутся.",
         keep: "Оставить", failed: "Удалить не получилось. Проверь интернет и попробуй ещё раз.")
 
     static let english = AccountWords(
@@ -100,7 +101,7 @@ struct AccountWords {
         languageNote: "A story you have begun stays in its language.",
         delete: "Delete my account", ask: "Delete your account?",
         whatGoes: "Your stories, the heroes you made and the records of your games are deleted with it, for good. "
-            + "Stories on your Mac stay.",
+            + "Stories you play through a Mac stay.",
         keep: "Keep it", failed: "It was not deleted. Check the internet and try again.")
 }
 
