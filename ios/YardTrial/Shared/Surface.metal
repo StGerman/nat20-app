@@ -27,7 +27,7 @@ constexpr sampler clampR(filter::linear, address::clamp_to_edge);
     params.geometry().set_model_position_offset(o);
 }
 
-[[visible]] void yardSurface(realitykit::surface_parameters params) {
+static void yardPaint(realitykit::surface_parameters params) {
     auto tex = params.textures();
     auto s = params.surface();
     float2 raw = params.geometry().uv0(), flags = params.geometry().uv1(), uv = float2(raw.x, 1 - raw.y);
@@ -75,6 +75,13 @@ constexpr sampler clampR(filter::linear, address::clamp_to_edge);
     s.set_specular(0);
     s.set_ambient_occlusion(0);
     s.set_opacity(t.a);
+}
+
+[[visible]] void yardSurface(realitykit::surface_parameters params) { yardPaint(params); }
+[[visible]] void cutSurface(realitykit::surface_parameters params) {
+    float2 raw = params.geometry().uv0();
+    if (params.textures().base_color().sample(wrapS, float2(raw.x, 1 - raw.y)).a < 0.5h) discard_fragment();
+    yardPaint(params);
 }
 
 [[visible]] void mistSurface(realitykit::surface_parameters params) {

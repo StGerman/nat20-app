@@ -46,7 +46,11 @@ final class YardTextures {
             let w = max(1, t.width >> level), h = max(1, t.height >> level)
             if min(w, h) < 4 { break }
             var raw = Data(count: w * h * 4)
-            raw.withUnsafeMutableBytes { if let b = $0.baseAddress { t.getBytes(b, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: level) } }
+            // The system writes these files from the bottom row up.
+            raw.withUnsafeMutableBytes {
+                guard let b = $0.baseAddress else { return }
+                for y in 0..<h { t.getBytes(b + (h - 1 - y) * w * 4, bytesPerRow: w * 4, from: MTLRegionMake2D(0, y, w, 1), mipmapLevel: level) }
+            }
             let one = NSMutableData()
             guard let space = CGColorSpace(name: CGColorSpace.sRGB), let provider = CGDataProvider(data: raw as CFData),
                 let image = CGImage(
