@@ -14,8 +14,17 @@
         /// Where the packed copies lie; the system may clear it, and they are made again.
         var folder = URL.cachesDirectory.appending(path: "scenery", directoryHint: .isDirectory)
 
-        /// The picture in `data` on the chip, with its smaller copies. Takes a while the first time.
+        /// The picture in `data` on the chip, with its smaller copies. Takes a while the first time. A simulator has
+        /// no such chip and would only be slow, so there the picture stays unpacked.
         func texture(_ data: Data) throws -> any MTLTexture {
+            #if targetEnvironment(simulator)
+                return try plain(data)
+            #else
+                return try kept(data)
+            #endif
+        }
+
+        private func kept(_ data: Data) throws -> any MTLTexture {
             let kept = folder.appending(path: SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() + ".astc")
             if let packed = try? Data(contentsOf: kept, options: .alwaysMapped), let texture = try? unpack(packed) { return texture }
             let plain = try self.plain(data)
@@ -73,13 +82,13 @@
 
         /// One size of a picture, its bottom row first, as the system writes these files.
         private static func image(_ texture: any MTLTexture, _ level: Int, _ width: Int, _ height: Int) -> CGImage? {
-            var raw = Data(count: width * height * 4)
-            raw.withUnsafeMutableBytes { bytes in
-                guard let base = bytes.baseAddress else { return }
-                for row in 0..<height {
-                    texture.getBytes(
-                        base + (height - 1 - row) * width * 4, bytesPerRow: width * 4, from: MTLRegionMake2D(0, row, width, 1),
-                        mipmapLevel: level)
+            let stride = width * 4
+            var (rows, raw) = (Data(count: stride * height), Data(count: stride * height))
+            rows.withUnsafeMutableBytes { rows in
+                raw.withUnsafeMutableBytes { raw in
+                    guard let from = rows.baseAddress, let to = raw.baseAddress else { return }
+                    texture.getBytes(from, bytesPerRow: stride, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: level)
+                    for row in 0..<height { (to + (height - 1 - row) * stride).copyMemory(from: from + row * stride, byteCount: stride) }
                 }
             }
             guard let space = CGColorSpace(name: CGColorSpace.sRGB), let provider = CGDataProvider(data: raw as CFData) else { return nil }
