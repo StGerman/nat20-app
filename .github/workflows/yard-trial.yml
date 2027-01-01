@@ -1,4 +1,4 @@
-# Only on the trial's branch (CON-158): draws the yard on a Mac runner and builds the phone app. Never merged.
+# Only on the trial's branch (CON-158, CON-161): compiles the shaders and draws the yard on a Mac runner. Never merged.
 name: yard-trial
 on:
   push:
@@ -9,26 +9,22 @@ jobs:
   shot:
     runs-on: xcode-27
     timeout-minutes: 15
-    defaults: { run: { working-directory: ios/YardTrial } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: brew install xcodegen && xcodegen generate
-      - name: Interfaces
+      - name: Shaders
+        run: ci/build-shaders.sh
+      - name: Draw
+        working-directory: Packages/TableKit
+        env:
+          SCENERY_OUT: ${{ github.workspace }}/out
+          SCENERY_WORLD: ${{ github.workspace }}/ios/YardTrial/world
         run: |
-          mkdir -p out
-          f="$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks"
-          for k in RealityFoundation RealityKit; do cp "$(find "$f/$k.framework" -name 'arm64*-ios.swiftinterface' | head -1)" "out/$k.swiftinterface" || true; done
-      - name: YardShot
-        run: |
-          xcodebuild -project YardTrial.xcodeproj -scheme YardShot -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > out/shot.log 2>&1 || { grep -E 'error:' out/shot.log | sort -u; exit 1; }
-          build/Build/Products/Release/YardShot.app/Contents/MacOS/YardShot out/shots
-      - name: The phone app
-        if: always()
-        run: |
-          # Stas's Mac has no Metal compiler: the phone's shaders are compiled here and committed.
-          xcrun -sdk iphoneos metal -std=metal4.0 -target air64-apple-ios26.0 Shared/*.metal -o out/default.metallib || xcrun -sdk iphoneos metal -target air64-apple-ios26.0 Shared/*.metal -o out/default.metallib
-          xcodebuild -project YardTrial.xcodeproj -scheme YardTrial -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > out/phone.log 2>&1 || { grep -E 'error:' out/phone.log | sort -u; exit 1; }
+          mkdir -p "$SCENERY_OUT"; cp -r "$SCENERY_WORLD/models" "$SCENERY_OUT/"
+          swift test --filter SceneryTests > "$SCENERY_OUT/test.log" 2>&1 || { grep -E 'error:|recorded an issue|✘' "$SCENERY_OUT/test.log" | sort -u | head -60; exit 1; }
+          tail -3 "$SCENERY_OUT/test.log"
+      - if: always()
+        run: mkdir -p out/Shaders && cp -r Packages/TableKit/Sources/Scenery/Shaders/. out/Shaders/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: out, path: ios/YardTrial/out }
+        with: { name: out, path: out }

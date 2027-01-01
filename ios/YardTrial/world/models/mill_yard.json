@@ -1,0 +1,562 @@
+{
+ "frame_ft": {
+  "west_ft": -55,
+  "east_ft": 52.5,
+  "south_ft": -18,
+  "north_ft": 62.5
+ },
+ "ground": "ground/wend/mill-yard.webp",
+ "solids": [
+  {
+   "shape": "house",
+   "footprint_ft": [
+    [
+     -31,
+     45
+    ],
+    [
+     20.3,
+     45
+    ],
+    [
+     20.3,
+     59.5
+    ],
+    [
+     -31,
+     59.5
+    ]
+   ],
+   "wall_ft": 9.6,
+   "ridge_ft": 16.5,
+   "roof": "shingles",
+   "walls": "mill_wall",
+   "gable": "mill_gable"
+  },
+  {
+   "shape": "house",
+   "wall_ft": 3.2,
+   "roof": "planks",
+   "walls": "planks",
+   "gable": "kennel_front",
+   "footprint_ft": [
+    [
+     32.5,
+     27.5
+    ],
+    [
+     37.5,
+     27.5
+    ],
+    [
+     37.5,
+     32.5
+    ],
+    [
+     32.5,
+     32.5
+    ]
+   ],
+   "ridge_ft": 5.0
+  },
+  {
+   "shape": "box",
+   "skin": "logs",
+   "footprint_ft": [
+    [
+     -29.0,
+     33.5
+    ],
+    [
+     -21.0,
+     33.5
+    ],
+    [
+     -21.0,
+     36.5
+    ],
+    [
+     -29.0,
+     36.5
+    ]
+   ],
+   "height_ft": 4.0
+  },
+  {
+   "shape": "box",
+   "skin": "trough",
+   "top": "trough_top",
+   "footprint_ft": [
+    [
+     12.0,
+     19.0
+    ],
+    [
+     18.0,
+     19.0
+    ],
+    [
+     18.0,
+     21.0
+    ],
+    [
+     12.0,
+     21.0
+    ]
+   ],
+   "height_ft": 2.5
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -41.4,
+    37.5
+   ],
+   "to_ft": [
+    -41.4,
+    52.5
+   ],
+   "height_ft": 15,
+   "skin": "mill_wheel",
+   "base_ft": 0,
+   "thick_ft": 0
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -38.6,
+    37.5
+   ],
+   "to_ft": [
+    -38.6,
+    52.5
+   ],
+   "height_ft": 15,
+   "skin": "mill_wheel",
+   "base_ft": 0,
+   "thick_ft": 0
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -41.4,
+    51.0
+   ],
+   "to_ft": [
+    -38.6,
+    51.0
+   ],
+   "base_ft": 9.2,
+   "height_ft": 1.6,
+   "thick_ft": 0.4,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -41.4,
+    47.5
+   ],
+   "to_ft": [
+    -38.6,
+    47.5
+   ],
+   "base_ft": 12.7,
+   "height_ft": 1.6,
+   "thick_ft": 0.4,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -41.4,
+    42.5
+   ],
+   "to_ft": [
+    -38.6,
+    42.5
+   ],
+   "base_ft": 12.7,
+   "height_ft": 1.6,
+   "thick_ft": 0.4,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -41.4,
+    39.0
+   ],
+   "to_ft": [
+    -38.6,
+    39.0
+   ],
+   "base_ft": 9.2,
+   "height_ft": 1.6,
+   "thick_ft": 0.4,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -41.4,
+    39.0
+   ],
+   "to_ft": [
+    -38.6,
+    39.0
+   ],
+   "base_ft": 4.2,
+   "height_ft": 1.6,
+   "thick_ft": 0.4,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -41.4,
+    42.5
+   ],
+   "to_ft": [
+    -38.6,
+    42.5
+   ],
+   "base_ft": 0.7,
+   "height_ft": 1.6,
+   "thick_ft": 0.4,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -41.4,
+    47.5
+   ],
+   "to_ft": [
+    -38.6,
+    47.5
+   ],
+   "base_ft": 0.7,
+   "height_ft": 1.6,
+   "thick_ft": 0.4,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -41.4,
+    51.0
+   ],
+   "to_ft": [
+    -38.6,
+    51.0
+   ],
+   "base_ft": 4.2,
+   "height_ft": 1.6,
+   "thick_ft": 0.4,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -45,
+    56
+   ],
+   "to_ft": [
+    -36.8,
+    56
+   ],
+   "base_ft": 0,
+   "height_ft": 3.5,
+   "thick_ft": 0.4,
+   "skin": "planks"
+  },
+  {
+   "shape": "box",
+   "footprint_ft": [
+    [
+     -45.6,
+     55.6
+    ],
+    [
+     -44.8,
+     55.6
+    ],
+    [
+     -44.8,
+     56.4
+    ],
+    [
+     -45.6,
+     56.4
+    ]
+   ],
+   "height_ft": 6,
+   "skin": "planks"
+  },
+  {
+   "shape": "box",
+   "footprint_ft": [
+    [
+     -37,
+     55.6
+    ],
+    [
+     -36.2,
+     55.6
+    ],
+    [
+     -36.2,
+     56.4
+    ],
+    [
+     -37,
+     56.4
+    ]
+   ],
+   "height_ft": 6,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -45.6,
+    56
+   ],
+   "to_ft": [
+    -36.2,
+    56
+   ],
+   "base_ft": 6,
+   "height_ft": 0.7,
+   "thick_ft": 0.8,
+   "skin": "planks"
+  },
+  {
+   "shape": "box",
+   "skin": "planks",
+   "footprint_ft": [
+    [
+     4.5,
+     -0.5
+    ],
+    [
+     5.5,
+     -0.5
+    ],
+    [
+     5.5,
+     0.5
+    ],
+    [
+     4.5,
+     0.5
+    ]
+   ],
+   "height_ft": 5.0
+  },
+  {
+   "shape": "box",
+   "footprint_ft": [
+    [
+     -5.5,
+     -0.5
+    ],
+    [
+     -4.5,
+     -0.5
+    ],
+    [
+     -4.5,
+     0.5
+    ],
+    [
+     -5.5,
+     0.5
+    ]
+   ],
+   "height_ft": 5,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    -5,
+    0.5
+   ],
+   "to_ft": [
+    -6.6,
+    5
+   ],
+   "base_ft": 0.3,
+   "height_ft": 3.6,
+   "thick_ft": 0.3,
+   "skin": "planks"
+  },
+  {
+   "shape": "board",
+   "from_ft": [
+    5,
+    0.5
+   ],
+   "to_ft": [
+    6.6,
+    5
+   ],
+   "base_ft": 0.3,
+   "height_ft": 3.6,
+   "thick_ft": 0.3,
+   "skin": "planks"
+  },
+  {
+   "shape": "line",
+   "points_ft": [
+    [
+     -5,
+     -0.5
+    ],
+    [
+     -5,
+     -8
+    ]
+   ],
+   "height_ft": 3.6,
+   "thick_ft": 0.3,
+   "skin": "planks"
+  },
+  {
+   "shape": "line",
+   "points_ft": [
+    [
+     5,
+     -0.5
+    ],
+    [
+     5,
+     -6
+    ]
+   ],
+   "height_ft": 3.6,
+   "thick_ft": 0.3,
+   "skin": "planks"
+  },
+  {
+   "shape": "line",
+   "points_ft": [
+    [
+     -55,
+     -9.4
+    ],
+    [
+     -45.2,
+     -9.4
+    ]
+   ],
+   "height_ft": 4.6,
+   "thick_ft": 2.8,
+   "skin": "hedge"
+  },
+  {
+   "shape": "line",
+   "points_ft": [
+    [
+     -36.5,
+     -9.4
+    ],
+    [
+     -5,
+     -9.4
+    ]
+   ],
+   "height_ft": 4.6,
+   "thick_ft": 2.8,
+   "skin": "hedge"
+  },
+  {
+   "shape": "line",
+   "points_ft": [
+    [
+     7.5,
+     -9.4
+    ],
+    [
+     52.5,
+     -9.4
+    ]
+   ],
+   "height_ft": 4.6,
+   "thick_ft": 2.8,
+   "skin": "hedge"
+  }
+ ],
+ "skins": {
+  "hedge": {
+   "art": "skins/wend/hedge.webp",
+   "cut": true,
+   "span_ft": 17
+  },
+  "kennel_front": {
+   "art": "skins/wend/kennel-front.webp",
+   "cut": false
+  },
+  "logs": {
+   "art": "skins/wend/logs.webp",
+   "cut": false,
+   "span_ft": 8
+  },
+  "mill_gable": {
+   "art": "skins/wend/mill-gable.webp",
+   "cut": false
+  },
+  "mill_wall": {
+   "art": "skins/wend/mill-wall.webp",
+   "cut": false
+  },
+  "mill_wheel": {
+   "art": "skins/wend/mill-wheel.webp",
+   "cut": true
+  },
+  "planks": {
+   "art": "skins/wend/planks.webp",
+   "cut": false,
+   "span_ft": 3
+  },
+  "shingles": {
+   "art": "skins/wend/shingles.webp",
+   "cut": false,
+   "span_ft": 20
+  },
+  "trough": {
+   "art": "skins/wend/trough.webp",
+   "cut": false
+  },
+  "trough_top": {
+   "art": "skins/wend/trough-top.webp",
+   "cut": false
+  }
+ },
+ "lamps": [],
+ "around": {
+  "land": "meadow",
+  "runs": [
+   {
+    "kind": "water",
+    "edge": "north",
+    "from_ft": -45,
+    "to_ft": -36.8
+   },
+   {
+    "kind": "water",
+    "edge": "south",
+    "from_ft": -45,
+    "to_ft": -36.8
+   },
+   {
+    "kind": "road",
+    "edge": "south",
+    "from_ft": -5.5,
+    "to_ft": 5.5
+   }
+  ]
+ }
+}

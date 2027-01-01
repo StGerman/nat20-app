@@ -1,0 +1,12 @@
+{
+  "shingles": {"file": "shingles.webp", "span_ft": 20},
+  "mill_wall": {"file": "mill-wall.webp"},
+  "mill_gable": {"file": "mill-gable.webp"},
+  "kennel_front": {"file": "kennel-front.webp"},
+  "planks": {"file": "planks.webp", "span_ft": 3},
+  "logs": {"file": "logs.webp", "span_ft": 8},
+  "trough": {"file": "trough.webp"},
+  "trough_top": {"file": "trough-top.webp"},
+  "hedge": {"file": "hedge.webp", "span_ft": 17, "cut": true},
+  "mill_wheel": {"file": "mill-wheel.webp", "cut": true}
+}
