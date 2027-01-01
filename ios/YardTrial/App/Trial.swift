@@ -128,12 +128,17 @@ final class Trial {
     func measure(_ view: YardLayerView) async {
         measuring = true
         var out: [String] = []
-        for m in Maker.allCases {
+        // The first packed open makes the packed files; the next ones read them.
+        view.close()
+        view.open(.own)
+        let plans: [(Maker, Bool, String)] = [(.own, false, "Свой"), (.own, true, "Свой, сжатые"), (.apple, true, "RealityKit, сжатые")]
+        out.append(String(format: "первое открытие сжатых: %.0f мс", view.opened * 1000))
+        for (m, packed, name) in plans {
             view.close()
             try? await Task.sleep(for: .seconds(2))
             let before = Meter.memory()
             maker = m
-            view.open(m)
+            view.open(m, packed: packed)
             frame.time += 0.001
             try? await Task.sleep(for: .seconds(3))
             let rest = view.frames, cpu = Meter.cpu()
@@ -151,7 +156,7 @@ final class Trial {
             out.append(
                 String(
                     format: "%@: открытие %.0f мс; память +%.0f МБ; в покое %d кадров, ЦП %.1f%%; в движении %.0f к/с, кадр p95 %.1f мс, худший %.1f мс, ГП p95 %.1f мс, ЦП %.0f%%",
-                    m.rawValue, view.opened * 1000, Double(Meter.memory() - before) / 1_048_576, drawn, restCPU * 100, Double(g.count) / max(0.001, g.reduce(0, +)),
+                    name, view.opened * 1000, Double(Meter.memory() - before) / 1_048_576, drawn, restCPU * 100, Double(g.count) / max(0.001, g.reduce(0, +)),
                     at(g, 0.95) * 1000, (g.last ?? 0) * 1000, at(d, 0.95) * 1000, cost * 100))
             try? await Task.sleep(for: .seconds(2))
         }

@@ -32,16 +32,17 @@ final class YardLayerView: UIView {
         shown = nil
     }
 
-    func open(_ m: Maker) {
+    func open(_ m: Maker, packed: Bool = true) {
         guard m != maker, let device else { return }
         close()
         maker = m
+        metal?.pixelFormat = m == .apple ? .bgra8Unorm_srgb : MetalYard.format
         let begun = CACurrentMediaTime()
         do {
             let model = try YardModel()
             switch m {
-            case .own: own = try MetalYard(device: device, model: model)
-            case .apple: apple = try RealityYard(device: device, model: model)
+            case .own: own = try MetalYard(device: device, model: model, packed: packed)
+            case .apple: apple = try RealityYard(device: device, model: model, packed: packed)
             }
         } catch { print("open failed:", error) }
         opened = CACurrentMediaTime() - begun

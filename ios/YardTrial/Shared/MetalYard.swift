@@ -29,12 +29,12 @@ final class MetalYard {
         var at, sunDir, sunColor, sky, ground, fog, more, spotAt, spotDir: SIMD4<Float>
     }
 
-    init(device: any MTLDevice, model: YardModel) throws {
+    init(device: any MTLDevice, model: YardModel, packed: Bool = false) throws {
         self.device = device
         guard let queue = device.makeCommandQueue(), let library = device.makeDefaultLibrary() else { throw YardError.metal }
         self.queue = queue
         groups = model.groups
-        textures = try YardTextures(device: device, queue: queue, files: Set(model.groups.map(\.file)).subtracting(["mist", "glow"]).union(["ao.webp"]))
+        textures = try YardTextures(device: device, queue: queue, files: Set(model.groups.map(\.file)).subtracting(["mist", "glow"]).union(["ao.webp"]), packed: packed)
         guard let buffer = model.vertices.withUnsafeBytes({ raw in raw.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: raw.count) } })
         else { throw YardError.metal }
         vertices = buffer

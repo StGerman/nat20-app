@@ -43,7 +43,8 @@ constexpr sampler clampR(filter::linear, address::clamp_to_edge);
                 tex.base_color().sample(mirrorS, raw + sin(float2(3, 7) * (li + 1)) * 3, gradient2d(lx, ly)), half(smoothstep(0.2, 0.8, fract(l))));
     } else t = tex.base_color().sample(wrapS, uv);
     float4 sky = float4(tex.emissive_color().read(uint2(0, 0))), ground = float4(tex.emissive_color().read(uint2(1, 0))), fogC = float4(tex.emissive_color().read(uint2(2, 0)));
-    float back = tex.emissive_color().read(uint2(3, 0)).r;
+    float2 more = float2(tex.emissive_color().read(uint2(3, 0)).rg);
+    float back = more.r, lamp = more.g;
 
     float ao = 1;
     if (kind > 1.5) ao = mix(0.62, 1.0, smoothstep(0.0, 3.2, w.y));
@@ -59,9 +60,16 @@ constexpr sampler clampR(filter::linear, address::clamp_to_edge);
     float bank = 0.55 + 0.9 * (vr(q) * 0.7 + vr(q * 2.7 + 5) * 0.3), away = smoothstep(-1.0, 44.0, dOut) * mix(0.4, 1.0, smoothstep(0.0, 50.0, -w.z));
     float fog = (1 - exp(-k * exp(-y) / dy - back * away * bank * 9 * exp(-y / 9) / dy)) * c.z;
 
-    float3 n = normalize(params.geometry().normal()), base = float3(t.rgb), amb = mix(ground.rgb, sky.rgb, n.y * 0.5 + 0.5) / M_PI_F;
+    float3 n = normalize(params.geometry().normal()), base = float3(t.rgb), amb = mix(ground.rgb, sky.rgb, n.y * 0.5 + 0.5) / M_PI_F, glow = 0;
+    if (lamp > 0) {
+        // The lamp is ours and throws no shadow here.
+        float3 at = float3(-2.4, 5.2, -45.8), to = at - w;
+        float d = length(to), cone = smoothstep(cos(1.05), cos(0.315), dot(-to / d, normalize(float3(0.6, 0, -26) - at))), f = saturate(1 - pow(d / 60, 4));
+        amb += float3(1, 0.445, 0.112) * 95 * lamp * cone * pow(d, -1.1) * f * f * saturate(dot(n, to / d)) / M_PI_F;
+        glow = float3(1, 0.337, 0.06) * 1.1 * lamp * 0.55 * (1 - smoothstep(2.0, 26.0, distance(w, float3(-2.4, 4, -45))));
+    }
     s.set_base_color(half3(base * ao * (1 - fog) * c.w));
-    s.set_emissive_color(half3((base * amb * ao * (1 - fog) + fogC.rgb * (0.84 + 0.2 * bank) * fog) * c.w));
+    s.set_emissive_color(half3((base * amb * ao * (1 - fog) + (fogC.rgb * (0.84 + 0.2 * bank) + glow) * fog) * c.w));
     s.set_roughness(1);
     s.set_metallic(0);
     s.set_specular(0);

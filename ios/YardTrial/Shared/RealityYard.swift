@@ -15,12 +15,13 @@ final class RealityYard {
     /// How much of RealityKit's light makes one of the living page's; found by drawing the same yard both ways.
     static var power: Float = 1000
 
-    init(device: any MTLDevice, model: YardModel) throws {
+    init(device: any MTLDevice, model: YardModel, packed: Bool = false) throws {
         guard let queue = device.makeCommandQueue(), let library = device.makeDefaultLibrary() else { throw YardError.metal }
         renderer = try RealityRenderer()
         renderer.cameraSettings.isToneMappingEnabled = false
+        renderer.cameraSettings.antialiasing = .multisample4X
         let files = Set(model.groups.map(\.file)).subtracting(["mist", "glow"]).union(["ao.webp"])
-        let pictures = try YardTextures(device: device, queue: queue, files: files)
+        let pictures = try YardTextures(device: device, queue: queue, files: files, packed: packed)
         var textures: [String: TextureResource] = [:]
         guard let buffer = queue.makeCommandBuffer(), let blit = buffer.makeBlitCommandEncoder() else { throw YardError.metal }
         var low: [String: LowLevelTexture] = [:]
@@ -47,10 +48,11 @@ final class RealityYard {
             if let t = textures[g.file] { m.baseColor.texture = .init(t) }
             if let t = textures["ao.webp"] { m.custom.texture = .init(t) }
             m.emissiveColor.texture = .init(hours[1])
-            if g.mode != .solid { m.blending = .transparent(opacity: 1.0) }
+            if g.mode != .solid && g.mode != .cut { m.blending = .transparent(opacity: 1.0) }
             if g.mode == .cut { m.opacityThreshold = 0.5 }
             let e = ModelEntity(mesh: try Self.part(mesh, model, g), materials: [m])
             let order: Int32 = g.mode == .blend ? (g.test == 0 ? 1 : 2) : mist ? 3 : 0
+            if !g.cast { e.components.set(DynamicLightShadowComponent(castsShadow: false)) }
             if order > 0 { e.components.set(ModelSortGroupComponent(group: Self.sorting, order: order)) }
             e.name = "\(n) \(g.file)"
             models.append(e)
@@ -71,7 +73,8 @@ final class RealityYard {
         let middle = SIMD3<Float>(0, 0, -24)
         sun.look(at: middle, from: middle + h.sun * 170, relativeTo: nil)
         let top = h.sunColor.max()
-        sun.light.color = .init(cgColor: Self.color(h.sunColor / top))!
+        let paint: DirectionalLightComponent.Color? = DirectionalLightComponent.Color(cgColor: Self.color(h.sunColor / top))
+        if let paint { sun.light.color = paint }
         sun.light.intensity = top * Self.power
         let p = MetalYard.paper(f)
         renderer.cameraSettings.colorBackground = .color(CGColor(srgbRed: CGFloat(p.x), green: CGFloat(p.y), blue: CGFloat(p.z), alpha: 1))

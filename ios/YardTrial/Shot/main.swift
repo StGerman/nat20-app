@@ -30,6 +30,12 @@ func shots() throws -> [(String, YardFrame)] {
         f.camera.clampTarget()
         list.append(("side-\(n)-\(h.name)", f))
     }
+    for (n, at) in [(1, SIMD2<Float>(-46, 50)), (2, [46, 30])] {
+        var f = list[n].1
+        f.camera.target = at
+        f.camera.clampTarget()
+        list.append(("trees-\(n)", f))
+    }
     var above = list[1].1
     above.camera.side = 0
     above.camera.clampTarget()
@@ -59,7 +65,17 @@ func run() throws {
     }
     let began = ContinuousClock.now, apple = try RealityYard(device: device, model: model)
     print("apple: open", ContinuousClock.now - began)
-    for format in [MTLPixelFormat.bgra8Unorm_srgb, .bgra8Unorm] {
+    d.pixelFormat = MetalYard.format
+    for turn in 0..<2 {
+        let begun = ContinuousClock.now, small = try MetalYard(device: device, model: model, packed: true)
+        print("packed \(turn): open", ContinuousClock.now - begun, "pictures", small.textureBytes / 1_048_576, "MB")
+        guard turn == 1, let target = device.makeTexture(descriptor: d), let buffer = small.queue.makeCommandBuffer() else { continue }
+        small.draw(try shots()[1].1, into: target, with: buffer)
+        buffer.commit()
+        buffer.waitUntilCompleted()
+        save(target, folder.appending(path: "packed-side-1.png"))
+    }
+    for format in [MTLPixelFormat.bgra8Unorm_srgb] {
         d.pixelFormat = format
         guard let target = device.makeTexture(descriptor: d) else { throw YardError.metal }
         for (name, frame) in try shots() where format == .bgra8Unorm_srgb || name.contains("side-1") {
