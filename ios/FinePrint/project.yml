@@ -134,6 +134,9 @@ targets:
         buildPhase: resources
       - path: ../../Packages/TableKit/Tests/Goldens/model-tape.jsonl
         buildPhase: resources
+      - path: ../YardTrial/world
+        type: folder
+        buildPhase: resources
       - path: ../../Packages/TableKit/Tests/Goldens/green.tape.jsonl
         buildPhase: resources
       - path: ../../Packages/TableKit/Tests/Goldens/yard.tape.jsonl
