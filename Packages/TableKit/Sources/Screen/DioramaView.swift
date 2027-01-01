@@ -1,5 +1,9 @@
 import Foundation
 
+#if canImport(CoreGraphics)
+    import CoreGraphics
+#endif
+
 /// What the page shows of a diorama from one eye (docs/who-is-where-design.md §3): what it opens on, who is
 /// named at the edge, and where the names and the ring's words go. Points of the page throughout.
 extension Diorama {
