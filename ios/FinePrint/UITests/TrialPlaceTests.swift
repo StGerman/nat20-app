@@ -17,7 +17,7 @@ final class TrialPlaceTests: AppTestCase {
         for (at, hour, appearance) in [(127, "day", "light"), (205 - 4, "evening", "light"), (127, "night", "dark"), (402, "morning", "light")] {
             var line = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(tape[at].utf8)) as? [String: Any])
             var event = try XCTUnwrap(line["event"] as? [String: Any])
-            event["place"] = ["id": "mill_yard", "name": "The mill yard", "daylight": "day", "hour": hour, "model": model]
+            event["place"] = ["id": "mill_yard", "name": "The mill yard", "plan": "wend/mill_yard", "plate": "wend/yard.jpg", "daylight": "day", "hour": hour, "model": model]
             line["event"] = event
             let told = String(bytes: try JSONSerialization.data(withJSONObject: line), encoding: .utf8) ?? ""
             let ask = try XCTUnwrap(tape[at...].first { $0.contains("\"ask\"") && $0.contains("combat_turn") })

@@ -53,6 +53,7 @@ jobs:
             -only-testing:FinePrintUITests/PlaceTests -only-testing:FinePrintUITests/YardMarksTests test > page.log 2>&1 \
             || { grep -E 'error:' page.log | sort -u | head -60; echo FAILED > failed; }
           mkdir -p page; cp page.log page/
+          xcrun simctl spawn "$device" log show --last 20m --style compact --predicate 'subsystem == "dev.nat20.fineprint" OR (process == "FinePrint" AND (eventMessage CONTAINS[c] "metal" OR messageType == fault))' | tail -300 > page/app.log || true
           xcrun xcresulttool export attachments --path out.xcresult --output-path page || true
           [ ! -f failed ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
