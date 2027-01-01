@@ -83,7 +83,7 @@ What the player comes back to (2026-12-29; nat20-table `docs/design/your-stories
 - **Y3.** After "Continue" the page stays, its hairline draws, and the table takes the screen once it has something to show. Until the table says something of its own, the dock says "Opening your story…" where "Not your turn yet" stands otherwise (nat20-table `docs/design/saves-design.md` §8).
 - **Y4.** No answer in 10 s: "This story is on your Mac, which does not answer. Wake it, and the story goes on." with a quiet "Try again", since waking the Mac comes first. For a table that is open at home only: "… Wake it, and check that the phone is on the same Wi-Fi." The Mac's server answers that it does not know the table: "This story is no longer on your Mac, so it can't be continued." and no way to go on. It knows the table and did not open it: "Your story is safe, but it did not open. Give it a few minutes." and "Try again".
 - **Y5.** "Take it off the list" stands under the first two, and in a line's long-press menu. It asks first, but for a story that is gone.
-- **Y6.** "New story" opens Table link, with a way back.
+- **Y6.** "New story" opens New story (§5.3b), with a way back.
 
 ### 5.3b New story
 
