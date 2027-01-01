@@ -16,7 +16,8 @@ targets:
   YardTrial:
     type: application
     platform: iOS
-    sources: [App, Shared, { path: Assets, type: folder, buildPhase: resources }]
+    # The shaders come compiled from the runner: Stas's Mac has no Metal compiler.
+    sources: [App, { path: Shared, excludes: ['*.metal'] }, { path: Prebuilt/default.metallib, buildPhase: resources }, { path: Assets, type: folder, buildPhase: resources }]
     info:
       path: App/Info.plist
       properties:
