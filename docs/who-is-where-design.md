@@ -87,7 +87,7 @@ Every prop in the fifteen place records already has a footprint and a height (42
 
 The file is refused at load, as today's rules refuse it, when a solid leaves the frame, stands on another anchor's point, or names an anchor that is not there. Working from measured solids also ends the painted plan's drift: in the yard the painted wheel lies about 20 ft south of its record and the trough about 3 ft west.
 
-**In what order.** The fifteen places go in the order a new player meets them, and the work can stop after any row: a place without a model keeps its painted plan.
+**In what order.** All fifteen places get a model before v1 (Stas, 2027-01-01), in the order a new player meets them. Until its turn a place keeps its painted plan.
 
 | | Places | |
 |---|---|---|
@@ -246,9 +246,9 @@ The same moments again with the eight-sided figures, each turned to the nearest 
 
 ## 9. Choices for Stas
 
-1. **Which places get a model before v1?** Open. Recommended: all fifteen, in the order of §5.
+1. **Which places get a model before v1?** All fifteen, in the order of §5 (Stas, 2027-01-01).
 
-The other four go as recommended unless you say otherwise.
+The other four are open and go as recommended unless he says otherwise.
 
 2. **Which view does a fight open on?** From the side, as you picked, and the page remembers your last choice.
 3. **What lies around a room?** A cellar has no meadow. The same soft mist, in the colour of that room's own dark, with the walls standing in it; nothing painted beyond them.
@@ -270,7 +270,7 @@ The money for pictures is asked separately, outside this document.
 | 7 `studio:` The prologue's four | once its pack is in | the pack load; Zoya |
 | 8 `studio:` The other six | | the pack load; Zoya |
 
-Rows 7 and 8 stand if question 1 is yes. Lock bumps in nat20-table follow 3, 6, 7 and 8.
+Lock bumps in nat20-table follow 3, 6, 7 and 8.
 
 **Exit.**
 
