@@ -17,10 +17,8 @@ jobs:
       - name: Interfaces
         run: |
           mkdir -p out
-          f="$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks/RealityKit.framework"
-          find "$f" /System/Library/Frameworks/RealityKit.framework -name '*.swiftinterface' | head
-          i="$(find "$f" -name 'arm64*-ios.swiftinterface' | head -1)"; cp "$i" out/realitykit.swiftinterface || true
-          find "$f" -name '*.h' -exec cp {} out/ \; || true
+          f="$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks"
+          for k in RealityFoundation RealityKit; do cp "$(find "$f/$k.framework" -name 'arm64*-ios.swiftinterface' | head -1)" "out/$k.swiftinterface" || true; done
       - name: YardShot
         run: |
           xcodebuild -project YardTrial.xcodeproj -scheme YardShot -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > out/shot.log 2>&1 || { grep -E 'error:' out/shot.log | sort -u; exit 1; }

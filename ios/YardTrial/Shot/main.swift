@@ -38,7 +38,7 @@ func shots() throws -> [(String, YardFrame)] {
 }
 
 @MainActor
-func run() async throws {
+func run() throws {
     let folder = URL(filePath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "shots")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     guard let device = MTLCreateSystemDefaultDevice() else { throw YardError.metal }
@@ -53,10 +53,10 @@ func run() async throws {
         guard let buffer = metal.queue.makeCommandBuffer() else { continue }
         metal.draw(frame, into: target, with: buffer)
         buffer.commit()
-        await buffer.completed()
+        buffer.waitUntilCompleted()
         print("metal", name, Int((buffer.gpuEndTime - buffer.gpuStartTime) * 1_000_000), "us", buffer.error.map { "\($0)" } ?? "")
         save(target, folder.appending(path: "metal-\(name).png"))
     }
 }
 
-do { try await run() } catch { print("failed:", error); exit(1) }
+do { try run() } catch { print("failed:", error); exit(1) }
