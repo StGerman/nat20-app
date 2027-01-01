@@ -13,12 +13,14 @@ public struct StoryWords: Sendable {
 
     /// Under the story's name, on its page.
     public func line(_ story: Story) -> String {
+        // Left before its first scene.
+        if story.place.isEmpty { return russian ? "Ты \(story.heroName)." : "You are \(story.heroName)." }
         if russian { return "Ты \(story.heroName), и закладка лежит здесь:\n\(story.place)." }
         return "You are \(story.heroName),\nand you left off at \(Self.inside(story.place))."
     }
 
     /// Under the story's name, on its line in the list.
-    public func row(_ story: Story) -> String { "\(story.heroName) · \(story.place)" }
+    public func row(_ story: Story) -> String { [story.heroName, story.place].filter { !$0.isEmpty }.joined(separator: " · ") }
 
     /// When it was played last: the part of the day for yesterday, the day of the week for a week, then the date.
     public func played(_ story: Story, now: Date) -> String {

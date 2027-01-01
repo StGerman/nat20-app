@@ -59,6 +59,35 @@ import Testing
         #expect(again.list == shelf.list && again.link(of: "mill") == link, "the next launch finds it")
     }
 
+    /// A cloud story is known by the lobby's id: every opening has another link and another run.
+    @Test func aCloudStoryIsKeptByItsIdAndItsLinkIsNot() async throws {
+        let (shelf, art) = (shelf(), Art())
+        shelf.tell(try screen("run-1"), from: try link("a"), cloud: "s1", art: art.cache)
+        shelf.tell(try screen("run-2", at: "mill"), from: try link("b"), cloud: "s1", art: art.cache)
+        #expect(shelf.list.stories.map(\.id) == ["s1"] && shelf.list.stories.first?.place == "mill")
+        #expect(shelf.link(of: "s1") == nil && store.get(.stories) == nil && shelf.lastTable == nil)
+        #expect(self.shelf().list == shelf.list, "the next launch finds it with no link")
+        shelf.left(try screen("run-2", over: true), at: try link("b"), cloud: "s1")
+        #expect(shelf.list.stories.isEmpty)
+    }
+
+    @Test func theLobbySaysWhichCloudStoriesThereAre() async throws {
+        let (shelf, art) = (shelf(), Art())
+        shelf.tell(try screen("mac"), from: try link("a"), art: art.cache)
+        shelf.tell(try screen("run-1"), from: try link("b"), cloud: "s1", art: art.cache)
+        shelf.tell(try screen("run-2"), from: try link("c"), cloud: "s2", art: art.cache)
+        func told(_ id: String, _ place: String, ago: TimeInterval) -> Story {
+            Story(id: id, title: "T", hero: "", heroName: "Wren", place: place, drawing: nil, played: .now - ago, cloud: true)
+        }
+        shelf.agree(with: [told("s1", "lane", ago: 60), told("s3", "inn", ago: 86_400)])
+        #expect(shelf.list.stories.map(\.id) == ["s1", "mac", "s3"])
+        #expect(shelf.list.stories.first?.place == "yard", "what the phone saw itself stays")
+        shelf.agree(with: [told("s1", "lane", ago: -7_200)])
+        #expect(shelf.list.stories.map(\.id) == ["s1", "mac"] && shelf.list.stories.first?.place == "lane", "played on elsewhere")
+        shelf.agree(with: [])
+        #expect(shelf.list.stories.map(\.id) == ["mac"] && self.shelf().list == shelf.list)
+    }
+
     /// The seat token and the relay's pass are in the Keychain only.
     @Test func noFileHoldsAnythingOfTheLink() async throws {
         let (shelf, art) = (shelf(), Art())

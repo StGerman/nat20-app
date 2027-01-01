@@ -14,6 +14,10 @@ struct SignInScreen: View {
 
     private var foot: some View {
         VStack(spacing: 20) {
+            if account.cloud != nil {
+                Text(words.cloud.recorded).font(.footnote).foregroundStyle(Theme.ink3).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("signin.recorded")
+            }
             if account.status == .failed {
                 Text(words.signInFailed).font(.callout).foregroundStyle(Theme.harm).accessibilityIdentifier("signin.failed")
             }

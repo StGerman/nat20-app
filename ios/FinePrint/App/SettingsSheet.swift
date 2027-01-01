@@ -1,3 +1,4 @@
+import Cloud
 import SafariServices
 import Seat
 import SwiftUI
@@ -7,6 +8,7 @@ import TableUI
 /// table's top right; at the table, the table keeps playing under it.
 struct SettingsSheet: View {
     let account: Account
+    let deleteAccount: @MainActor () async throws -> Void
     let developer: () -> Void
     @AppStorage(Preferences.appearance) private var appearance = Preferences.Appearance.phone
     @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
@@ -19,6 +21,12 @@ struct SettingsSheet: View {
         NavigationStack {
             Form {
                 Section(words.chatGPT) { chatGPT }
+                if let cloud = account.cloud {
+                    CloudSection(words: words.cloud.account, status: account.status, cloud: cloud) {
+                        try await deleteAccount()
+                        dismiss()
+                    }
+                }
                 StorytellerSections(account: account, words: words.settings)
                 CompanionsSection(words: words.settings.minds)
                 Section(words.settings.reading) {

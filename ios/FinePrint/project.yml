@@ -79,6 +79,8 @@ targets:
       - package: TableKit
         product: SignIn
       - package: TableKit
+        product: Cloud
+      - package: TableKit
         product: TableLink
       - package: TableKit
         product: Stories

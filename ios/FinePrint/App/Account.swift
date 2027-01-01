@@ -1,4 +1,5 @@
 import AuthenticationServices
+import Cloud
 import SignIn
 import SwiftUI
 import UIKit
@@ -16,14 +17,16 @@ final class Account {
 
     private(set) var status: Status
     let session: SignInSession
+    /// The player's account with our lobby; nil where there is no lobby.
+    let cloud: CloudAccount?
     /// The models the sign-in offers, for the Narrator's in Settings.
     let models: ModelList
     private var sheet: ASWebAuthenticationSession?
     /// The sheet holds its context provider weakly, so the account keeps it.
     private var anchor: SheetAnchor?
 
-    init(session: SignInSession, models: ModelList? = nil) {
-        self.session = session
+    init(session: SignInSession, cloud: CloudAccount? = nil, models: ModelList? = nil) {
+        (self.session, self.cloud) = (session, cloud)
         let file = URL.cachesDirectory.appending(path: "models.json")
         self.models = models ?? ModelList(file: file, ask: { try await ModelsClient().models(for: session) })
         status = .unknown
@@ -48,15 +51,22 @@ final class Account {
                 status = .signedIn
             } catch LoopbackError.ended(Self.closed) {
                 // The player closed the sheet: no failure, the screen returns to its first state (spec S2).
-                status = .signedOut
+                await stay(or: .signedOut)
             } catch {
-                status = .failed
+                await stay(or: .failed)
             }
         }
     }
 
+    /// A sign-in that came to nothing leaves the one before it as it was.
+    private func stay(or otherwise: Status) async {
+        status = await session.isSignedIn ? .signedIn : otherwise
+    }
+
     func signOut() {
         Task {
+            // Whoever signs in next has their own account.
+            await cloud?.forget()
             try? await session.signOut()
             // What the session holds now, not what was asked: a Keychain that refused keeps the sign-in.
             await check()
@@ -67,7 +77,9 @@ final class Account {
     private nonisolated static let closed = "closed by the player"
 
     private func run() async throws {
-        let pending = try await session.begin()
+        // No lobby now: the sign-in goes on, and the New story page asks for it again.
+        let nonce = try? await cloud?.nonce()
+        let pending = try await session.begin(nonce: nonce)
         let loopback = Loopback(expecting: pending.state)
         try await loopback.start()
         defer { loopback.stop() }
@@ -80,7 +92,8 @@ final class Account {
             throw error
         }
         closeSheet()
-        try await session.finish(pending, callback: query)
+        let player = try await session.finish(pending, callback: query)
+        if let player, nonce != nil { try? await cloud?.signUp(player) }
     }
 
     private func open(_ url: URL, loopback: Loopback) {

@@ -1,0 +1,132 @@
+import Network
+import XCTest
+
+/// A story in the cloud (nat20-table `docs/design/your-stories-design.md` §5): New story, Begin, and the way back.
+@MainActor
+final class LobbyTests: AppTestCase {
+    func testAStoryBeginsInTheCloudAndWaitsThere() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        let lobby = try FakeLobby(table: try table.start())
+        defer {
+            table.stop()
+            lobby.stop()
+        }
+        let app = launch("-uitest-signed-in", "-uitest-lobby", lobby.address)
+        XCTAssertTrue(app.buttons["new.begin"].waitForExistence(timeout: patience), "no story yet: the page to choose one")
+        XCTAssertTrue(app.buttons["new.story"].firstMatch.waitForExistence(timeout: patience))
+        XCTAssertFalse(app.buttons["new.back"].exists, "there is nowhere to go back to")
+        keep(app, "new story")
+        app.buttons["new.begin"].tap()
+        XCTAssertTrue(readToTheMoves(app))
+        XCTAssertTrue(lobby.heard.contains { $0.contains(#""kind":"new""#) && $0.contains(#""adventure":"the_silent_mill""#) })
+        app.buttons["table.leave"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["stories.continue"].waitForExistence(timeout: patience))
+        XCTAssertFalse(app.staticTexts["stories.note"].label.contains("Mac"), "a cloud story says nothing of where it is")
+        keep(app, "a cloud story")
+        app.buttons["stories.continue"].tap()
+        XCTAssertTrue(readToTheMoves(app))
+        XCTAssertTrue(lobby.heard.contains { $0.contains(#""kind":"continue""#) && $0.contains(#""story":"s1""#) })
+    }
+
+    func testANewHeroIsMadeFirst() throws {
+        let lobby = try FakeLobby(table: nil)
+        defer { lobby.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-lobby", lobby.address)
+        XCTAssertTrue(app.buttons["new.hero"].firstMatch.waitForExistence(timeout: patience))
+        XCTAssertEqual(app.buttons["new.begin"].label, "Begin")
+        let all = app.buttons.matching(identifier: "new.hero")
+        XCTAssertEqual(all.count, 3, "the story's own, the player's, and a new one")
+        all.element(boundBy: 2).tap()
+        XCTAssertEqual(app.buttons["new.begin"].label, "Make a hero")
+        app.buttons["new.begin"].tap()
+        XCTAssertTrue(app.staticTexts["new.note"].waitForExistence(timeout: patience))
+        XCTAssertTrue(settles { app.staticTexts["new.note"].label.hasPrefix("Too many people") })
+        keep(app, "no room for another table")
+    }
+
+    func testALobbyThatDoesNotAnswerIsSaid() throws {
+        let app = launch("-uitest-signed-in", "-uitest-lobby", "http://127.0.0.1:9")
+        XCTAssertTrue(app.staticTexts["new.note"].waitForExistence(timeout: patience))
+        XCTAssertTrue(app.staticTexts["new.note"].label.hasPrefix("No connection"))
+        XCTAssertEqual(app.buttons["new.begin"].label, "Try again")
+        app.buttons["new.scan"].tap()
+        XCTAssertTrue(app.buttons["link.back"].waitForExistence(timeout: patience), "a story on a Mac needs no lobby")
+    }
+}
+
+/// The lobby on 127.0.0.1: one story to begin, one hero of the player's own, and `table` for whoever opens one.
+private final class FakeLobby: @unchecked Sendable {
+    private let listener: NWListener
+    private let queue = DispatchQueue(label: "fake-lobby")
+    private var asked: [String] = []
+    /// Nil when it has no room for another table.
+    private let table: String?
+
+    init(table: String?) throws {
+        self.table = table
+        listener = try NWListener(using: .tcp, on: .any)
+        let ready = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+        listener.newConnectionHandler = { [weak self] in self?.serve($0) }
+        listener.start(queue: queue)
+        guard ready.wait(timeout: .now() + 5) == .success else { throw FakeTableError.noPort }
+    }
+
+    var address: String { "http://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
+
+    /// Every request as it came, its body with it.
+    var heard: [String] { queue.sync { asked } }
+
+    func stop() { listener.cancel() }
+
+    private func serve(_ connection: NWConnection) {
+        connection.start(queue: queue)
+        read(connection, Data())
+    }
+
+    /// Reads on until the body is as long as its header says.
+    private func read(_ connection: NWConnection, _ before: Data) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [weak self] data, _, done, _ in
+            guard let self else { return }
+            let all = before + (data ?? Data())
+            let text = String(bytes: all, encoding: .utf8) ?? ""
+            let parts = text.components(separatedBy: "\r\n\r\n")
+            let length = text.lowercased().components(separatedBy: "content-length: ").dropFirst().first?.prefix { $0.isNumber }
+            guard parts.count > 1, parts[1].utf8.count >= length.flatMap({ Int($0) }) ?? 0 else {
+                if !done { read(connection, all) }
+                return
+            }
+            asked.append(text)
+            let (status, body) = answer(text)
+            let head = "HTTP/1.1 \(status) X\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
+            connection.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in connection.cancel() })
+        }
+    }
+
+    private func answer(_ request: String) -> (Int, String) {
+        let path = request.split(separator: " ").dropFirst().first ?? ""
+        if path.hasPrefix("/adventures") {
+            return (
+                200,
+                #"{"adventures":[{"id":"the_silent_mill","title":"The Silent Mill","line":"The wheel stands still.","#
+                    + #""hero":{"id":"bren","name":"Bren"}},"#
+                    + #"{"id":"the_lodgers_birthday","title":"The Lodger's Birthday","line":"A party."}]}"#
+            )
+        }
+        if path == "/heroes" {
+            return (
+                200,
+                #"{"heroes":[{"id":"h1","name":"Wren","species":"human","trade":"fighter","level":1,"travelled":false}]}"#
+            )
+        }
+        if path == "/open" {
+            guard let table else { return (503, #"{"code":"host_busy","message":"As many tables run as may."}"#) }
+            return (200, #"{"story":"s1","link":"\#(table)"}"#)
+        }
+        if path == "/stories" {
+            let one = #"{"id":"s1","title":"The Silent Mill","hero":"Bren","language":"en","last_played":"2027-01-01T20:00:00Z"}"#
+            return (200, table == nil ? #"{"stories":[]}"# : #"{"stories":[\#(one)]}"#)
+        }
+        return (404, #"{"code":"not_found","message":"No such picture."}"#)
+    }
+}

@@ -1,0 +1,91 @@
+import Foundation
+import SignIn
+import Testing
+
+@testable import Cloud
+
+/// The lobby in the test: each request is recorded and answered by `answer`.
+final class FakeLobby: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var answer: (_ request: URLRequest) -> (Int, String)? = { _ in nil }
+    nonisolated(unsafe) static var heard: [String] = []
+
+    override static func canInit(with request: URLRequest) -> Bool { request.url?.host == "lobby.test" }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let asked = [request.httpMethod ?? "", request.url?.path() ?? "", request.value(forHTTPHeaderField: "authorization") ?? ""]
+        Self.heard.append(asked.joined(separator: " "))
+        guard let (status, json) = Self.answer(request), let url = request.url,
+            let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)
+        else {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(json.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+/// The account on the phone: its token goes to the lobby alone, and is forgotten when the lobby no longer knows it.
+@Suite(.serialized) struct CloudAccountTests {
+    private let store = MemoryStore()
+
+    init() { FakeLobby.heard = [] }
+
+    private func account() throws -> CloudAccount {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [FakeLobby.self]
+        let base = try #require(URL(string: "https://lobby.test"))
+        return CloudAccount(store: store, lobby: LobbyClient(base, configuration: configuration))
+    }
+
+    @Test func aSignUpKeepsTheTokenAndTheNextCallsCarryIt() async throws {
+        let account = try account()
+        FakeLobby.answer = { request in
+            switch request.url?.path() {
+            case "/nonce": (200, #"{"nonce":"N1","expires_in_s":600}"#)
+            case "/signup": (200, #"{"account_token":"T1"}"#)
+            default: (200, #"{"stories":[{"id":"s1","title":"Mill","hero":"Wren","language":"en","last_played":"2027-01-01T20:00:00Z"}]}"#)
+            }
+        }
+        #expect(try await account.nonce() == "N1")
+        #expect(await !account.isOpen)
+        try await account.signUp(SignedInAs(idToken: "ID", clientId: "C"))
+        #expect(store.get(.account) == "T1")
+        #expect(try await account.stories().map(\.id) == ["s1"])
+        #expect(FakeLobby.heard == ["GET /nonce ", "POST /signup ", "GET /stories Bearer T1"])
+    }
+
+    @Test func aTokenTheLobbyDoesNotKnowIsForgotten() async throws {
+        try store.set(.account, "old")
+        let account = try account()
+        FakeLobby.answer = { _ in (401, #"{"code":"no_account","message":"No account has this token."}"#) }
+        await #expect(throws: LobbyFailure.refused(.noAccount)) { try await account.heroes() }
+        #expect(await !account.isOpen)
+        await #expect(throws: LobbyFailure.refused(.noAccount)) { try await account.heroes() }
+        #expect(FakeLobby.heard.count == 1, "with no token nothing is asked")
+    }
+
+    @Test func anAccountIsForgottenHereOnlyOnceItIsGoneThere() async throws {
+        try store.set(.account, "T1")
+        let account = try account()
+        FakeLobby.answer = { _ in nil }
+        await #expect(throws: LobbyFailure.unreachable) { try await account.delete() }
+        #expect(await account.isOpen)
+        FakeLobby.answer = { _ in (200, #"{"done":true}"#) }
+        try await account.delete()
+        #expect(await !account.isOpen)
+    }
+
+    @Test func aStoryTheLobbyNoLongerHasIsDeletedAlready() async throws {
+        try store.set(.account, "T1")
+        let account = try account()
+        FakeLobby.answer = { _ in (404, #"{"code":"no_story","message":"No such story."}"#) }
+        try await account.deleteStory("s1")
+        FakeLobby.answer = { _ in (502, "<html>") }
+        await #expect(throws: LobbyFailure.unreadable(status: 502)) { try await account.deleteStory("s1") }
+    }
+}

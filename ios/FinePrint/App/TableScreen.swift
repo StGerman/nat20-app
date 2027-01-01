@@ -11,6 +11,8 @@ struct TableScreen: View {
     let leave: () -> Void
     let newStory: () -> Void
     let goOn: () -> Void
+    /// A table in the cloud does not answer: it is asked for again.
+    let comeBack: @MainActor () async -> Void
     let settings: () -> Void
     @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
     @AppStorage(Preferences.narratorModel) private var narratorModel: String?
@@ -35,7 +37,7 @@ struct TableScreen: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .safeAreaInset(edge: .top) { leaveOnly }
             }
-            NoticeView(notice: store.notice, account: account, words: store.words)
+            NoticeView(notice: store.notice, account: account, words: store.words, cloud: store.cloud != nil)
                 .padding(.horizontal, 16)
                 .padding(.top, 64)
         }
@@ -68,6 +70,10 @@ struct TableScreen: View {
             if now == .signedIn { store.carrier.signedIn() }
             // Signed out in Settings mid-game: the relay stops its calls and the table hears it now.
             if now == .signedOut { store.carrier.signedOut() }
+        }
+        .task(id: store.offlineLong && phase == .active) {
+            guard store.offlineLong, phase == .active else { return }
+            await comeBack()
         }
         .onChange(of: voice) { _, _ in store.choose(Preferences.voiceChoice) }
         .onChange(of: [narratorModel, playersEffort?.rawValue]) { _, _ in store.choose(Preferences.minds) }
@@ -102,6 +108,7 @@ struct NoticeView: View {
     let notice: TableStore.Notice?
     let account: Account
     let words: Words
+    let cloud: Bool
 
     var body: some View {
         if let notice {
@@ -121,10 +128,10 @@ struct NoticeView: View {
 
     private func line(_ notice: TableStore.Notice) -> String {
         switch notice {
-        case .version: words.oldApp
+        case .version: cloud ? words.cloud.oldApp : words.oldApp
         case .replaced: words.otherPhone
         case .signedOut: words.phoneSignedOut
-        case .offline: words.noTable
+        case .offline: cloud ? words.cloud.offline : words.noTable
         case .offHome: words.noHomeTable
         }
     }

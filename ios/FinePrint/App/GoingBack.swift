@@ -1,4 +1,5 @@
 import ArtCache
+import Cloud
 import Stories
 import SwiftUI
 import TableLink
@@ -15,12 +16,33 @@ final class GoingBack {
         case unopened
         /// The server is there and does not know the table.
         case gone
+        /// The lobby did not answer.
+        case noLobby
+        /// The lobby has no room for another table now.
+        case busy
+        /// The lobby does not know the player: a sign-in comes first.
+        case nobody
+
+        /// What a call to the lobby came to.
+        init(_ failure: any Error) {
+            switch failure as? LobbyFailure {
+            case .unreachable: self = .noLobby
+            case .refused(.noStory): self = .gone
+            case .refused(.hostBusy), .refused(.tooMany): self = .busy
+            case .refused(.noAccount), .refused(.badSignIn): self = .nobody
+            default: self = .unopened
+            }
+        }
     }
 
     /// The story on the page: the one the player chose, or nil for the one played last.
     private(set) var story: Story.ID?
     private(set) var trouble: Trouble?
     private var table: TableStore?
+    /// The lobby is asked for the table.
+    private var calling: Task<Void, Never>?
+    /// The app is in front, where a table may open its sockets.
+    private var front = true
     private var waiting: Task<Void, Never>?
     private var arrived: (TableStore) -> Void = { _ in }
     private var failed: () -> Void = {}
@@ -31,8 +53,10 @@ final class GoingBack {
 
     /// How long a table may take to say hello before the page says that it does not answer.
     private static let patience = Hooks.wait ?? .seconds(10)
+    /// The same for a table in the cloud, which the phone finds through the relay.
+    private static let patienceAway = Hooks.wait ?? .seconds(30)
 
-    var opening: Bool { table != nil }
+    var opening: Bool { table != nil || calling != nil }
 
     /// Opens `table` for `story`, and gives it to `arrived` once it shows something; `failed` hears that it did
     /// not open, when `trouble` says why.
@@ -42,9 +66,32 @@ final class GoingBack {
         phase(.active)
     }
 
+    /// The same for a table in the cloud, which `asking` gets from the lobby first; `story` is nil for one that
+    /// has no page yet.
+    func start(
+        _ story: Story.ID?, asking: @escaping @MainActor () async throws -> TableStore, arrived: @escaping (TableStore) -> Void,
+        failed: @escaping () -> Void = {}
+    ) {
+        stop()
+        (self.story, self.arrived, self.failed, trouble) = (story, arrived, failed, nil)
+        calling = Task {
+            do {
+                let table = try await asking()
+                guard !Task.isCancelled else { return table.stop() }
+                (calling, self.table) = (nil, table)
+                if front { phase(.active) }
+            } catch {
+                guard !Task.isCancelled else { return }
+                (calling, trouble) = (nil, Trouble(error))
+                failed()
+            }
+        }
+    }
+
     /// Out of the front a table on its way rests as any other: its calls finish in the background's time.
     /// In front again it is waited for from the start.
     func phase(_ phase: ScenePhase) {
+        front = phase != .background
         guard let table else { return }
         table.phase(phase)
         if phase == .background { rest() }
@@ -72,6 +119,8 @@ final class GoingBack {
     /// Lets go of a table on its way: the player went elsewhere.
     func stop() {
         rest()
+        calling?.cancel()
+        calling = nil
         table?.stop()
         table = nil
     }
@@ -90,7 +139,7 @@ final class GoingBack {
 
     /// Nil once the table shows something, a refusal and a fault too: those have their own notice.
     private func wait(for table: TableStore) async -> Trouble? {
-        let deadline = ContinuousClock.now + Self.patience
+        let deadline = ContinuousClock.now + (table.cloud == nil ? Self.patience : Self.patienceAway)
         while !Task.isCancelled {
             if table.screen != nil || table.fault != nil || table.seatState == .replaced { return nil }
             if table.seatState == .offline, asking == nil {
@@ -100,8 +149,9 @@ final class GoingBack {
                     if !Task.isCancelled { word = said }
                 }
             }
-            if word == .forgotten { return .gone }
-            if ContinuousClock.now > deadline { return word == .known ? .unopened : .unanswered }
+            // The lobby has just given the way to a table in the cloud: one that does not open is not a story gone.
+            if word == .forgotten { return table.cloud == nil ? .gone : .unopened }
+            if ContinuousClock.now > deadline { return word == .known || table.cloud != nil ? .unopened : .unanswered }
             try? await Task.sleep(for: .milliseconds(50))
         }
         return nil

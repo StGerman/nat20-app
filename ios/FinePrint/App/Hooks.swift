@@ -1,3 +1,4 @@
+import Cloud
 import Foundation
 import SignIn
 import Stories
@@ -33,6 +34,12 @@ enum Hooks {
         }
     }
 
+    /// The lobby: a UI test names its own on this machine, or plays with none.
+    static func lobby() -> LobbyClient? {
+        let address = testing ? value("-uitest-lobby").flatMap(URL.init(string:)) : LobbyClient.address
+        return address.map { LobbyClient($0) }
+    }
+
     /// Where the stories are kept: the app's own folder, or an empty one of its own under a UI test.
     static func stories() -> StoryFolder {
         if testing { return StoryFolder(URL.temporaryDirectory.appending(path: "stories-\(UUID().uuidString)")) }
@@ -45,6 +52,7 @@ enum Hooks {
             if testing {
                 var values: [SecretKey: String] = [:]
                 if signedIn { values[.refresh] = "uitest" }
+                if value("-uitest-lobby") != nil { values[.account] = "uitest" }
                 if let lastTable { values[.lastTable] = lastTable }
                 return MemoryStore(values)
             }

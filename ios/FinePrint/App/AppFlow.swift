@@ -1,3 +1,4 @@
+import Cloud
 import SignIn
 import Stories
 import SwiftUI
@@ -18,15 +19,21 @@ final class AppFlow {
     /// A link opened from another app, waiting for the player's yes: a table the phone sits at runs its
     /// model calls on the player's ChatGPT, so nobody else's link may start that on its own.
     var offered: TableLink?
-    /// The player asked for a new story: Table link stands over Your stories.
+    /// The player asked for a new story: the page to choose one stands over Your stories.
+    var choosing = false
+    /// The player is to scan a code: Table link stands over Your stories, and over the page to choose one.
     var scanning = false
     /// The stories this phone sat at.
     let shelf: Shelf
     /// A story on its way back, or why it did not open.
     let back = GoingBack()
+    /// The page to begin a story in the cloud; nil where there is no lobby.
+    let chooser: Chooser?
 
     init(store: SecretStore = Hooks.store()) {
-        account = Account(session: SignInSession(store: store), models: Hooks.models())
+        let cloud = Hooks.lobby().map { CloudAccount(store: store, lobby: $0) }
+        account = Account(session: SignInSession(store: store), cloud: cloud, models: Hooks.models())
+        chooser = cloud.map { Chooser(cloud: $0) }
         Self.forgetOldLink(store: store)
         shelf = Shelf(store: store, folder: Hooks.stories())
     }
@@ -57,7 +64,7 @@ final class AppFlow {
 
     /// Sits the player at `link`; at another table, that one is left first (A2).
     func sit(at link: TableLink) {
-        (offered, scanning) = (nil, false)
+        (offered, scanning, choosing) = (nil, false, false)
         back.forget()
         close()
         shelf.sat(at: link)
@@ -66,6 +73,13 @@ final class AppFlow {
 
     /// Opens the table of a story the phone kept. The page stays until the table shows something (Y3).
     func goBack(to id: Story.ID) {
+        if let cloud = account.cloud, shelf.list.stories.contains(where: { $0.id == id && $0.cloud }) {
+            return back.start(id) { [account, shelf] in
+                try await TableStore(cloud.open(.continue(.init(story: id))), account: account, shelf: shelf)
+            } arrived: { [weak self] in
+                self?.table = $0
+            }
+        }
         guard let link = shelf.link(of: id) else { return }
         back.start(id, TableStore(link: link, account: account, shelf: shelf)) { [weak self] in self?.table = $0 }
     }
@@ -75,13 +89,68 @@ final class AppFlow {
     /// when it does not open, Your stories says why on the story's page.
     func goOn() {
         guard let table, !back.opening else { return }
-        guard let id = shelf.story(at: table.link) else { return sit(at: table.link) }
+        guard let id = table.story ?? shelf.story(at: table.link) else { return sit(at: table.link) }
+        replace(table, by: table.link, for: id)
+    }
+
+    /// The table on the screen gives way to a new one at `link` as soon as that shows something.
+    private func replace(_ table: TableStore, by link: TableLink, for id: Story.ID) {
         close()
-        back.start(id, TableStore(link: table.link, account: account, shelf: shelf)) { [weak self] in
+        back.start(id, TableStore(link: link, cloud: table.cloud, account: account, shelf: shelf)) { [weak self] in
             self?.table = $0
         } failed: { [weak self] in
             self?.table = nil
         }
+    }
+
+    /// The table in the cloud that `table` shows does not answer. Its Machine may be gone, after half an hour with no
+    /// phone say: the lobby is asked for the story, and gives it a new table when it needs one. Asked again more and
+    /// more rarely, until the connection is back.
+    func comeBack(to table: TableStore) async {
+        guard let cloud = account.cloud, let id = table.story else { return }
+        var pause = Duration.seconds(5)
+        while !Task.isCancelled, self.table === table, !back.opening {
+            if let opened = try? await cloud.open(.continue(.init(story: id))), let link = TableLink(opened.link), link != table.link {
+                guard !Task.isCancelled, self.table === table, !back.opening else { return }
+                return replace(table, by: link, for: id)
+            }
+            try? await Task.sleep(for: pause)
+            pause = min(pause * 2, .seconds(60))
+        }
+    }
+
+    /// Begins what is picked on the New story page: a story, or a visit to the arrivals book.
+    func begin() {
+        guard let chooser, let asked = chooser.asking else { return }
+        chooser.back.start(nil) { [account, shelf, cloud = chooser.cloud] in
+            try await TableStore(cloud.open(asked), account: account, shelf: shelf)
+        } arrived: { [weak self] in
+            guard let self else { return }
+            chooser.begun()
+            choosing = false
+            table = $0
+        }
+    }
+
+    /// The cloud stories as the lobby has them now; with no answer the list stays as the phone keeps it.
+    func refresh() async {
+        guard let told = try? await account.cloud?.stories() else { return }
+        shelf.agree(with: told.map(Story.init))
+    }
+
+    /// The player deleted a story in the cloud: it leaves the list when it is gone there.
+    func delete(_ id: Story.ID) async {
+        guard (try? await account.cloud?.deleteStory(id)) != nil else { return }
+        takeOff(id)
+    }
+
+    /// The player deleted the account: nothing of it stays on the phone. Throws when the lobby did not answer.
+    func deleteAccount() async throws {
+        guard let cloud = account.cloud else { return }
+        try await cloud.delete()
+        if table?.cloud != nil { leave() }
+        shelf.agree(with: [])
+        account.signOut()
     }
 
     /// The player took a story off the list.
@@ -95,18 +164,21 @@ final class AppFlow {
         // The next adventure may be on its way: it does not come after a player who left.
         back.forget()
         close()
+        // A hero is made to be played: from the arrivals book the way goes on to the choice of a story.
+        if table?.cloud == .book { choosing = true }
         table = nil
     }
 
-    /// To Table link for another story, from Your stories or from a table that has none left (Y6).
+    /// To another story, from Your stories or from a table that has none left (Y6): one in the cloud, or the code of
+    /// one on a Mac.
     func newStory() {
         leave()
-        scanning = true
+        if chooser == nil { scanning = true } else { choosing = true }
     }
 
     private func close() {
         guard let table else { return }
-        shelf.left(table.screen, at: table.link)
+        shelf.left(table.screen, at: table.link, cloud: table.story)
         table.stop()
     }
 
@@ -123,6 +195,30 @@ final class AppFlow {
             try store.set(.lastTable, old)
             defaults.removeObject(forKey: "table")
         } catch {}
+    }
+}
+
+extension TableStore {
+    /// The lobby's id of the story at this table.
+    var story: Story.ID? {
+        if case .story(let id) = cloud { return id }
+        return nil
+    }
+
+    /// The table the lobby opened.
+    convenience init(_ opened: Lobby.StoryOpened, account: Account, shelf: Shelf) throws {
+        guard let link = TableLink(opened.link) else { throw LobbyFailure.unreadable(status: 200) }
+        self.init(link: link, cloud: opened.story.map(InCloud.story) ?? .book, account: account, shelf: shelf)
+    }
+}
+
+extension Story {
+    /// A story as the lobby tells of it: it has no picture, and no handle for the hero's face.
+    init(_ told: Lobby.StoryInfo) {
+        let played = (try? Date(told.lastPlayed, strategy: .iso8601)) ?? .distantPast
+        self.init(
+            id: told.id, title: told.title, hero: "", heroName: told.hero, place: told.place ?? "", drawing: nil, played: played,
+            cloud: true)
     }
 }
 

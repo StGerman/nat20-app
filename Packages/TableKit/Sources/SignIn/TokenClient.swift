@@ -6,6 +6,8 @@ public struct Grant: Sendable, Equatable {
     /// Rotated on refresh when the server sends a new one.
     public let refresh: String?
     public let expiresIn: TimeInterval
+    /// Who signed in, signed by OpenAI: our server makes the account of it (nat20-table decision 0139). Never kept.
+    public var idToken: String?
 }
 
 public enum TokenError: Error, Equatable, CustomStringConvertible {
@@ -65,6 +67,6 @@ public struct TokenClient: Sendable {
             throw TokenError.unavailable("HTTP \(status)")
         }
         let expires = (body["expires_in"] as? NSNumber)?.doubleValue ?? 3600
-        return Grant(access: access, refresh: body["refresh_token"] as? String, expiresIn: expires)
+        return Grant(access: access, refresh: body["refresh_token"] as? String, expiresIn: expires, idToken: body["id_token"] as? String)
     }
 }
