@@ -1,7 +1,7 @@
 import Foundation
 import Seat
 
-/// What stands in the place, as the table's model has it, made into faces (nat20-table decision 0182).
+/// What stands in the place, as the table's model has it, made into faces (nat20-table decision 0184).
 struct Solids {
     let model: Wire.SeatModel
     /// How tall each skin's picture is for its width, by its art path.
