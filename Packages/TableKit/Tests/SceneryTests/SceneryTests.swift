@@ -1,0 +1,112 @@
+import Foundation
+import Testing
+
+@testable import Scenery
+@testable import Screen
+@testable import Seat
+
+/// The model's faces and the eye's matrix, with no picture drawn.
+@Suite struct SceneryTests {
+    /// The chip's matrix and the page's own sums put a spot on the same point.
+    @Test(arguments: [0.0, 0.4, 1]) func aTokenAndTheGroundUnderItNeverPart(_ side: Double) {
+        var eye = Eye(target: GroundSpot(east: 6, north: 21), page: CGSize(width: 430, height: 932), top: 110, dock: 190)
+        (eye.side, eye.zoom) = (side, 1.3)
+        for (spot, up) in [(GroundSpot(east: -20, north: 40), 0.0), (GroundSpot(east: 12, north: 8), 7), (eye.target, 0)] {
+            let at = eye.matrix * SIMD4(Float(spot.east), Float(up), Float(-spot.north), 1)
+            let point = eye.point(spot, up: up)
+            #expect(abs(Double(at.x / at.w + 1) * 215 - point.x) < 0.01)
+            #expect(abs(Double(1 - at.y / at.w) * 466 - point.y) < 0.01)
+            #expect((0...1).contains(at.z / at.w))
+        }
+    }
+
+    @Test func theSunSeesTheWholePlaceAndItsTrees() {
+        let sun = SunSight(toward: Hour.evening.sun, middle: [0, 0, -22], wide: 110)
+        for corner in [SIMD4<Float>(-54, 0, 18, 1), [54, 0, -62, 1], [0, 16, -45, 1], [30, 28, -75, 1]] {
+            let at = sun.matrix * corner
+            #expect(abs(at.x) <= 1 && abs(at.y) <= 1 && (0...1).contains(at.z))
+        }
+        // What is nearer the sun lies nearer in its map.
+        #expect((sun.matrix * [0, 10, -22, 1]).z < (sun.matrix * [0, 0, -22, 1]).z)
+    }
+
+    private struct Corner {
+        let at: SIMD3<Float>
+        let facing: SIMD3<Float>
+        let over: SIMD2<Float>
+    }
+
+    private func corners(_ mesh: Mesh, _ which: (Piece) -> Bool) -> [Corner] {
+        mesh.pieces.filter(which).flatMap { piece in
+            (piece.first..<piece.first + piece.count).map { index in
+                let all = Array(mesh.corners[index * Mesh.stride..<(index + 1) * Mesh.stride])
+                return Corner(at: [all[0], all[1], all[2]], facing: [all[3], all[4], all[5]], over: [all[6], all[7]])
+            }
+        }
+    }
+
+    private func place(_ land: String = "meadow") throws -> Place {
+        try Place(Yards.small(land), tall: ["skins/w/roof.webp": 0.5, "skins/w/planks.webp": 2])
+    }
+
+    @Test func everyFaceOfAHouseLooksOutAndItsRoofIsAPieceOfItsOwn() throws {
+        let mesh = try place().mesh
+        let walls = corners(mesh) { $0.owner == .init(solid: 0, roof: false) }
+        #expect(walls.count == 2 * 6 + 2 * 9)
+        let middle = SIMD3<Float>(-5.5, 0, -52.5)
+        for wall in walls { #expect(((wall.at - middle) * wall.facing).sum() > 0 && abs(wall.facing.y) < 0.001) }
+        #expect(walls.map(\.at.y).max() == 16.5)
+        let roof = corners(mesh) { $0.owner == .init(solid: 0, roof: true) }
+        #expect(roof.count == 12 && roof.allSatisfy { $0.facing.y > 0.5 })
+        // It hangs over the walls, and its picture covers 20 feet across and 10 up.
+        #expect(roof.map(\.at.x).min() == -31.8)
+        #expect(abs((roof.map(\.over.x).max() ?? 0) - 52.6 / 20) < 0.001)
+        #expect(abs((roof.map(\.over.y).max() ?? 0) - 10.18 * 1.1067 / 10) < 0.01)
+    }
+
+    @Test func aSkinRepeatsOverAFaceOrIsStretchedOnce() throws {
+        let mesh = try place().mesh
+        let pile = corners(mesh) { $0.owner?.solid == 2 }
+        #expect(pile.count == 4 * 6 + 6)
+        let front = pile.filter { $0.facing.z > 0.9 }
+        #expect(abs((front.map(\.over.x).max() ?? 0) - 8 / 3) < 0.001 && abs((front.map(\.over.y).max() ?? 0) - 4 / 6) < 0.001)
+        let wheel = corners(mesh) { $0.owner?.solid == 4 }
+        #expect(wheel.count == 6 && wheel.map(\.over.x).max() == 1 && wheel.map(\.over.y).max() == 1)
+    }
+
+    @Test func theLandGoesOnPastTheEdgeAndNothingStandsInTheRoad() throws {
+        let mesh = try place().mesh
+        // The hedge that ends on the edge runs on past it, and gives way to nobody there.
+        let hedge = corners(mesh) { $0.picture == .art("skins/w/hedge.webp") && $0.owner == nil }
+        #expect(hedge.map(\.at.x).min() == -185 && hedge.map(\.at.x).max() == -55)
+        let trees = corners(mesh) { $0.picture == .own(.trees) }
+        #expect(!trees.isEmpty)
+        for tree in trees {
+            #expect(!(abs(tree.at.x) < 52 && tree.at.z > -62.5), "no tree stands in the place")
+            #expect(!(tree.at.x > -43 && tree.at.x < -39 && tree.at.z < -62.5), "no tree stands in the race")
+        }
+        #expect(mesh.pieces.contains { $0.picture == .own(.road) } && mesh.pieces.contains { $0.picture == .own(.creek) })
+        #expect(mesh.pieces.last?.mode == .mist)
+    }
+
+    @Test func aRoomHasNothingAroundIt() throws {
+        let mesh = try place("indoors").mesh
+        #expect(mesh.corners.count / Mesh.stride < 150)
+        #expect(mesh.pieces.allSatisfy { if case .art = $0.picture { true } else { false } })
+        #expect(Hour.of(.day, in: .indoors) == .room && Hour.of(.night, in: .meadow) == .night)
+    }
+
+    @Test func thePlaceIsTheSameEveryTimeItOpens() throws {
+        #expect(try place().mesh.corners == place().mesh.corners)
+    }
+
+    @Test func theGroundIsDarkerUnderAWall() throws {
+        let shade = try FootShade(Yards.small())
+        func at(_ east: Double, _ north: Double) -> UInt8 {
+            shade.values[Int((62.5 - north) * 2) * shade.width + Int((east + 55) * 2)]
+        }
+        #expect(shade.width == 215 && shade.height == 161)
+        #expect(at(0, 20) == 255)
+        #expect(at(-10, 44.5) < 130 && at(-10, 41) > at(-10, 44))
+    }
+}
