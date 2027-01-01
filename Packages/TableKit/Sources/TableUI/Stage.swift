@@ -18,14 +18,13 @@ struct Stage: View {
     @State private var token: RollToken?
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.animationSpeed) private var speed
-    @Environment(\.dieInPlace) private var inPlace
 
     private var staged: RollToken? { state.thrown(screen) }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             if let token {
-                DieTile(state: state, token: token, dock: dock, page: page, moves: moves, tears: moves && !inPlace) {
+                DieTile(state: state, token: token, dock: dock, page: page, moves: moves) {
                     state.dieStopped(on: token, early: $0)
                 } done: {
                     withAnimation(melting) { self.token = nil }
@@ -40,7 +39,7 @@ struct Stage: View {
             // The last one melts where it stands, and the new one starts its own tile.
             // Torn off, a tile is there at once, inside the dock: brought in with an animation, its glass would
             // still be fading in when it is already at its place, and nothing would be seen to leave the dock.
-            if moves, !inPlace, token == nil { token = staged } else { withAnimation(melting) { token = staged } }
+            if moves, token == nil { token = staged } else { withAnimation(melting) { token = staged } }
         }
     }
 
@@ -52,7 +51,7 @@ struct Stage: View {
     }
 
     private var moves: Bool { !still && speed != .atOnce }
-    private var way: AnyTransition { moves && !inPlace ? .identity : .opacity }
+    private var way: AnyTransition { moves ? .identity : .opacity }
     private var melting: Animation { moves ? .easeIn(duration: speed.time(0.28) ?? 0.28) : .fieldFade }
 }
 
@@ -103,10 +102,8 @@ private struct DieTile: View {
     let token: RollToken
     let dock: CGFloat
     let page: CGFloat
-    /// The die turns; else it stands on its face from the start.
+    /// The tile comes out of the dock's top edge and the die turns; else both stand from the start.
     let moves: Bool
-    /// The tile comes out of the dock's top edge; else it is at its place from the start.
-    let tears: Bool
     /// The die stands on its face; true when a tap stopped it before its time.
     let stopped: (Bool) -> Void
     let done: () -> Void
@@ -125,7 +122,7 @@ private struct DieTile: View {
     private var touched: Bool { state.tileRoll == token.id }
     private var dice: [Double] { token.d20.isEmpty ? [token.total] : token.d20 }
     private var die: CGFloat { dice.count == 1 ? 150 : 128 }
-    private var up: Bool { risen || !tears }
+    private var up: Bool { risen || !moves }
     private var width: CGFloat { max(Stage.tile, CGFloat(dice.count) * (die + 8) + 24) }
     private var height: CGFloat { up ? Stage.tile : Self.drop }
     /// The tile's middle over the dock's foot: inside the dock under its top edge, then at its place.
@@ -170,7 +167,7 @@ private struct DieTile: View {
         if taps == 0, moves {
             from = dock
             let time = speed.time(0.8) ?? 0
-            if tears { withAnimation(.spring(response: speed.time(0.52) ?? 0.52, dampingFraction: 0.8)) { risen = true } }
+            withAnimation(.spring(response: speed.time(0.52) ?? 0.52, dampingFraction: 0.8)) { risen = true }
             withAnimation(.linear(duration: time)) { left = 0 }
             state.dieRolls(for: time)
             guard await wait(time) else { return }
