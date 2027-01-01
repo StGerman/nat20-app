@@ -31,7 +31,7 @@ public struct TableFrame: View {
             // Bars over the story, not beside it: the story scrolls under their glass, with the system's
             // soft edge under each, and the opener's picture runs up to the top edge.
             .safeAreaBar(edge: .top, spacing: 0) {
-                TopBar(chrome: screen.chrome, words: words, actions: actions)
+                TopBar(chrome: screen.chrome, words: words, actions: actions, overPlace: state.page == .place)
                     .onGeometryChange(for: CGFloat.self) {
                         $0.frame(in: .global).maxY
                     } action: {
@@ -186,6 +186,10 @@ struct TopBar: View {
     let chrome: Chrome
     let words: TableWords
     let actions: TableActions
+    /// Over "Who's where" the player's own turn is told by the ring and the dock, and the place keeps its name here.
+    var overPlace = false
+
+    private var pill: Chrome.Pill? { chrome.fight == true && !(overPlace && chrome.pill?.mine == true) ? chrome.pill : nil }
 
     var body: some View {
         HStack(alignment: .top) {
@@ -193,7 +197,7 @@ struct TopBar: View {
             Spacer()
             if !title.isEmpty {
                 Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    .foregroundStyle(chrome.pill?.mine == true ? Theme.accent : Theme.ink)
+                    .foregroundStyle(pill?.mine == true ? Theme.accent : Theme.ink)
                     .padding(.horizontal, 14).frame(height: 44)
                     .tableGlass(in: Capsule())
             }
@@ -211,7 +215,7 @@ struct TopBar: View {
 
     /// The fight's turn line in a fight, else the place.
     private var title: String {
-        if chrome.fight == true, let pill = chrome.pill { return pill.text }
+        if let pill { return pill.text }
         return chrome.where ?? chrome.place?["name"]?.string ?? chrome.title
     }
 }
