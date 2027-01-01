@@ -57,6 +57,25 @@ func run() throws {
         print("metal", name, Int((buffer.gpuEndTime - buffer.gpuStartTime) * 1_000_000), "us", buffer.error.map { "\($0)" } ?? "")
         save(target, folder.appending(path: "metal-\(name).png"))
     }
+    let began = ContinuousClock.now, apple = try RealityYard(device: device, model: model)
+    print("apple: open", ContinuousClock.now - began)
+    for format in [MTLPixelFormat.bgra8Unorm_srgb, .bgra8Unorm] {
+        d.pixelFormat = format
+        guard let target = device.makeTexture(descriptor: d) else { throw YardError.metal }
+        for (name, frame) in try shots() where format == .bgra8Unorm_srgb || name.contains("side-1") {
+            for _ in 0..<2 {
+                let wait = DispatchSemaphore(value: 0)
+                try apple.draw(frame, into: target, done: { wait.signal() })
+                var turns = 0
+                while wait.wait(timeout: .now()) == .timedOut && turns < 300 {
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+                    turns += 1
+                }
+                print("apple", name, turns, "waits")
+            }
+            save(target, folder.appending(path: "apple-\(name)\(format == .bgra8Unorm ? "-plain" : "").png"))
+        }
+    }
 }
 
 do { try run() } catch { print("failed:", error); exit(1) }

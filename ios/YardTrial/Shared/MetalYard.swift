@@ -149,7 +149,11 @@ final class MetalYard {
             e.setDepthStencilState(strip || g.mode == .mist || g.mode == .glow ? reads : writes)
             e.setFragmentSamplerState(g.file == "meadow.webp" ? mirror : wrap, index: 0)
             e.setFragmentTexture(textures.all[g.file], index: 0)
-            e.drawPrimitives(type: .triangle, vertexStart: g.first, vertexCount: g.count)
+            // The mist's sheets lie near to far in the file and are drawn far to near.
+            let sheet = g.mode == .mist ? 6 : g.count
+            for n in stride(from: g.count - sheet, through: 0, by: -sheet) {
+                e.drawPrimitives(type: .triangle, vertexStart: g.first + n, vertexCount: sheet)
+            }
         }
         e.endEncoding()
         frames += 1

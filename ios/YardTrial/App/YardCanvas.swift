@@ -65,10 +65,14 @@ final class YardLayerView: UIView {
             buffer.waitUntilScheduled()
             drawable.present()
         } else if let apple {
-            apple.draw(f, into: drawable.texture)
+            let wait = DispatchSemaphore(value: 0)
+            do { try apple.draw(f, into: drawable.texture, scheduled: { wait.signal() }) } catch { print("draw failed:", error) }
+            if wait.wait(timeout: .now() + 0.1) == .timedOut { late += 1 }
             drawable.present()
         }
     }
+    /// How often RealityKit had not handed its picture over in a tenth of a second.
+    private(set) var late = 0
 }
 
 struct YardCanvas: UIViewRepresentable {

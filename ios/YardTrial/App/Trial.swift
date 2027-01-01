@@ -2,6 +2,7 @@ import Darwin
 import Metal
 import QuartzCore
 import SwiftUI
+import simd
 
 struct Person: Identifiable, Sendable {
     enum Side { case you, friend, foe }
@@ -105,7 +106,7 @@ final class Trial {
             frame.camera.clampTarget()
             busy = true
         }
-        if length(speed) > 0.5 {
+        if simd_length(speed) > 0.5 {
             frame.camera.target += speed * dt
             speed *= exp(-dt * 5)
             frame.camera.clampTarget()
