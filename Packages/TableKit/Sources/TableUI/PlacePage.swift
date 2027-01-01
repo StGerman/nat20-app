@@ -137,7 +137,7 @@ struct PlacePage: View {
 
     /// How far and which way each one is, and what they mind: the card's line and VoiceOver's.
     private var said: [String: String] {
-        let table = TableWords(language)
+        let table = words.table
         return Dictionary(
             ([yard.me] + yard.who).map { ($0.handle, table.onTheYard($0, from: yard.me, reach: yard.walk)) },
             uniquingKeysWith: { one, _ in one })

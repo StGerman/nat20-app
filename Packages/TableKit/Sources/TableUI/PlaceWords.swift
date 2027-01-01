@@ -8,14 +8,16 @@ struct PlaceWords {
     let fromSide: String
     /// The ring around the player.
     let walk: String
+    let table: TableWords
     private let lies: String
     private let feet: String
     private let you: String
     private let unconscious: String
 
     init(_ language: String) {
-        let table = Words(language)
-        (you, unconscious) = (table.text("ui.page.you"), table.text("ui.page.unconscious"))
+        let page = Words(language)
+        table = TableWords(language)
+        (you, unconscious) = (page.text("ui.page.you"), page.text("ui.page.unconscious"))
         let own =
             language == "ru"
             ? ["Сверху", "Сбоку", "Досюда дойдёшь за этот ход", "лежит", "фт"]

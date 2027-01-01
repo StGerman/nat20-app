@@ -59,7 +59,7 @@ final class TableStore {
         let (leaving, leave) = AsyncStream<PhoneLine.Left>.makeStream()
         let line = PhoneLine(link: link, onLeft: { leave.yield($0) })
         self.line = line
-        art = ArtCache(token: link.seatToken, address: { link.artURL($0) }, carry: line.map(Self.carry))
+        art = ArtCache(token: link.seatToken, address: { link.artURL($0) }, carry: Hooks.art ?? line.map(Self.carry))
         carrier = Carrier(link: link, line: line, account: account)
         view = TableViewState()
         let feed = feed
