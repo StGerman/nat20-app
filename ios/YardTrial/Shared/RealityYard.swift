@@ -14,8 +14,6 @@ final class RealityYard {
     private var hour: Int?
     /// How much of RealityKit's light makes one of the living page's; found by drawing the same yard both ways.
     static var power: Float = 785
-    /// Three ways to cut a tree out, to see which of them cuts its shadow too.
-    static var cutting = 0
 
     init(device: any MTLDevice, model: YardModel, packed: Bool = false) throws {
         guard let queue = device.makeCommandQueue(), let library = device.makeDefaultLibrary() else { throw YardError.metal }
@@ -50,18 +48,10 @@ final class RealityYard {
             if let t = textures[g.file] { m.baseColor.texture = .init(t) }
             if let t = textures["ao.webp"] { m.custom.texture = .init(t) }
             m.emissiveColor.texture = .init(hours[1])
-            if g.mode != .solid && (g.mode != .cut || Self.cutting == 0) { m.blending = .transparent(opacity: 1.0) }
+            // A cut picture is blended and also discards: that is what cuts its shadow to the same outline.
+            if g.mode != .solid { m.blending = .transparent(opacity: 1.0) }
             if g.mode == .cut { m.opacityThreshold = 0.5 }
-            var material: any RealityKit.Material = m
-            if g.mode == .cut, Self.cutting == 2, let t = textures[g.file] {
-                var plain = PhysicallyBasedMaterial()
-                plain.baseColor = .init(tint: .white, texture: .init(t))
-                plain.blending = .transparent(opacity: .init(scale: 1, texture: .init(t)))
-                plain.opacityThreshold = 0.5
-                plain.faceCulling = .none
-                material = plain
-            }
-            let e = ModelEntity(mesh: try Self.part(mesh, model, g), materials: [material])
+            let e = ModelEntity(mesh: try Self.part(mesh, model, g), materials: [m])
             let order: Int32 = g.mode == .blend ? (g.test == 0 ? 1 : 2) : mist ? 3 : 0
             if !g.cast { e.components.set(DynamicLightShadowComponent(castsShadow: false)) }
             if order > 0 { e.components.set(ModelSortGroupComponent(group: Self.sorting, order: order)) }
@@ -69,7 +59,7 @@ final class RealityYard {
             models.append(e)
             renderer.entities.append(e)
         }
-        sun.shadow = .init(shadowProjection: .fixed(zNear: 10, zFar: 330, orthographicScale: 108), depthBias: 1)
+        sun.shadow = .init(shadowProjection: .fixed(zNear: 10, zFar: 330, orthographicScale: 216), depthBias: 1)
         renderer.entities.append(sun)
         renderer.entities.append(camera)
         renderer.activeCamera = camera

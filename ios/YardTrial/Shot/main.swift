@@ -92,19 +92,6 @@ func run() throws {
             save(target, folder.appending(path: "apple-\(name)\(format == .bgra8Unorm ? "-plain" : "").png"))
         }
     }
-    for way in 1...2 {
-        RealityYard.cutting = way
-        let other = try RealityYard(device: device, model: model)
-        d.pixelFormat = .bgra8Unorm_srgb
-        guard let target = device.makeTexture(descriptor: d), let frame = try shots().first(where: { $0.0 == "trees-1" })?.1 else { continue }
-        for _ in 0..<2 {
-            let wait = DispatchSemaphore(value: 0)
-            try other.draw(frame, into: target, done: { wait.signal() })
-            var turns = 0
-            while wait.wait(timeout: .now()) == .timedOut && turns < 300 { RunLoop.main.run(until: Date().addingTimeInterval(0.01)); turns += 1 }
-        }
-        save(target, folder.appending(path: "cut-\(way).png"))
-    }
 }
 
 do { try run() } catch { print("failed:", error); exit(1) }
