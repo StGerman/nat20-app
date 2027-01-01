@@ -19,11 +19,10 @@ enum Hooks {
 
     /// A folder that holds the table's pictures, by their art paths: a UI test's table serves none.
     static var art: ArtCache.Carry? {
-        value("-uitest-art").map { folder in
-            { path, _ in
-                let file = try? Data(contentsOf: URL(filePath: folder).appending(path: path))
-                return file.map { .init(status: 200, etag: nil, data: $0) } ?? .init(status: 404, etag: nil, data: Data())
-            }
+        guard let folder = value("-uitest-art") else { return nil }
+        return { path, _ in
+            let file = try? Data(contentsOf: URL(filePath: folder).appending(path: path))
+            return file.map { .init(status: 200, etag: nil, data: $0) } ?? .init(status: 404, etag: nil, data: Data())
         }
     }
 
