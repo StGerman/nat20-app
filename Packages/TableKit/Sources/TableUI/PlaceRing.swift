@@ -6,19 +6,23 @@ import SwiftUI
 struct PlaceRing: View {
     let diorama: Diorama
     let eye: Eye
+    let yard: Yard
+    let words: PlaceWords
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if diorama.walk > 0, let you = diorama.you {
-                let ring = circle(you.lies, diorama.walk)
-                ring.fill(Theme.accent.opacity(0.07))
-                ring.stroke(Theme.ground.opacity(0.7), style: StrokeStyle(lineWidth: 4, dash: [7, 5]))
-                ring.stroke(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+            Group {
+                if diorama.walk > 0, let you = diorama.you {
+                    let ring = circle(you.lies, diorama.walk)
+                    ring.fill(Theme.accent.opacity(0.07))
+                    ring.stroke(Theme.ground.opacity(0.7), style: StrokeStyle(lineWidth: 4, dash: [7, 5]))
+                    ring.stroke(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+                }
+                ForEach(diorama.tokens.filter { $0.way != nil }, id: \.handle) { way($0) }
             }
-            ForEach(diorama.tokens.filter { $0.way != nil }, id: \.handle) { way($0) }
+            .accessibilityHidden(true)
             ForEach(diorama.signs, id: \.id) { sign($0) }
         }
-        .accessibilityHidden(true)
     }
 
     private func circle(_ middle: GroundSpot, _ feet: Double) -> Path {
@@ -43,17 +47,25 @@ struct PlaceRing: View {
         }
     }
 
-    @ViewBuilder private func sign(_ sign: Diorama.Sign) -> some View {
-        let at = eye.point(sign.at)
+    private func sign(_ sign: Diorama.Sign) -> some View {
+        let mark = yard.marks?.first { $0.handle == sign.id }
+        return drawn(sign)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(mark.map(words.table.sign) ?? sign.name)
+            .accessibilityValue(mark.map { words.table.whereFrom(yard.me, x: $0.x, y: $0.y, reach: 0) } ?? "")
+            .accessibilityIdentifier("where.mark.\(sign.id)")
+            .position(eye.point(sign.at))
+    }
+
+    @ViewBuilder private func drawn(_ sign: Diorama.Sign) -> some View {
         if sign.kind == .place {
-            Circle().fill(Theme.ink3).overlay(Circle().stroke(Theme.ground, lineWidth: 1)).frame(width: 7, height: 7).position(at)
+            Circle().fill(Theme.ink3).overlay(Circle().stroke(Theme.ground, lineWidth: 1)).frame(width: 7, height: 7)
         } else {
             (sign.kind == .heard ? Mark.audioLines : Mark.picture).image.resizable().scaledToFit()
                 .frame(width: 20, height: 20).frame(width: 36, height: 36)
                 .foregroundStyle(Theme.mapInk)
                 .background(Theme.ground.opacity(0.78), in: Circle())
                 .overlay(Circle().strokeBorder(Theme.mapInk, style: StrokeStyle(lineWidth: 2, dash: [4, 3])))
-                .position(at)
         }
     }
 }
