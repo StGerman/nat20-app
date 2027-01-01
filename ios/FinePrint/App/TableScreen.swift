@@ -10,6 +10,7 @@ struct TableScreen: View {
     let account: Account
     let leave: () -> Void
     let newStory: () -> Void
+    let goOn: () -> Void
     let settings: () -> Void
     @AppStorage(Preferences.voice) private var voice = Wire.NarratorVoice.plain
     @AppStorage(Preferences.narratorModel) private var narratorModel: String?
@@ -79,7 +80,7 @@ struct TableScreen: View {
     private var actions: TableActions {
         var actions = TableActions(
             send: store.answer, leave: leave, settings: settings, settle: store.settle, enterFight: store.enterFight)
-        actions.newStory = newStory
+        (actions.newStory, actions.goOn) = (newStory, goOn)
         return actions
     }
 

@@ -24,8 +24,10 @@ import Testing
     }
 
     /// A table's screen: this run, at this place, with a drawing of it; over when `over`, and then
-    /// with what the table says becomes of the story.
-    private func screen(_ run: String, at name: String = "yard", over: Bool = false, story: String = "") throws -> Screen {
+    /// with what the table says becomes of the story, `then` its next adventure.
+    private func screen(
+        _ run: String, at name: String = "yard", over: Bool = false, story: String = "", then: String? = nil
+    ) throws -> Screen {
         var lines = [
             #"{"message":{"type":"hello","handle":"bren","hash":"\#(Wire.hash)","language":"en","names":{"bren":"Bren"},"#
                 + #""run":"\#(run)","title":"Mill","wire":1}}"#,
@@ -33,7 +35,8 @@ import Testing
                 + #""drawing":{"light":"\#(name)-l","dark":"\#(name)-d"}}},"seat":"bren","seq":1}"#,
             #"{"message":{"type":"ask","id":"a1","prompt":{"kind":"explore"}},"seat":"bren"}"#,
         ]
-        if over { lines.append(#"{"event":{"kind":"end","text":"The adventure is over.","story":"\#(story)"},"seat":"bren","seq":2}"#) }
+        let next = then.map { #","then":"\#($0)""# } ?? ""
+        if over { lines.append(#"{"event":{"kind":"end","text":"It is over.","story":"\#(story)"\#(next)},"seat":"bren","seq":2}"#) }
         let actions = try Tape.read(Data(lines.joined(separator: "\n").utf8)).map(Action.init)
         return Screen(actions.reduce(PageView()) { $0.reduce($1) })
     }
@@ -142,6 +145,17 @@ import Testing
         shelf.tell(stopped, from: link, art: art.cache)
         shelf.left(stopped, at: link)
         #expect(shelf.list.stories.map(\.id) == ["mill"] && shelf.link(of: "mill") == link)
+    }
+
+    /// The player who leaves on the next adventure's title page comes back to it by the same table (CON-156).
+    @Test func aStoryThatAnotherFollowsStays() throws {
+        let (shelf, art, link) = (shelf(), Art(), try link("a"))
+        let ending = try screen("prologue", over: true, then: "The Silent Mill")
+        shelf.tell(ending, from: link, art: art.cache)
+        shelf.left(ending, at: link)
+        #expect(shelf.list.stories.map(\.id) == ["prologue"] && shelf.story(at: link) == "prologue")
+        shelf.tell(try screen("mill"), from: link, art: art.cache)
+        #expect(shelf.list.stories.map(\.id) == ["mill"], "the next adventure takes its place")
     }
 
     /// The table names another run each time it opens a story, so the last page of one it can't open does too.

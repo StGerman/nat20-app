@@ -56,8 +56,9 @@ public struct Story: Equatable, Sendable, Codable, Identifiable {
 
 extension Screen {
     /// The table said its last word, and nothing is left to come back to: not so for a game that only
-    /// stopped, at the plan's limit say.
+    /// stopped, at the plan's limit say, nor for one that another adventure follows at the same table.
     public var isOver: Bool {
+        guard view.follows == nil else { return false }
         if case .ended(_, let left) = view.dock { return left != .waits }
         return false
     }

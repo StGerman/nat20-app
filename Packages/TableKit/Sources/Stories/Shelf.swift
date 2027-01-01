@@ -40,6 +40,9 @@ public final class Shelf {
 
     public func link(of id: Story.ID) -> TableLink? { links[id] }
 
+    /// The story kept for the table at `link`, if it is one yet.
+    public func story(at link: TableLink) -> Story.ID? { links.first { $0.value.seatToken == link.seatToken }?.key }
+
     /// The player sits down at `link`: the way back to it until it is a story.
     public func sat(at link: TableLink) { last(link) }
 

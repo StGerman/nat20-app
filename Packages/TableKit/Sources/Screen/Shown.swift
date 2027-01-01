@@ -40,14 +40,21 @@ extension PageView {
             page = page.message(event, rolls: [])
             page.dock = page.dockFor()
             return page
-        case .end:
-            (page.overlay, page.reaction, page.question, page.ask) = (nil, nil, nil, nil)
-            page = page.add(page.others(event))
-            page.dock = .ended(text: body["text"]?.string ?? "", left: body["story"]?.string.map(Wire.StoryLeft.init(rawValue:)))
-            return page
+        case .end: return page.ended(event)
         default: break
         }
         return speakerOf(event) != nil ? page.message(event, rolls: []) : page.add(page.others(event))
+    }
+
+    /// The game is over. When another adventure follows, the table's word that it is over is left out.
+    private func ended(_ event: TableEvent) -> PageView {
+        var page = self
+        (page.overlay, page.reaction, page.question, page.ask) = (nil, nil, nil, nil)
+        page.follows = event.body["then"]?.string
+        if page.follows == nil { page = page.add(page.others(event)) }
+        let left = event.body["story"]?.string.map(Wire.StoryLeft.init(rawValue:))
+        page.dock = .ended(text: event.body["text"]?.string ?? "", left: left)
+        return page
     }
 
     /// What the human said: what it settles leaves the dock; only words show in the story.

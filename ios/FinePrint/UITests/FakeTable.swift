@@ -23,14 +23,20 @@ final class FakeTable: @unchecked Sendable {
 
     /// Plays these messages, as a tape writes them, after the green tape's greeting in English with this party.
     convenience init(party: [String: String], _ messages: [String]) throws {
+        try self.init(lines: Self.lines(party: party, messages))
+    }
+
+    /// The messages after a greeting of their own, of this run when it is named.
+    private static func lines(run: String? = nil, party: [String: String], _ messages: [String]) throws -> [Data] {
         let url = try unwrapURL(Bundle(for: FakeTable.self).url(forResource: "green", withExtension: "tape.jsonl"))
         let first = try Data(contentsOf: url).split(separator: UInt8(ascii: "\n")).prefix(1).joined()
         guard var line = try JSONSerialization.jsonObject(with: Data(first)) as? [String: Any],
             var hello = line["message"] as? [String: Any]
         else { throw FakeTableError.noTape }
         (hello["names"], hello["language"]) = (party, "en")
+        if let run { hello["run"] = run }
         line["message"] = hello
-        try self.init(lines: [JSONSerialization.data(withJSONObject: line)] + messages.map { Data($0.utf8) })
+        return try [JSONSerialization.data(withJSONObject: line)] + messages.map { Data($0.utf8) }
     }
 
     private init(lines: [Data]) throws {
@@ -59,6 +65,17 @@ final class FakeTable: @unchecked Sendable {
         queue.sync {
             frames += more
             for connection in connections { more.forEach { send($0, on: connection) } }
+        }
+    }
+
+    /// Another game begins here, as the table does it: every seat's socket closes, and the next to connect by the
+    /// same link is told this run.
+    func begins(run: String, party: [String: String], _ messages: [String]) throws {
+        let next = try Self.lines(run: run, party: party, messages).compactMap(Self.frame)
+        queue.sync {
+            frames = next
+            connections.forEach { $0.cancel() }
+            connections = []
         }
     }
 

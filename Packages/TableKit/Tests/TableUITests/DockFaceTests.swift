@@ -86,6 +86,20 @@ import Testing
         #expect(state.face(asked) == .turnPage)
     }
 
+    /// Another adventure follows at this table: the way on, on every page, and never the way out (CON-156).
+    @Test func theLastPageTurnsWhenAnotherAdventureFollows() throws {
+        let end = { (more: String) in #"{"type":"event","seq":2,"event":{"kind":"end","text":"The end."\#(more)}}"# }
+        let (followed, over) = (try screen(end(#","then":"The Silent Mill""#)), try screen(end("")))
+        #expect(state.face(followed) == .waiting(WaitingScreen(narrator: false, companions: [])), "after the last word")
+        for (screen, face, elsewhere) in [(followed, DockFace.turnPage, DockFace.turnPage), (over, .leave, .folded)] {
+            state.page = .story
+            state.tell(StoryItem.all(screen, heldFrom: nil))
+            #expect(state.face(screen) == face)
+            state.page = .map
+            #expect(state.face(screen) == elsewhere)
+        }
+    }
+
     /// Decision 46: the moves, the way into a new place and the way out all wait for the last word.
     @Test func nothingOpensBeforeTheLastWord() throws {
         let (now, party) = (Date(timeIntervalSinceReferenceDate: 0), WaitingScreen(narrator: false, companions: []))

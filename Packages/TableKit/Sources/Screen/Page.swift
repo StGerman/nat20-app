@@ -64,6 +64,9 @@ public struct PageView: Equatable, Sendable, Encodable {
     public var mapNotes: [MapNote] = []
     /// Swift's own (decision 42): every fight as it opened, each after its row of the story.
     public var fights: [FightOpening] = []
+    /// Swift's own (CON-156): the title of the adventure that follows this one at the same table, once this one
+    /// has ended. The story then has no row that says it is over.
+    public var follows: String?
     /// Swift's own (CON-88): the arrivals book while a visit is open, and the clerk's lines on it.
     public var book: BookState?
 

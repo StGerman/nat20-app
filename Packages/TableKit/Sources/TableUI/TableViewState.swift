@@ -86,6 +86,10 @@ public final class TableViewState {
     var dockBottom: CGFloat = 0
     /// The line id of a new place held until the reader turns the page (decision 34).
     public var heldFrom: Int?
+    /// The reader turned the last page of a game another adventure follows: its title page stands (CON-156).
+    var turned = false
+    /// The tap on that page was made, and the new table is on its way.
+    var goingOn = false
     /// The player's own roll whose die has stopped: its line may come up (decision 55).
     private(set) var stoppedOn: String?
     /// Where the die's tile stands on the screen while it does, whose roll it is, and the taps on it.
@@ -278,6 +282,8 @@ public struct TableActions {
     public var enterFight: () -> Void
     /// The player goes from a story that can't be opened any more to another one.
     public var newStory: () -> Void = {}
+    /// The reader goes on to the adventure that follows at this table (CON-156).
+    public var goOn: () -> Void = {}
 
     public init(
         send: @escaping (Wire.PlayerIntent) -> Void, leave: @escaping () -> Void, settings: @escaping () -> Void,

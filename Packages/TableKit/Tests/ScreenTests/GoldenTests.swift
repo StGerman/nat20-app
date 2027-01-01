@@ -37,6 +37,8 @@ let swiftOnly: Set<String> = [
     // Which of two dice counts, and the die on the stage for every roll of the hero's, where the page's was for
     // those of their own turn in a fight (decision 55, `StageTests`).
     "kept", "stage",
+    // The adventure that follows at the same table (CON-156, `FollowingTests`).
+    "follows",
 ]
 
 /// The first path where two values differ, or nil when they are the same.
