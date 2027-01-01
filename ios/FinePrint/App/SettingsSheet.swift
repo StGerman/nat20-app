@@ -139,7 +139,6 @@ struct UsagePage: UIViewControllerRepresentable {
 struct DeveloperScreen: View {
     let sit: (String) -> Bool
     @AppStorage(Preferences.developer) private var developerMode = Preferences.developerByDefault
-    @AppStorage(Preferences.dieInPlace) private var dieInPlace = false
     @State private var text = ""
     @State private var refused = false
     @Environment(\.dismiss) private var dismiss
@@ -149,7 +148,6 @@ struct DeveloperScreen: View {
         NavigationStack {
             Form {
                 Toggle("Developer mode", isOn: $developerMode)
-                Toggle("The die comes up in place", isOn: $dieInPlace)
                 Section("Table") {
                     TextField("fineprint://table?…", text: $text, axis: .vertical)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().lineLimit(1...3)

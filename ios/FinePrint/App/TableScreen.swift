@@ -18,7 +18,6 @@ struct TableScreen: View {
     @AppStorage(Preferences.textSpeed) private var speed = TextSpeed.usual
     @AppStorage(Preferences.animationSpeed) private var animationSpeed = AnimationSpeed.usual
     @AppStorage(Preferences.lightEndTurn) private var lightEndTurn = true
-    @AppStorage(Preferences.dieInPlace) private var dieInPlace = false
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -42,7 +41,6 @@ struct TableScreen: View {
         }
         .environment(\.animationSpeed, animationSpeed)
         .environment(\.lightsEndTurn, lightEndTurn)
-        .environment(\.dieInPlace, dieInPlace)
         .environment(\.momentsHold, Hooks.momentsHold)
         // At the table the phone does not lock by itself: a locked phone makes the table wait.
         .onAppear {
