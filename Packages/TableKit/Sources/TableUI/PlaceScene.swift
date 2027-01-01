@@ -41,7 +41,7 @@ struct PlaceScene: View, Animatable {
                 painter: painter, eye: eye, hour: diorama.hour, darkTheme: scheme == .dark, gone: Gone(gives), breeze: breeze
             )
             .animation(still ? nil : .easeOut(duration: 0.25), value: gives)
-            PlaceRing(diorama: diorama, eye: eye)
+            PlaceRing(diorama: diorama, eye: eye, yard: yard, words: words)
             ForEach(diorama.tokens, id: \.handle) { token($0) }
             ForEach(names, id: \.id) { name($0) }
             ringWords(names)
