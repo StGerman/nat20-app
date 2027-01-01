@@ -1,5 +1,9 @@
 import Foundation
 
+#if canImport(CoreGraphics)
+    import CoreGraphics
+#endif
+
 /// A spot on the ground of a place, in the engine's feet.
 public struct GroundSpot: Equatable, Sendable, Encodable {
     public var east: Double
