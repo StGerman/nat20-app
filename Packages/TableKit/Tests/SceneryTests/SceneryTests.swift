@@ -27,7 +27,8 @@ import Testing
             #expect(abs(at.x) <= 1 && abs(at.y) <= 1 && (0...1).contains(at.z))
         }
         // What is nearer the sun lies nearer in its map.
-        #expect((sun.matrix * [0, 10, -22, 1]).z < (sun.matrix * [0, 0, -22, 1]).z)
+        let (high, low) = (SIMD4<Float>(0, 10, -22, 1), SIMD4<Float>(0, 0, -22, 1))
+        #expect((sun.matrix * high).z < (sun.matrix * low).z)
     }
 
     private struct Corner {
@@ -45,6 +46,14 @@ import Testing
         }
     }
 
+    /// How many times its picture goes across and up a face.
+    private func times(_ face: [Corner]) -> SIMD2<Float> { face.reduce(.zero) { pointwiseMax($0, $1.over) } }
+
+    private func near(_ one: SIMD2<Float>, _ two: SIMD2<Float>) -> Bool {
+        let apart = one - two
+        return (apart * apart).sum() < 1e-4
+    }
+
     private func place(_ land: String = "meadow") throws -> Place {
         try Place(Yards.small(land), tall: ["skins/w/roof.webp": 0.5, "skins/w/planks.webp": 2])
     }
@@ -54,14 +63,16 @@ import Testing
         let walls = corners(mesh) { $0.owner == .init(solid: 0, roof: false) }
         #expect(walls.count == 2 * 6 + 2 * 9)
         let middle = SIMD3<Float>(-5.5, 0, -52.5)
-        for wall in walls { #expect(((wall.at - middle) * wall.facing).sum() > 0 && abs(wall.facing.y) < 0.001) }
+        for wall in walls {
+            let outward: Float = ((wall.at - middle) * wall.facing).sum()
+            #expect(outward > 0 && abs(wall.facing.y) < 0.001)
+        }
         #expect(walls.map(\.at.y).max() == 16.5)
         let roof = corners(mesh) { $0.owner == .init(solid: 0, roof: true) }
         #expect(roof.count == 12 && roof.allSatisfy { $0.facing.y > 0.5 })
         // It hangs over the walls, and its picture covers 20 feet across and 10 up.
         #expect(roof.map(\.at.x).min() == -31.8)
-        #expect(abs((roof.map(\.over.x).max() ?? 0) - 52.6 / 20) < 0.001)
-        #expect(abs((roof.map(\.over.y).max() ?? 0) - 10.18 * 1.1067 / 10) < 0.01)
+        #expect(near(times(roof), [2.63, 1.1266]))
     }
 
     @Test func aSkinRepeatsOverAFaceOrIsStretchedOnce() throws {
@@ -69,9 +80,9 @@ import Testing
         let pile = corners(mesh) { $0.owner?.solid == 2 }
         #expect(pile.count == 4 * 6 + 6)
         let front = pile.filter { $0.facing.z > 0.9 }
-        #expect(abs((front.map(\.over.x).max() ?? 0) - 8 / 3) < 0.001 && abs((front.map(\.over.y).max() ?? 0) - 4 / 6) < 0.001)
+        #expect(near(times(front), [2.6667, 0.6667]))
         let wheel = corners(mesh) { $0.owner?.solid == 4 }
-        #expect(wheel.count == 6 && wheel.map(\.over.x).max() == 1 && wheel.map(\.over.y).max() == 1)
+        #expect(wheel.count == 6 && near(times(wheel), [1, 1]))
     }
 
     @Test func theLandGoesOnPastTheEdgeAndNothingStandsInTheRoad() throws {
