@@ -34,12 +34,15 @@ final class PlaceModel {
         opening = (model, task)
     }
 
-    /// Nil when the model does not open; why is in the phone's own log, since the page only shows the plan.
+    /// Nil when the model does not open; why, or how long it took, is in the phone's own log.
     private static func painter(_ model: Wire.SeatModel, _ art: ArtCache) async -> Painter? {
+        let (log, began) = (Logger(subsystem: "dev.nat20.fineprint", category: "place"), ContinuousClock.now)
         do {
-            return try await Painter.open(model) { try await art.data($0) }
+            let painter = try await Painter.open(model) { try await art.data($0) }
+            log.notice("The place stands after \(began.duration(to: .now), privacy: .public)")
+            return painter
         } catch {
-            Logger(subsystem: "dev.nat20.fineprint", category: "place").error("No model of the place: \(error, privacy: .public)")
+            log.error("No model of the place: \(error, privacy: .public)")
             return nil
         }
     }
