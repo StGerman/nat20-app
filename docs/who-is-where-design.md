@@ -87,15 +87,16 @@ Every prop in the fifteen place records already has a footprint and a height (42
 
 The file is refused at load, as today's rules refuse it, when a solid leaves the frame, stands on another anchor's point, or names an anchor that is not there. Working from measured solids also ends the painted plan's drift: in the yard the painted wheel lies about 20 ft south of its record and the trough about 3 ft west.
 
-**In what order.** All fifteen places get a model before v1 (Stas, 2027-01-01), in the order a new player meets them. Until its turn a place keeps its painted plan.
+**In what order.** All fifteen places get a model before v1 (Stas, 2027-01-01), in the order a new player meets them. Until its turn a place keeps its painted plan. The six places with no ground yet where unwritten quests open get a model at once and no painted plan first (Stas, the same day; nat20-table MAP-104).
 
 | | Places | |
 |---|---|---|
 | 1. The Mill | the yard, the road to the mill, the storeroom, the cellar, the green in Wendford | 5 |
 | 2. The prologue | the outer quay, the quay gate in Saltmouth, the Halfway yard, the river road | 4 |
 | 3. The other quests | Highsteads, the fairground in Saltmouth, the quarantine yard, the beast ship's hold, the Larder's gate and its ward | 6 |
+| 4. With each unwritten quest | the caves under Dancers' Cape, the high pasture, the Dyke, Dancers' Cape, the caravanserai, Bald Hill | 6 |
 
-**Money.** The painted sides for all fifteen, about 60 pictures, come to about $2 on fal. The ground, the grass, the trees and the mist cost nothing: our own code draws them.
+**Money.** The painted sides for all fifteen, about 60 pictures, come to about $2 on fal, and the six new ones to about $0.80 more. The ground, the grass, the trees and the mist cost nothing: our own code draws them.
 
 **The hour.** A world with a clock gives it: dawn is morning, morning and afternoon are day, evening is evening, night and the small hours are night. *The Silent Mill* has no clock, so its scenes always play as day, though the wrap-up ends "at nightfall". A scene may therefore state its own `hour`; which hour each Mill scene has is a writers' change, and Zoya reads it first.
 
@@ -103,7 +104,7 @@ The file is refused at load, as today's rules refuse it, when a solid leaves the
 
 ## 6. After v1: the figures
 
-Not in this phase. Stas put the figures on hold on 2027-01-01 and they come right after v1, with Rozalia's help; what the whole set holds gets its own document once the scope before v1 is settled. This section keeps what was learnt, so that nobody has to learn it again.
+Not in this phase. Stas put the figures on hold on 2027-01-01 and they come right after v1, with Rozalia's help; what the whole set holds, 463 figures, has [its own document](https://claude.ai/artifact/CkCsdPXu3zNAP7m28EtVhm) (in Russian). This section keeps what was learnt, so that nobody has to learn it again.
 
 When they come, a person is a painted cut-out on a round base that stands where the token lay. Each is drawn from eight sides and shows the one that faces the nearest foe still standing, or the way they walk; whoever is down lies on the ground in a drawing of their own. From above the token stays. The outline says the side, worked out from the drawing. Anyone not painted yet stays a token, so the sets can arrive one at a time.
 
@@ -140,10 +141,10 @@ So a second goblin in another shirt is a line of colours and not a new drawing, 
 | Set | Figures | About |
 |---|---|---|
 | The Mill, still to draw: Ilsa, Bren, Torva, Osric, Bertil, Wenna, Gritch, the wolf, the giant rat | 9 | $2 to $4 |
-| The other people of Wend | about 46 | $11 to $19 |
-| The other creatures of the written quests | about 20 | $5 to $8 |
-| Made heroes: 13 peoples, he and she, 8 looks | about 206 | $51 to $85 |
-| The other SRD creatures of tier 1, as their quests get written | about 195 | $49 to $81 |
+| The other people of Wend | 58 | $15 to $24 |
+| The creatures of the written quests who are not among those people | 15 | $4 to $6 |
+| Made heroes: 13 peoples, he and she, 8 looks | 208 | $52 to $87 |
+| The other SRD creatures of tier 1, as their quests get written | 173 | $43 to $73 |
 
 The same model bought from Google and drawn overnight in batches should cost about 2.4 times less. That is worked out from the price pages and untried.
 
@@ -151,25 +152,38 @@ Zoya reads each set against the people's `look` lines. Anyone with no lying pose
 
 ## 7. How it is built
 
-**The renderer: RealityKit through `RealityRenderer`.** It draws a scene into our own Metal texture when we ask ([docs](https://developer.apple.com/documentation/realitykit/realityrenderer)), on iPhone and Mac alike (iOS 18, macOS 15; the app needs 26). That gives W8, and [tone mapping can be switched off](https://developer.apple.com/documentation/realitykit/realityrenderer/camerasettings-swift.struct), so painted colours stay as painted.
+**The renderer: our own, small, in Metal.** One sun, one shadow map, six kinds of shape and one shader, drawn into a `CAMetalLayer` when we ask, on iPhone and Mac alike. This document first proposed RealityKit through [`RealityRenderer`](https://developer.apple.com/documentation/realitykit/realityrenderer), with this renderer as the fallback if the spike failed. The spike drew the living page's yard with both, and on the phone RealityKit failed two of the limits below. The price: about 600 lines that are ours to keep.
 
 | Considered | Why not |
 |---|---|
 | `RealityView` or `ARView` | Draws all the time: a developer reports an empty still view at about 65% CPU, with no answer from Apple ([thread](https://developer.apple.com/forums/thread/817695)) |
 | SceneKit | Soft-deprecated since iOS 26, and Apple says general fixes are unlikely ([page](https://developer.apple.com/documentation/realitykit/bringing-your-scenekit-projects-to-realitykit)) |
-| Our own small Metal renderer | The fallback if the spike fails. The living page already runs on one sun, one shadow map, six kinds of shape and one shader, but it is code we would keep for good |
+| RealityKit through `RealityRenderer` | It draws the same picture, but takes six times the memory allowed and opens in 0.3 to 3 seconds (the spike, below) |
 | SwiftUI layers in perspective | No real shadows, which he picked |
 | three.js in a web view | The app has no web view any more: it draws its own screens (nat20-table decision 0113) |
 
-**The shaders.** Light by the hour, the shade under walls, and the mist are a few lines each in one Metal surface shader ([`CustomMaterial`](https://developer.apple.com/documentation/realitykit/custommaterial), iOS 15 and macOS 12 on); the swaying grass is its geometry modifier. The mist is worked out from height and distance, not marched through, so it costs one sum a pixel.
+**The shaders.** Light by the hour, the shade under walls, and the mist are a few lines each in one Metal shader; the grass sways in its vertex half. Xcode compiles shaders only with its Metal Toolchain, which Stas's Mac does not have, so CI compiles them, one library for the iPhone and one for the Mac, both are committed, and CI fails when they no longer match their source. The mist is worked out from height and distance, not marched through, so it costs one sum a pixel.
 
 **The people are not in the 3D scene.** A token, its rim, its thickness and the small shade under it are SwiftUI views laid over the picture, placed by the same camera. So are the names, the ring and the chips. The same token view serves the model and the painted plan, a moving token does not redraw the model, and type, Dynamic Type and VoiceOver stay the system's. The renderer then draws a still place, again only when the camera or the light changes.
 
-**The spike comes first**, on the simulator and then his iPhone, with the living page's own yard. It must show: `CustomMaterial` drawing inside `RealityRenderer`, which Apple's pages do not say either way; painted colours unchanged, shadows cut to a tree's outline and not its square, tokens that stay on their spot while a finger moves the picture under them, no frame made at rest, 60 frames a second while a finger moves, the page open within 0.5 s, and no more than 60 MB over today's page. If one of them fails, the fallback is built instead and the rest of the plan stands.
+**The spike (2027-01-01).** The living page's yard as a separate app on his iPhone 14 Pro Max, iOS 27.2.1, two runs; branch `app/con-158-yard-trial`, never merged.
+
+| Must show | Our own | RealityKit |
+|---|---|---|
+| Painted colours unchanged, shadows cut to a tree's outline | yes | yes: 2 to 3 steps of 255 from ours on average, on a Mac |
+| 60 frames a second while it moves | 120, worst frame 8.4 ms | 32, then 112 |
+| Open within 0.5 s | 0.03 s packed, 0.2 s from the plain pictures | 3.0 s, then 0.3 s |
+| No more than 60 MB over today's page | 45 MB packed, measured over the app with no yard open | 357 and 362 MB |
+| No frame made at rest | none in three of four rests | none |
+| Tokens stay on their spot while a finger moves the picture | not yet confirmed by a person | the same views |
+
+- In the fourth rest our own drew 359 frames in 8 seconds. Only a finger on the picture or the view button starts that clock, so it was most likely a touch; the ten minutes of §10 settle it.
+- While it moves at 120 frames a second it takes 44% of one processor core and up to 4.7 ms of the graphics chip a frame. The page asks for 60, which is all a map needs. The phone reported no heat after a minute and a half.
+- Packed means ASTC, which iOS writes and the graphics chip reads as it is: 30 MB of pictures and shadow maps instead of 91. The first open of a place reads the plain pictures and packs them after; how long the packing takes on the phone was not measured, on a Mac it was about half a second.
 
 **In the app.**
-- `Sources/Screen` (pure, no RealityKit): `Diorama`, built from the same `Yard`: tokens, solids, light, the opening view, what gives way, edge chips, ring words, names. Every rule but W7 and W8 is tested there, with rectangles projected by the same camera.
-- A new target `Sources/Diorama`: turns that into entities and textures, draws on demand, keeps its pictures in the existing art cache.
+- `Sources/Screen` (pure, no Metal): `Diorama`, built from the same `Yard`: tokens, solids, light, the opening view, what gives way, edge chips, ring words, names. Every rule but W7 and W8 is tested there, with rectangles projected by the same camera.
+- A new target `Sources/Diorama`: the renderer: turns that into shapes and textures, draws on demand, keeps its pictures, packed, in the existing art cache.
 - `TableUI/WherePage`: picks the model or the painted plan, and draws tokens, names, chips, the ring with its words and the card over it.
 - The meadow, the trees, the grass and the shaders ship inside the app.
 
@@ -242,11 +256,11 @@ The same moments again with the eight-sided figures, each turned to the nearest 
 
 **References (Nina).** Nothing she found picks a view for us. Apple asks for game text and controls that stay readable at every size ([Designing for games](https://developer.apple.com/design/human-interface-guidelines/designing-for-games)); an article on visual confusion advises figures that differ from the ground in lightness, on a quiet pattern ([Game Developer](https://gamedeveloper.com/design/how-to-reduce-visual-confusion-in-your-game)); two shipped games stand painted cut-outs in a lit 3D world ([Castlebound](https://www.creativebloq.com/features/castlebound-devs-explain-a-unique-unity-technique-behind-its-paper-mario-like-visuals), [Graveyard Keeper](https://www.gamedeveloper.com/programming/graveyard-keeper-how-the-graphics-effects-are-made)).
 
-**Not checked.** Nothing here has run on an iPhone or a Mac: both pages are web pages at a phone's size.
+**Not checked.** The mocks are web pages at a phone's size. On his iPhone only the yard has run (§7), one place, for a minute and a half at a time.
 
 ## 9. Choices for Stas
 
-1. **Which places get a model before v1?** All fifteen, in the order of §5 (Stas, 2027-01-01).
+1. **Which places get a model before v1?** All fifteen, in the order of §5, and the six new quest places at once (Stas, 2027-01-01).
 
 The other four are open and go as recommended unless he says otherwise.
 
@@ -261,14 +275,15 @@ The money for pictures is asked separately, outside this document.
 
 | PR | Carries | Tested by |
 |---|---|---|
-| 1 `app:` Spike | `RealityRenderer` with the living page's yard and shader behind a developer switch; the numbers of §7 | a person with the phone: Instruments on his iPhone |
+| 1 Spike | done 2027-01-01: the yard in both renderers as a separate app, never merged; the numbers of §7 | his iPhone |
 | 2 `table:` The model on the wire | `model` and `hour` in the seat contract with fixtures; the place record and the scene header read them; a decision record. A small `app:` PR follows at once with the fetched types and nothing drawn yet | tests with no model: fixtures, load refusals |
 | 3 `studio:` The yard | the ground script, the skins, the yard's `model` | the pack load; Zoya; Stas looks |
 | 4 `app:` The geometry | `Diorama` in `Screen` | tests with no model: W1 to W5 on the recorded fights |
-| 5 `app:` The page | the model, both views, tokens on both, chips, the card, the ring's words, the four lights, the fallbacks | screenshots in light and dark; W7 on them; W8 by counting frames; a disguised creature's token (W9) |
+| 5 `app:` The page | the renderer, the model, both views, tokens on both, chips, the card, the ring's words, the four lights, the fallbacks | screenshots in light and dark; W7 on them; W8 by counting frames; a disguised creature's token (W9) |
 | 6 `studio:` The Mill's other four places | road, storeroom, cellar, green, and each scene's hour | the pack load; Zoya |
 | 7 `studio:` The prologue's four | once its pack is in | the pack load; Zoya |
 | 8 `studio:` The other six | | the pack load; Zoya |
+| With each unwritten quest, `studio:` | its new place as a model | the pack load; Zoya |
 
 Lock bumps in nat20-table follow 3, 6, 7 and 8.
 
