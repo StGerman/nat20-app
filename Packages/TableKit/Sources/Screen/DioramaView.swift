@@ -12,12 +12,20 @@ extension Diorama {
     public func opening(_ page: CGSize, top: Double = 0, dock: Double = 0, side: Double = 1) -> Eye {
         var eye = Eye(target: you?.lies ?? frame.middle, page: page, top: top, dock: dock)
         eye.side = side
-        var company = tokens.filter { $0.side == .you || ($0.standing && Double($0.feet) <= Self.company) }.sorted { $0.feet < $1.feet }
+        var company = near
         while true {
             if let found = closest(eye, on: company.map(\.lies)) { return found }
             guard company.count > 1 else { return eye }
             company.removeLast()
         }
+    }
+
+    /// Whether everyone the page would open on is whole in this view, so that it need not move after them.
+    public func holds(_ eye: Eye) -> Bool { near.allSatisfy { whole($0, from: eye) } }
+
+    /// The player and everyone standing within 25 feet, the nearest first.
+    private var near: [Token] {
+        tokens.filter { $0.side == .you || ($0.standing && Double($0.feet) <= Self.company) }.sorted { $0.feet < $1.feet }
     }
 
     /// The closest eye that has all these spots whole between the bars; nil when none does.

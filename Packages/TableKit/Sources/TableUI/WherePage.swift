@@ -4,10 +4,12 @@ import SwiftUI
 
 /// «Где все» (design §7.3, spec P2): the table's layout of the place, drawn from the yard the screen
 /// placed, with a face for everyone and "you" on the player; on the road, the road's lines and a way
-/// to the map. A painted plan waits for the plan's frame in feet (`plan_frame_ft`, PR 6's table half).
+/// to the map. A place that has a model is shown as one (docs/who-is-where-design.md), and its painted plan
+/// stands until the model is ready, or for good when it does not open.
 struct WherePage: View {
     let screen: Screen
     let art: ArtCache?
+    let place: PlaceModel
     /// Where the top bar ends and the dock begins, in the window.
     var bars: (top: CGFloat, dock: CGFloat) = (0, 0)
     let openMap: () -> Void
@@ -15,7 +17,16 @@ struct WherePage: View {
     var body: some View {
         switch screen.lens {
         case .yard(let yard):
-            YardView(yard: yard, words: Words(screen.chrome.language), language: screen.chrome.language, art: art, bars: bars)
+            let (language, diorama) = (screen.chrome.language, screen.view.diorama())
+            ZStack {
+                if let diorama, let model = diorama.model, let painter = place.painter(for: model) {
+                    PlacePage(yard: yard, diorama: diorama, painter: painter, place: place, language: language, art: art, bars: bars)
+                        .id(model.ground).transition(.opacity)
+                } else {
+                    YardView(yard: yard, words: Words(language), language: language, art: art, bars: bars)
+                }
+            }
+            .animation(.easeOut(duration: 0.25), value: place.painter(for: diorama?.model) == nil)
         case .road(let lines): RoadView(lines: lines, map: TableWords(screen.chrome.language).map, openMap: openMap)
         case nil: PlaceholderPage(mark: .landPlot, word: screen.chrome.tabs.where)
         }

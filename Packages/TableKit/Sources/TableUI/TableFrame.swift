@@ -79,6 +79,7 @@ public struct TableFrame: View {
             .task(id: screen.view.seq) {
                 if let art { await ArtAhead.fetch(ArtAhead.asks(screen), art: art) { _ in } }
             }
+            .onChange(of: screen.view.seq, initial: true) { state.model.open(screen.view.diorama()?.model, art: art) }
             .onChange(of: lastOpener?.id, initial: true) { _, id in turnThePage(to: id) }
             .modifier(PenAtWork(screen: screen, state: state))
             .sheet(item: $state.overlay) { overlay in
@@ -166,7 +167,7 @@ public struct TableFrame: View {
                     heldFrom: state.held(screen), bars: (state.topBarBottom, state.dockTop)
                 )
                 .tag(TableViewState.Page.story)
-                WherePage(screen: screen, art: art, bars: (state.topBarBottom, state.dockTop)) { state.page = .map }
+                WherePage(screen: screen, art: art, place: state.model, bars: (state.topBarBottom, state.dockTop)) { state.page = .map }
                     .tag(TableViewState.Page.place)
                 MapPage(screen: screen, state: state, art: art).tag(TableViewState.Page.map)
             }
