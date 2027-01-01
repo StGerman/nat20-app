@@ -1,4 +1,5 @@
 import ArtCache
+import OSLog
 import Observation
 import Scenery
 import Seat
@@ -25,12 +26,22 @@ final class PlaceModel {
         guard ready?.model != model, opening?.model != model else { return }
         opening?.task.cancel()
         let task = Task {
-            let painter = try? await Painter.open(model) { try await art.data($0) }
+            let painter = await Self.painter(model, art)
             guard !Task.isCancelled else { return }
             opening = nil
             if let painter { ready = (model, painter) }
         }
         opening = (model, task)
+    }
+
+    /// Nil when the model does not open; why is in the phone's own log, since the page only shows the plan.
+    private static func painter(_ model: Wire.SeatModel, _ art: ArtCache) async -> Painter? {
+        do {
+            return try await Painter.open(model) { try await art.data($0) }
+        } catch {
+            Logger(subsystem: "dev.nat20.fineprint", category: "place").error("No model of the place: \(error, privacy: .public)")
+            return nil
+        }
     }
 
     private func close() {
