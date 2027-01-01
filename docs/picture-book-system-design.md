@@ -48,6 +48,7 @@ Packages/TableKit/Sources/
   Seat/        Wire.generated.swift (the table's seat wire types); TableEvent (the screen's view); SeatClient; Tape
   Screen/      Screen and its parts; Action; reduce; the ported rules; Words (generated, §6.2)
   TableUI/     views, theme tokens, Literata, the marks; ViewState; previews from goldens
+  Scenery/     a place's model drawn with Metal; its shaders are compiled in CI (ci/build-shaders.sh)
   ArtCache/    fetch and cache of art by URL, seat token in a header
 ios/FinePrint/App/
   AppFlow      signed out → link → table, the offered link, sheets (§4.4)
@@ -63,7 +64,8 @@ ios/FinePrint/App/
 | `Seat` | Foundation, `TableLink` | SwiftUI, UIKit, `Screen` |
 | `Screen` | `Seat` (types only), Foundation for `Codable` | SwiftUI, UIKit, `URLSession`, `Date()`, random, `SeatClient` |
 | `ArtCache` | Foundation | `Screen` |
-| `TableUI` | `Screen`, `ArtCache`, SwiftUI, UIKit (the paragraph view, the map's scroll view) | `Seat`'s socket, `Relay`, `SignIn` |
+| `Scenery` | `Screen`, Metal; draws a place's model and knows nobody standing on it | `TableUI`, SwiftUI |
+| `TableUI` | `Screen`, `ArtCache`, `Scenery`, SwiftUI, UIKit (the paragraph view, the map's scroll view) | `Seat`'s socket, `Relay`, `SignIn` |
 | app target | everything | |
 
 `TableUI` never sees the socket: a view gets a `Screen`, its `ViewState`, and closures for what the player does. The Mac target (CON-39) links the same four modules and brings its own app target.

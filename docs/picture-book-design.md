@@ -347,7 +347,7 @@ A `ScrollView` of rows anchored to the bottom, 24 side margins, one view per `be
 
 ### 7.3 Who's where
 
-A rework of this page, a small model of the place, is proposed in `who-is-where-design.md` (2026-12-30). Until Stas accepts it, what follows stands.
+Where the table sends a place as a model (nat20-table decision 0184), this page is that model, seen from the side and from straight above, as `who-is-where-design.md` §3 describes it: it says how the view, the names, the ring's words and the light work there. What follows is the page of a place with no model yet, and of one whose model did not open. Tokens, marks and noticers are the same in both.
 
 - If the place has a painted plan for this time and theme, the plan fills the page, scaled to cover and centred on the party, and tokens sit on it. The plans are landscape (1600 × 893); fitted to a phone's width they would be a strip 218 high. Otherwise the table's layout is drawn: anchors as marks with their names, as the page does today. **Gap:** plan records have no feet-to-pixel frame yet; `frame_ft` on a plan record is new table data, and it reaches the app as `plan_frame_ft` on `SeatPlace` (§5; PR 6).
 - **Tokens:** portraits of 40, and never more than 48 however small the room or close the pinch, with a 2.5 ring: the player `accent` with the word "you", the party `ink`, hostile `harm`, others `line`. Labels are placed by the reducer, with the page's rule ported, not by a view.
@@ -830,6 +830,7 @@ On 2026-12-28, after a designer he knows advised a look at micro-interactions, f
 | 67 | Whose volume the pen has | «Берем громность от музыки не от вещей» (§8.2) | That of the things |
 | 68 | How the map shows that a creature noticed a sound | An arrow on the token's rim, pointing at it: «А. Стрелка на ободе», drawn on the yard (§7.3; nat20-table decision 0171) | An ear badge on the token: it says who, not where they look |
 | 69 | What a returning player opens the app on (2026-12-29) | The story played last as the page, the others as lines under it: «Последняя история», the canvas's page "Lobby", board A (spec §5.3a; nat20-table `docs/design/your-stories-design.md`) | See decision 0175 there |
+| 70 | Who's where as a small model of the place (2026-12-30 to 2027-01-01) | Our own small renderer, portrait tokens, the camera at 60 degrees: «изометрия заметно качественней», «берем жетон», «Да берем 60»; every place gets a model before v1 (`who-is-where-design.md`) | Painted figures: after v1 |
 
 What they rest on, each page opened on 2026-12-28:
 
