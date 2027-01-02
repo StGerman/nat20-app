@@ -10,6 +10,8 @@ final class FakeTable: @unchecked Sendable {
     private let listener: NWListener
     private var frames: [Data]
     private var connections: [NWConnection] = []
+    /// Those of them that are a phone's relay.
+    private var relays: [NWConnection] = []
     private var said: [String] = []
     private var silent = false
     private let queue = DispatchQueue(label: "fake-table")
@@ -79,11 +81,14 @@ final class FakeTable: @unchecked Sendable {
         }
     }
 
-    /// The phone's relay, which tries again until it is welcomed, is given a model call when it next connects. The
-    /// seat must be here already.
+    /// The phone's relay, which is not welcomed until now, comes again and is given a model call. It and the seat
+    /// must be here already.
     func calls() {
         let frames = [#"{"message":{"type":"welcome"}}"#, #"{"message":{"type":"call","id":"c1","body":{}}}"#]
-        queue.sync { self.frames = frames.compactMap { Self.frame(Data($0.utf8)) } }
+        queue.sync {
+            self.frames = frames.compactMap { Self.frame(Data($0.utf8)) }
+            relays.forEach { $0.cancel() }
+        }
     }
 
     /// Silent, the table takes a seat and tells it nothing: one on its way that is not here yet.
@@ -126,9 +131,14 @@ final class FakeTable: @unchecked Sendable {
     /// Reads what the seat sends (`resume`, `intent`), so the socket stays open.
     private func receive(_ connection: NWConnection) {
         connection.receiveMessage { [weak self] frame, _, _, error in
-            if let frame { self?.said.append(String(bytes: frame, encoding: .utf8) ?? "") }
+            if let frame { self?.hears(String(bytes: frame, encoding: .utf8) ?? "", from: connection) }
             if error == nil { self?.receive(connection) }
         }
+    }
+
+    private func hears(_ frame: String, from connection: NWConnection) {
+        said.append(frame)
+        if frame.contains(#""type":"hello""#) { relays.append(connection) }
     }
 
     /// A tape line as the wire frame: an event line gains its `type`, a message line is the message,

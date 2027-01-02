@@ -7,7 +7,7 @@ final class NextPlayerTests: AppTestCase {
     func testTheSamePlayerGoesOnWithTheirStory() throws {
         try atACloudTable(next: .ann) { app, table, _ in
             let before = hellos(table)
-            app.buttons["Sign in with ChatGPT"].tap()
+            signIn(app).tap()
             XCTAssertTrue(settles { hellos(table) > before }, "the table gets its calls answered again")
             XCTAssertTrue(app.buttons["table.leave"].exists)
         }
@@ -16,7 +16,7 @@ final class NextPlayerTests: AppTestCase {
     func testAnotherPlayerLeavesTheLastOnesStory() throws {
         try atACloudTable(next: .ben) { app, table, lobby in
             let before = hellos(table)
-            app.buttons["Sign in with ChatGPT"].tap()
+            signIn(app).tap()
             XCTAssertTrue(app.buttons["new.begin"].waitForExistence(timeout: patience), "a player with no story yet")
             XCTAssertFalse(app.buttons["table.leave"].exists)
             XCTAssertFalse(app.buttons["stories.continue"].exists, "the last one's story is off the list")
@@ -41,7 +41,7 @@ final class NextPlayerTests: AppTestCase {
         app.buttons["link.last"].tap()
         signedOutAtTheTable(app, table)
         let before = hellos(table)
-        app.buttons["Sign in with ChatGPT"].tap()
+        signIn(app).tap()
         XCTAssertTrue(settles { hellos(table) > before })
         XCTAssertTrue(app.buttons["table.leave"].exists)
     }
@@ -64,10 +64,13 @@ final class NextPlayerTests: AppTestCase {
     /// A model call comes, and the phone finds its sign-in refused.
     private func signedOutAtTheTable(_ app: XCUIApplication, _ table: FakeTable) {
         XCTAssertTrue(app.buttons["table.leave"].firstMatch.waitForExistence(timeout: patience))
-        XCTAssertTrue(settles { table.heard.contains { $0.contains(#""resume""#) } })
+        XCTAssertTrue(settles { hellos(table) > 0 && table.heard.contains { $0.contains(#""resume""#) } })
         table.calls()
-        XCTAssertTrue(app.buttons["Sign in with ChatGPT"].waitForExistence(timeout: patience))
+        XCTAssertTrue(signIn(app).waitForExistence(timeout: patience))
     }
 
-    private func hellos(_ table: FakeTable) -> Int { table.heard.count { $0.contains(#""hello""#) } }
+    /// The notice speaks the table's language, and this table's is Russian.
+    private func signIn(_ app: XCUIApplication) -> XCUIElement { app.buttons["Войти через ChatGPT"] }
+
+    private func hellos(_ table: FakeTable) -> Int { table.heard.count { $0.contains(#""type":"hello""#) } }
 }
