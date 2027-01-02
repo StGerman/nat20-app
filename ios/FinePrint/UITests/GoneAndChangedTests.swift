@@ -20,7 +20,12 @@ final class GoneAndChangedTests: AppTestCase {
                     .matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND label ENDSWITH[c] %@", name, word)).firstMatch
                 XCTAssertTrue(one.exists, "\(name), \(word)")
                 // The map opens on the player: Kit, the cube and the wolf stand past its right edge.
-                for _ in 0..<4 where !inView(one) { yard.swipeLeft(velocity: .slow) }
+                // A short drag with a stop: a swipe flies past them, and at the map's end it turns the page.
+                for _ in 0..<4 where !inView(one) {
+                    yard.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.65)).press(
+                        forDuration: 0.05, thenDragTo: yard.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.65)),
+                        withVelocity: .slow, thenHoldForDuration: 0.3)
+                }
                 XCTAssertTrue(inView(one), name)
                 keep(app, "\(name) \(word), \(appearance)")
             }
