@@ -93,13 +93,38 @@ import Testing
         }
     }
 
+    /// A chip as wide as its names, over the button at the page's bottom right.
+    private func posted(_ diorama: Diorama, _ eye: Eye) -> (chips: [Diorama.Posted], button: CGRect) {
+        let button = CGRect(x: eye.page.width - 132, y: eye.clear.maxY - 52, width: 120, height: 44)
+        let names = diorama.names(from: eye, lettering, taken: [button])
+        let chips = diorama.posted(diorama.chips(from: eye), from: eye, keeps: [button], names: names) {
+            CGSize(width: Double($0.names.count) * 7 + 90, height: 32)
+        }
+        return (chips, button)
+    }
+
+    @Test(arguments: fights) func aChipLiesOverNoOther(_ fight: String) throws {
+        for (_, diorama) in try Self.moments(fight) {
+            for eye in openings(diorama) + wanderings(diorama) {
+                let (chips, button) = posted(diorama, eye)
+                #expect(chips.map(\.chip) == diorama.chips(from: eye))
+                for (index, one) in chips.enumerated() {
+                    #expect(eye.clear.contains(one.box) && !one.box.intersects(button), "\(one)")
+                    #expect(!chips.dropFirst(index + 1).contains { $0.box.intersects(one.box) }, "\(one)")
+                }
+            }
+        }
+    }
+
     @Test(arguments: fights) func aNameStandsAtItsOwnTokenAndOnNobodyElse(_ fight: String) throws {
         for (_, diorama) in try Self.moments(fight) {
             for eye in openings(diorama) {
-                let names = diorama.names(from: eye, lettering)
+                let (chips, button) = posted(diorama, eye)
+                let taken = chips.map(\.box) + [button]
+                let names = diorama.names(from: eye, lettering, taken: taken)
                 for (index, name) in names.enumerated() {
                     for token in diorama.tokens where token.handle != name.id { #expect(!eye.disc(token.lies).touches(name.box)) }
-                    #expect(eye.clear.contains(name.box))
+                    #expect(eye.clear.contains(name.box) && !taken.contains { $0.intersects(name.box) })
                     #expect(!names.dropFirst(index + 1).contains { $0.box.intersects(name.box) })
                 }
                 // On the page it opens on there is room for everyone who stands there.

@@ -41,6 +41,8 @@ public final class TableViewState {
             mapNew = false
         }
     }
+    /// The place the party is at, as a model to look at.
+    let model = PlaceModel()
     /// The legend at the map's foot stands open.
     public var legendOpen = false
     /// New company ink since the map was last open: a dot on Map (design §6.1).

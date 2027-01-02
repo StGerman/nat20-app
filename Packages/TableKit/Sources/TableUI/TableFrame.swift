@@ -31,7 +31,7 @@ public struct TableFrame: View {
             // Bars over the story, not beside it: the story scrolls under their glass, with the system's
             // soft edge under each, and the opener's picture runs up to the top edge.
             .safeAreaBar(edge: .top, spacing: 0) {
-                TopBar(chrome: screen.chrome, words: words, actions: actions)
+                TopBar(chrome: screen.chrome, words: words, actions: actions, overPlace: state.page == .place)
                     .onGeometryChange(for: CGFloat.self) {
                         $0.frame(in: .global).maxY
                     } action: {
@@ -79,6 +79,10 @@ public struct TableFrame: View {
             .task(id: screen.view.seq) {
                 if let art { await ArtAhead.fetch(ArtAhead.asks(screen), art: art) { _ in } }
             }
+            // By what is shown, not by the event's number: a new situation shows once the table asks, and an ask has none.
+            .onChange(of: screen.view.situation) { openPlace() }
+            .onAppear { openPlace() }
+            .onDisappear { state.model.leave() }
             .onChange(of: lastOpener?.id, initial: true) { _, id in turnThePage(to: id) }
             .modifier(PenAtWork(screen: screen, state: state))
             .sheet(item: $state.overlay) { overlay in
@@ -146,6 +150,12 @@ public struct TableFrame: View {
         state.turning = Task { await state.open(line, asks: asks, art: art, quietly: reduceMotion) }
     }
 
+    private func openPlace() {
+        var fetch: PlaceModel.Art?
+        if let art { fetch = { try await art.data($0) } }
+        state.model.open(screen.view.diorama()?.model, art: fetch)
+    }
+
     /// Whether the table told anything between the last place's line and the new one's.
     private func toldSince(_ last: Int, before id: Int) -> Bool {
         let story = screen.view.story
@@ -166,7 +176,7 @@ public struct TableFrame: View {
                     heldFrom: state.held(screen), bars: (state.topBarBottom, state.dockTop)
                 )
                 .tag(TableViewState.Page.story)
-                WherePage(screen: screen, art: art, bars: (state.topBarBottom, state.dockTop)) { state.page = .map }
+                WherePage(screen: screen, art: art, place: state.model, bars: (state.topBarBottom, state.dockTop)) { state.page = .map }
                     .tag(TableViewState.Page.place)
                 MapPage(screen: screen, state: state, art: art).tag(TableViewState.Page.map)
             }
@@ -185,6 +195,10 @@ struct TopBar: View {
     let chrome: Chrome
     let words: TableWords
     let actions: TableActions
+    /// Over "Who's where" the player's own turn is told by the ring and the dock, and the place keeps its name here.
+    var overPlace = false
+
+    private var pill: Chrome.Pill? { chrome.fight == true && !(overPlace && chrome.pill?.mine == true) ? chrome.pill : nil }
 
     var body: some View {
         HStack(alignment: .top) {
@@ -192,7 +206,7 @@ struct TopBar: View {
             Spacer()
             if !title.isEmpty {
                 Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    .foregroundStyle(chrome.pill?.mine == true ? Theme.accent : Theme.ink)
+                    .foregroundStyle(pill?.mine == true ? Theme.accent : Theme.ink)
                     .padding(.horizontal, 14).frame(height: 44)
                     .tableGlass(in: Capsule())
             }
@@ -210,7 +224,7 @@ struct TopBar: View {
 
     /// The fight's turn line in a fight, else the place.
     private var title: String {
-        if chrome.fight == true, let pill = chrome.pill { return pill.text }
+        if let pill { return pill.text }
         return chrome.where ?? chrome.place?["name"]?.string ?? chrome.title
     }
 }

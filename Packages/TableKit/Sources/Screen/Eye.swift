@@ -73,7 +73,7 @@ public struct Eye: Equatable, Sendable {
     }
 
     /// The disc of a token on the page: its middle, and half its width and height.
-    func disc(_ at: GroundSpot) -> Oval {
+    public func disc(_ at: GroundSpot) -> Oval {
         let middle = point(at)
         let east = point(GroundSpot(east: at.east + Diorama.reach, north: at.north))
         let north = point(GroundSpot(east: at.east, north: at.north + Diorama.reach))
@@ -84,11 +84,14 @@ public struct Eye: Equatable, Sendable {
     /// Keeps the target inside the place, so that a finger cannot drag past it.
     public mutating func keep(inside frame: GroundFrame) {
         let (wide, deep) = (clear.width / 2 / scale, clear.height / 2 / scale / sin(pitch))
-        func kept(_ at: Double, _ low: Double, _ high: Double) -> Double { low > high ? (low + high) / 2 : min(max(at, low), high) }
-        // A hand's breadth past the edge, for the token that stands on it.
-        let past = 2 * Diorama.reach
-        target.east = kept(target.east, frame.west + wide - past, frame.east - wide + past)
-        target.north = kept(target.north, frame.south + deep - past, frame.north - deep + past)
+        // A hand's breadth past the edge, for the token that stands on it; the whole place in view stays put.
+        func kept(_ at: Double, _ low: Double, _ high: Double) -> Double {
+            guard low < high else { return (low + high) / 2 }
+            let past = min(2 * Diorama.reach, high - low)
+            return min(max(at, low - past), high + past)
+        }
+        target.east = kept(target.east, frame.west + wide, frame.east - wide)
+        target.north = kept(target.north, frame.south + deep, frame.north - deep)
     }
 
     /// The zoom at which the whole place is between the bars.
@@ -99,11 +102,11 @@ public struct Eye: Equatable, Sendable {
 }
 
 /// A token's disc on the page.
-struct Oval {
-    let x: Double
-    let y: Double
-    let width: Double
-    let height: Double
+public struct Oval: Sendable {
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
 
     func inside(_ rect: CGRect) -> Bool {
         x - width >= rect.minX && x + width <= rect.maxX && y - height >= rect.minY && y + height <= rect.maxY
