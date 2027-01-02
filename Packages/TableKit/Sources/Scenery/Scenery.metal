@@ -114,6 +114,8 @@ fragment float4 sceneryFragment(Seen in [[stage_in]], bool front [[front_facing]
     float down = max(-ray.y, 0.25), y = max(in.world.y, 0.0), time = s.sunward.w;
     float2 p = in.world.xz * float2(0.055, 0.09) + float2(time * 0.10, time * 0.035);
     float fog = s.mist.w * smoothstep(0.30, 0.72, cloud(p) * 0.6 + cloud(p * 2.3 + 7) * 0.28 + cloud(p * 5.1 - 3) * 0.12) * 2 * exp(-y) / down;
+    // A pit, a peat cut or an open door stays dark under the low mist, which over black would read as water.
+    fog *= mix(0.25, 1.0, smoothstep(0.02, 0.11, dot(t.rgb, float3(0.2126, 0.7152, 0.0722))));
     float2 q = in.world.xz * float2(0.021, 0.05) + float2(time * 0.05, 0);
     float bank = 0.55 + 0.9 * (cloud(q) * 0.7 + cloud(q * 2.7 + 5) * 0.3);
     float past = length(max(abs(in.world.xz - s.place.xy) - s.place.zw, 0.0));
