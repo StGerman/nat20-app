@@ -20,7 +20,7 @@ final class PlaceModel {
         return ready?.painter
     }
 
-    /// Called with every event: one that fails is tried again with the next, as a picture is.
+    /// Called with every new situation: one that fails is tried again with the next, as a picture is.
     func open(_ model: Wire.SeatModel?, art: ArtCache?) {
         let told = "asked to open: model \(model != nil), art \(art != nil)"
         Logger(subsystem: "dev.nat20.fineprint", category: "place").notice("\(told, privacy: .public)")

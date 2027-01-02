@@ -79,7 +79,8 @@ public struct TableFrame: View {
             .task(id: screen.view.seq) {
                 if let art { await ArtAhead.fetch(ArtAhead.asks(screen), art: art) { _ in } }
             }
-            .onChange(of: screen.view.seq, initial: true) { state.model.open(screen.view.diorama()?.model, art: art) }
+            // By what is shown, not by the event's number: a new situation shows once the table asks, and an ask has none.
+            .onChange(of: screen.view.situation, initial: true) { state.model.open(screen.view.diorama()?.model, art: art) }
             .onChange(of: lastOpener?.id, initial: true) { _, id in turnThePage(to: id) }
             .modifier(PenAtWork(screen: screen, state: state))
             .sheet(item: $state.overlay) { overlay in
