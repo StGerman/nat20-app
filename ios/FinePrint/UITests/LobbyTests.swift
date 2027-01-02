@@ -57,6 +57,25 @@ final class LobbyTests: AppTestCase {
         XCTAssertTrue(app.buttons["new.begin"].waitForExistence(timeout: patience))
     }
 
+    func testAStoryOpensWhileAnotherIsDeleted() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        let lobby = try FakeLobby(table: try table.start(), begun: true, two: true)
+        defer {
+            table.stop()
+            lobby.stop()
+        }
+        let app = launch("-uitest-signed-in", "-uitest-lobby", lobby.address)
+        XCTAssertTrue(app.buttons["stories.line"].waitForExistence(timeout: patience))
+        app.buttons["stories.line"].press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: patience))
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(app.alerts.buttons["Delete"].waitForExistence(timeout: patience))
+        app.alerts.buttons["Delete"].tap()
+        XCTAssertTrue(settles { lobby.heard.contains { $0.hasPrefix("DELETE /stories/s2") } })
+        app.buttons["stories.continue"].tap()
+        XCTAssertTrue(readToTheMoves(app), "the end of the one does not stop the other on its way")
+    }
+
     func testANewHeroIsMadeFirst() throws {
         let lobby = try FakeLobby(table: nil)
         defer { lobby.stop() }
@@ -92,6 +111,9 @@ final class FakeLobby: @unchecked Sendable {
     private let table: String?
     /// The player has a story here: from the first one opened on.
     private var begun: Bool
+    /// And a second one, whose deletion is answered only while the first is on its way to the screen.
+    private var two: Bool
+    private var held: (() -> Void)?
     /// It knows the player's account.
     private var knows = true
     /// Who signs in next with ChatGPT, whose token endpoint this is too: Ann, who is here already, or Ben.
@@ -102,8 +124,8 @@ final class FakeLobby: @unchecked Sendable {
         case ben = "eyJzdWIiOiJiZW4ifQ"
     }
 
-    init(table: String?, begun: Bool = false, next: Player = .ann) throws {
-        (self.table, self.begun, self.next) = (table, begun, next)
+    init(table: String?, begun: Bool = false, two: Bool = false, next: Player = .ann) throws {
+        (self.table, self.begun, self.two, self.next) = (table, begun, two, next)
         listener = try NWListener(using: .tcp, on: .any)
         let ready = DispatchSemaphore(value: 0)
         listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
@@ -142,7 +164,18 @@ final class FakeLobby: @unchecked Sendable {
             asked.append(text)
             let (status, body) = answer(text)
             let head = "HTTP/1.1 \(status) X\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
-            connection.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in connection.cancel() })
+            let send = {
+                connection.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in connection.cancel() })
+            }
+            if text.hasPrefix("DELETE /stories/s2") {
+                held = send
+            } else if let held, text.hasPrefix("POST /open") {
+                held()
+                self.held = nil
+                queue.asyncAfter(deadline: .now() + 2, execute: send)
+            } else {
+                send()
+            }
         }
     }
 
@@ -173,11 +206,18 @@ final class FakeLobby: @unchecked Sendable {
             begun = false
             return (200, #"{"id":"s1"}"#)
         }
-        if path == "/stories" {
-            let one = #"{"id":"s1","title":"The Silent Mill","hero":"Bren","language":"en","last_played":"2027-01-01T20:00:00Z"}"#
-            return (200, !begun ? #"{"stories":[]}"# : #"{"stories":[\#(one)]}"#)
+        if path == "/stories/s2", request.hasPrefix("DELETE") {
+            two = false
+            return (200, #"{"id":"s2"}"#)
         }
+        if path == "/stories" { return (200, #"{"stories":[\#(stories.joined(separator: ","))]}"#) }
         return (404, #"{"code":"not_found","message":"No such picture."}"#)
+    }
+
+    private var stories: [String] {
+        let one = #"{"id":"s1","title":"The Silent Mill","hero":"Bren","language":"en","last_played":"2027-01-01T20:00:00Z"}"#
+        let other = #"{"id":"s2","title":"The Long Road","hero":"Wren","language":"en","last_played":"2026-12-01T20:00:00Z"}"#
+        return (begun ? [one] : []) + (two ? [other] : [])
     }
 
     /// The sign-in the phone had is refused, and the next one is `next`'s, with the stories they have here.

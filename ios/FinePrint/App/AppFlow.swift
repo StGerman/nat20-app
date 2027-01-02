@@ -163,8 +163,12 @@ final class AppFlow {
     }
 
     /// The player deleted a story in the cloud: it leaves the list when it is gone there. False when it is not.
+    /// To a player who signed in meanwhile the answer is nothing.
     func delete(_ id: Story.ID) async -> Bool {
-        guard (try? await account.cloud?.deleteStory(id)) != nil else { return false }
+        let before = gone
+        let answer = try? await account.cloud?.deleteStory(id)
+        guard before == gone else { return true }
+        guard answer != nil else { return false }
         deleted += 1
         takeOff(id)
         return true
@@ -209,9 +213,9 @@ final class AppFlow {
         if before == gone { signOut() }
     }
 
-    /// The player took a story off the list.
+    /// The player took a story off the list. Another one on its way goes on.
     func takeOff(_ id: Story.ID) {
-        back.forget()
+        if back.story == id { back.forget() }
         shelf.remove(id)
     }
 
