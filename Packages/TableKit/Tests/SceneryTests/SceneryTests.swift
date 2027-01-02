@@ -125,11 +125,22 @@ import Testing
         #expect(near(SIMD2(dark.x, dark.z), [0x17 / 255, 0x0F / 255]))
     }
 
-    /// The stones round a well are boxes corner to corner.
-    @Test func nothingGrowsInTheJointOfTwoStones() {
-        let stone: [Solids.Spot] = [(0, 0), (2, 0), (2, 1), (0, 1)]
-        #expect(Solids.near((1, 0.5), stone, within: 0.3) && Solids.near((2.2, 1), stone, within: 0.3))
-        #expect(!Solids.near((3, 1), stone, within: 0.3) && !Solids.near((-0.5, 2), stone, within: 0.3))
+    /// The stones round a well are boxes corner to corner: grass grows at a free corner, never in a joint.
+    @Test func nothingGrowsInTheJointOfTwoStones() throws {
+        let beside = """
+            ,{"shape":"box","footprint_ft":[[-21,33],[-13,33],[-13,36],[-21,36]],"height_ft":4,"skin":"planks"}
+            """
+        func grass(_ more: String, at east: Float) throws -> Int {
+            let mesh = try Place(Yards.small(more: more), tall: [:]).mesh
+            let tufts = corners(mesh) { $0.picture == .own(.grass) }
+            return stride(from: 0, to: tufts.count, by: 6).filter { first in
+                let middle = tufts[first..<(first + 6)].reduce(SIMD2<Float>()) { $0 + SIMD2($1.at.x, $1.at.z) / 6 }
+                return abs(middle.x - east) < 1.5 && middle.y < -30 && middle.y > -39
+            }.count
+        }
+        #expect(try grass("", at: -21) == 4)
+        #expect(try grass(beside, at: -21) == 0)
+        #expect(try grass(beside, at: -29) == 4 && grass(beside, at: -13) == 4)
     }
 
     @Test func thePlaceIsTheSameEveryTimeItOpens() throws {
