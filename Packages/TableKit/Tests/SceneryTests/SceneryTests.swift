@@ -118,6 +118,29 @@ import Testing
         #expect(mesh.corners.count / Mesh.stride < 150)
         #expect(mesh.pieces.allSatisfy { if case .art = $0.picture { true } else { false } })
         #expect(Hour.of(.day, in: .indoors) == .room && Hour.of(.night, in: .meadow) == .night)
+        // Its sheet is clear past the walls: the dark behind it is one colour, in both themes.
+        #expect(mesh.pieces.last?.mode == .strip)
+        let dark = Hour.room.backdrop(darkTheme: false)
+        #expect(dark == Hour.room.backdrop(darkTheme: true))
+        #expect(near(SIMD2(dark.x, dark.z), [0x17 / 255, 0x0F / 255]))
+    }
+
+    /// The stones round a well are boxes corner to corner: grass grows at a free corner, never in a joint.
+    @Test func nothingGrowsInTheJointOfTwoStones() throws {
+        let beside = """
+            ,{"shape":"box","footprint_ft":[[-21,33],[-13,33],[-13,36],[-21,36]],"height_ft":4,"skin":"planks"}
+            """
+        func grass(_ more: String, at east: Float) throws -> Int {
+            let mesh = try Place(Yards.small(more: more), tall: [:]).mesh
+            let tufts = corners(mesh) { $0.picture == .own(.grass) }
+            return stride(from: 0, to: tufts.count, by: 6).filter { first in
+                let middle = tufts[first..<(first + 6)].reduce(SIMD2<Float>()) { $0 + SIMD2($1.at.x, $1.at.z) / 6 }
+                return abs(middle.x - east) < 1.5 && middle.y < -30 && middle.y > -39
+            }.count
+        }
+        #expect(try grass("", at: -21) == 4)
+        #expect(try grass(beside, at: -21) == 0)
+        #expect(try grass(beside, at: -29) == 4 && grass(beside, at: -13) == 4)
     }
 
     @Test func thePlaceIsTheSameEveryTimeItOpens() throws {
