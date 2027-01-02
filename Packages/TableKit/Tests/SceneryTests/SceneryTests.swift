@@ -113,6 +113,24 @@ import Testing
         #expect(times(road).y > 1)
     }
 
+    /// A water as wide as the edge has no far bank: it goes on round both corners, to the shore at the sides.
+    @Test func openWaterGoesRoundTheCorners() throws {
+        let runs = """
+            ,{"kind":"water","edge":"south","from_ft":-55,"to_ft":52.5},{"kind":"water","edge":"west","from_ft":-18,"to_ft":2}
+            """
+        let mesh = try Place(Yards.small(road: "east", runs: runs), tall: [:]).mesh
+        let sea = corners(mesh) { $0.picture == .own(.sea) }
+        #expect(sea.count == 12)
+        let (south, west) = (sea[..<6], sea[6...])
+        #expect(south.map(\.at.x).min() == -300 && south.map(\.at.x).max() == 300 && south.map { -$0.at.z }.max() == -14)
+        #expect(west.map(\.at.x).max() == -51 && west.map { -$0.at.z }.min() == -300 && west.map { -$0.at.z }.max() == -2)
+        // It is one picture with the sheet's, and no grass stands in it.
+        for corner in sea { #expect(near(corner.over, [(corner.at.x + 55) / 32, (-corner.at.z - 62.5) / 32])) }
+        #expect(!corners(mesh) { $0.picture == .own(.grass) }.contains { -$0.at.z < -19 })
+        // The creek in the north has its banks.
+        #expect(corners(mesh) { $0.picture == .own(.creek) }.count == 12)
+    }
+
     @Test func aRoomHasNothingAroundIt() throws {
         let mesh = try place("indoors").mesh
         #expect(mesh.corners.count / Mesh.stride < 150)
@@ -125,11 +143,22 @@ import Testing
         #expect(near(SIMD2(dark.x, dark.z), [0x17 / 255, 0x0F / 255]))
     }
 
-    /// The stones round a well are boxes corner to corner.
-    @Test func nothingGrowsInTheJointOfTwoStones() {
-        let stone: [Solids.Spot] = [(0, 0), (2, 0), (2, 1), (0, 1)]
-        #expect(Solids.near((1, 0.5), stone, within: 0.3) && Solids.near((2.2, 1), stone, within: 0.3))
-        #expect(!Solids.near((3, 1), stone, within: 0.3) && !Solids.near((-0.5, 2), stone, within: 0.3))
+    /// The stones round a well are boxes corner to corner: grass grows at a free corner, never in a joint.
+    @Test func nothingGrowsInTheJointOfTwoStones() throws {
+        let beside = """
+            ,{"shape":"box","footprint_ft":[[-21,33],[-13,33],[-13,36],[-21,36]],"height_ft":4,"skin":"planks"}
+            """
+        func grass(_ more: String, at east: Float) throws -> Int {
+            let mesh = try Place(Yards.small(more: more), tall: [:]).mesh
+            let tufts = corners(mesh) { $0.picture == .own(.grass) }
+            return stride(from: 0, to: tufts.count, by: 6).filter { first in
+                let middle = tufts[first..<(first + 6)].reduce(SIMD2<Float>()) { $0 + SIMD2($1.at.x, $1.at.z) / 6 }
+                return abs(middle.x - east) < 1.5 && middle.y < -30 && middle.y > -39
+            }.count
+        }
+        #expect(try grass("", at: -21) == 4)
+        #expect(try grass(beside, at: -21) == 0)
+        #expect(try grass(beside, at: -29) == 4 && grass(beside, at: -13) == 4)
     }
 
     @Test func thePlaceIsTheSameEveryTimeItOpens() throws {

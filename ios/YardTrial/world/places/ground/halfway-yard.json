@@ -1,0 +1,11 @@
+{
+  "_comment": "What lies where under the yard of the Halfway (tools/ground/bake.py). Points are [east, north] in feet, as in halfway_yard.json.",
+  "seed": 35,
+  "base": "grass",
+  "areas": [
+    {"kind": "road", "line_ft": [[-48.4, 48], [-48.2, 20], [-48.6, -8], [-48, -30]], "width_ft": 7.5},
+    {"kind": "earth", "outline_ft": [[-42, 35], [35, 35], [35.5, -23.5], [-22, -24], [-28, -14], [-30, -6], [-42, -3.5]], "stones": 0.8, "worn_ft": [[[-45, 2], [-10, 8], [20, 14]], [[-12, 33], [0, 10]]]},
+    {"kind": "road", "line_ft": [[-48, 2.4], [-40, 2], [-30, 3.4], [-22, 6]], "width_ft": 7.5},
+    {"kind": "ditch", "line_ft": [[7.4, 8.6], [14.6, 9.3]], "width_ft": 0.9}
+  ]
+}

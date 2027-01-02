@@ -59,7 +59,7 @@ enum Picture: Hashable {
     case art(String)
     case own(Own)
 
-    enum Own: String, CaseIterable { case meadow, trees, grass, road, creek }
+    enum Own: String, CaseIterable { case meadow, trees, grass, road, creek, sea }
 }
 
 /// Everything that is drawn of a place: corners of ten numbers each (a point, the way it faces, where

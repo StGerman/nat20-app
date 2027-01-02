@@ -1,0 +1,10 @@
+{
+  "_comment": "What lies where under the river road (tools/ground/bake.py). Points are [east, north] in feet, as in river_road.json.",
+  "seed": 37,
+  "base": "grass",
+  "areas": [
+    {"kind": "road", "line_ft": [[-40, 0.9], [0, 0.5], [40, 0.9]], "width_ft": 12.5},
+    {"kind": "ditch", "line_ft": [[-40, 8.2], [-12, 7.8], [14, 8.1], [40, 7.9]], "width_ft": 2.2},
+    {"kind": "ditch", "line_ft": [[-40, -6.6], [-8, -6.9], [20, -6.6], [40, -6.8]], "width_ft": 2.2}
+  ]
+}

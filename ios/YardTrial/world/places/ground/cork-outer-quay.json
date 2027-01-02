@@ -1,0 +1,18 @@
+{
+  "_comment": "What lies where under the outer quay (tools/ground/bake.py). Points are [east, north] in feet, as in cork_outer_quay.json.",
+  "seed": 31,
+  "base": "grass",
+  "areas": [
+    {"kind": "sea", "outline_ft": [[-48, -36], [48, -36], [48, -11], [-48, -11]]},
+    {"kind": "floor", "outline_ft": [[-48, -6], [48, -6], [48, 25], [-48, 25]], "stones": 0.55},
+    {"kind": "cut", "plan": "cork-outer-quay-day-light.jpg", "from_ft": [17, 0], "outline_ft": [[-48, -11.1], [-31, -11.1], [-31, -5.9], [-48, -5.9]]},
+    {"kind": "cut", "plan": "cork-outer-quay-day-light.jpg", "outline_ft": [[-31.05, -11.1], [-8, -11.1], [-8, -5.9], [-31.05, -5.9]]},
+    {"kind": "cut", "plan": "cork-outer-quay-day-light.jpg", "outline_ft": [[8, -11.1], [20, -11.1], [20, -5.9], [8, -5.9]]},
+    {"kind": "cut", "plan": "cork-outer-quay-day-light.jpg", "from_ft": [-11, 0], "outline_ft": [[19.95, -11.1], [31, -11.1], [31, -5.9], [19.95, -5.9]]},
+    {"kind": "cut", "plan": "cork-outer-quay-day-light.jpg", "from_ft": [-62, 0], "outline_ft": [[30.95, -11.1], [48, -11.1], [48, -5.9], [30.95, -5.9]]},
+    {"kind": "cut", "plan": "cork-outer-quay-day-light.jpg", "outline_ft": [[-48, 23.9], [-3.4, 23.9], [-3.4, 26.3], [-48, 26.3]]},
+    {"kind": "cut", "plan": "cork-outer-quay-day-light.jpg", "outline_ft": [[3.4, 23.9], [48, 23.9], [48, 26.3], [3.4, 26.3]]},
+    {"kind": "road", "line_ft": [[0, 15], [0, 36]], "width_ft": 7},
+    {"kind": "cut", "plan": "cork-outer-quay-day-light.jpg", "outline_ft": [[-8.2, -20], [8, -20], [8, 16.1], [-8.2, 16.1]]}
+  ]
+}

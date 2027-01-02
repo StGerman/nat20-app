@@ -38,5 +38,18 @@
   "alder_1": {"file": "alder-1.webp", "cut": true},
   "alder_2": {"file": "alder-2.webp", "cut": true},
   "alder_3": {"file": "alder-3.webp", "cut": true},
-  "oak": {"file": "oak.webp", "cut": true}
+  "oak": {"file": "oak.webp", "cut": true},
+  "slates": {"file": "slates.webp", "span_ft": 16.2},
+  "thatch": {"file": "thatch.webp", "span_ft": 19.8},
+  "stars": {"file": "stars.webp"},
+  "hay": {"file": "hay.webp"},
+  "wool": {"file": "wool.webp"},
+  "bed": {"file": "bed.webp"},
+  "bale": {"file": "bale.webp"},
+  "long_boat": {"file": "long-boat.webp"},
+  "town_wall": {"file": "town-wall.webp", "span_ft": 16},
+  "window": {"file": "window.webp"},
+  "half_wheel": {"file": "half-wheel.webp", "cut": true},
+  "bed_side": {"file": "bed-side.webp", "cut": true},
+  "cart_floor": {"file": "cart-floor.webp", "span_ft": 4}
 }
