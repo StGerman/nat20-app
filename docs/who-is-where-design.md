@@ -35,7 +35,7 @@ Five of seven.
 
 **The place.** The model fills the page, under the bars. A drag moves over it, a pinch goes in to three times and out until the whole place is in view. That is what answers "no black corners" (app #46): past the edge of the place the land goes on, so zooming out is allowed at last, and a foe never has to stand off the screen. North stays up; the model does not turn, because every distance and side the story tells ("north-west") would then need reading twice.
 
-**Around the place.** Outdoors the same ground runs on past the frame: grass, the creek and the road out of the yard, hedges, rows of alders, and mist in layers between them, thicker with distance, so there is no far edge to see. Nobody walks there, and a finger cannot drag past the place itself. Indoors there is no meadow (§9, question 3).
+**Around the place.** Outdoors the same ground runs on past the frame: grass, the creek and the road out of the yard, hedges, rows of alders, and mist in layers between them, thicker with distance, so there is no far edge to see. Nobody walks there, and a finger cannot drag past the place itself. Indoors there is no meadow (§9, question 3). A ship's hold is the one room with something round it: the sea goes on past the hull (Stas, 2027-01-02).
 
 **Two views.** A button above the dock names the view you will get: "From above" («Сверху») or "From the side" («Сбоку»). The camera rises or falls in 0.75 s at the design's own speed (decision 62), and under Reduce Motion the pictures cross-fade. From the side it looks down at about 60 degrees: a face lying on the ground keeps 87% of its height there, against 79% at 52, and the walls and doors that face you still show. At 66 a wall is a thin strip, and at 72 a house is only its roof. A token is the same token in both, so nobody has to be found again after the switch.
 
@@ -51,7 +51,7 @@ Five of seven.
 
 **A tap on a person** opens a small card at them: the name, "down" if they are, and the feet from you. VoiceOver reads the same line, and the people as a list, nearest first, as today.
 
-**Time and light.** Four lights: morning, day, evening, night. Outdoors the sun's side and length follow the hour, the sky lights what the sun does not reach, and the ground is darker right under a wall, a hedge or a foot; the mist takes the hour's colour. At night the lamps and doors of the place light it. Indoors the light is the room's own lamps at any hour. The dark theme shows the same model a step darker; bars and names follow the theme as everywhere. What the player must read (faces, rims, names, the ring) is never dimmed by the hour, by a shadow or by the mist.
+**Time and light.** Four lights: morning, day, evening, night. Outdoors the sun's side and length follow the hour, the sky lights what the sun does not reach, and the ground is darker right under a wall, a hedge or a foot; the mist takes the hour's colour. At night the lamps and doors of the place light it. Indoors the light is the room's own lamps at any hour; the sea round a hold is as dark as at night, whatever the scene's hour. The dark theme shows the same model a step darker; bars and names follow the theme as everywhere. What the player must read (faces, rims, names, the ring) is never dimmed by the hour, by a shadow or by the mist.
 
 **When something is missing** (never an empty frame, `picture-book-spec.md` E2): a place with no model shows today's painted plan with the same tokens; if the model fails to open, the painted plan stays. On the road the page is as today.
 
@@ -83,7 +83,7 @@ Every prop in the fifteen place records already has a footprint and a height (42
 | `solids[]` | one of four shapes: a **house** (footprint, wall height, ridge), a **line** (hedge, fence, wall), a **box** (pile, trough, table), a **board** (gate, wheel, tree). One that stands for an anchor names it and takes its footprint and height; the others carry their own | written by us, from the plan and the place's text |
 | `skins` | the painted sides, shared between places: shingles, planks, plaster, stone, hedge | painted once each |
 | `lamps[]` | where a light hangs, for night and indoors | written by us |
-| `around` | what the land does past the frame: meadow, wood, road, water, or nothing indoors | written by us, from the place's text; the grass, trees, creek and mist are drawn by our code and one shared sheet |
+| `around` | what the land does past the frame: meadow, wood, road, water, or nothing indoors; indoors with water past all four edges is a ship's hold | written by us, from the place's text; the grass, trees, creek and mist are drawn by our code and one shared sheet |
 
 The file is refused at load, as today's rules refuse it, when a solid leaves the frame, stands on another anchor's point, or names an anchor that is not there. Working from measured solids also ends the painted plan's drift: in the yard the painted wheel lies about 20 ft south of its record and the trough about 3 ft west.
 
