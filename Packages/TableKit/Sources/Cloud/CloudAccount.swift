@@ -59,10 +59,12 @@ public actor CloudAccount {
 
     /// Deletes the account with all it has, and forgets it here. One the lobby no longer knows is deleted already.
     public func delete() async throws {
+        let token = store.get(.account)
         do {
             _ = try await asked { try await $0.deleteAccount($1) }
         } catch LobbyFailure.refused(.noAccount) {}
-        forget()
+        // Another player may have signed in meanwhile: theirs stays.
+        if store.get(.account) == token { forget() }
     }
 
     private func asked<T: Sendable>(_ call: @Sendable (LobbyClient, String) async throws -> T) async throws -> T {

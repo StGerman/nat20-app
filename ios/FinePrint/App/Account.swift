@@ -85,20 +85,20 @@ final class Account {
         // No lobby now: the sign-in goes on, and the New story page asks for it again.
         let nonce = try? await cloud?.nonce()
         let pending = try await session.begin(nonce: nonce)
+        let query: [String: String]
+        if let given = Hooks.callback(to: pending) { query = given } else { query = try await callback(to: pending) }
+        let player = try await session.finish(pending, callback: query)
+        return await cloud?.signedIn(player, withNonce: nonce != nil) ?? true
+    }
+
+    /// Shows the sheet and waits for what it brings.
+    private func callback(to pending: PendingSignIn) async throws -> [String: String] {
         let loopback = Loopback(expecting: pending.state)
         try await loopback.start()
         defer { loopback.stop() }
         open(pending.url, loopback: loopback)
-        let query: [String: String]
-        do {
-            query = try await loopback.callback(timeout: .seconds(600))
-        } catch {
-            closeSheet()
-            throw error
-        }
-        closeSheet()
-        let player = try await session.finish(pending, callback: query)
-        return await cloud?.signedIn(player, withNonce: nonce != nil) ?? true
+        defer { closeSheet() }
+        return try await loopback.callback(timeout: .seconds(600))
     }
 
     private func open(_ url: URL, loopback: Loopback) {

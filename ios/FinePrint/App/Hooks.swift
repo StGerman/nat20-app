@@ -40,6 +40,18 @@ enum Hooks {
         return address.map { LobbyClient($0) }
     }
 
+    /// The token endpoint: a UI test names its own on this machine. With one a sign-in shows no sheet.
+    static func tokens() -> TokenClient {
+        tokenEndpoint.map { TokenClient(endpoint: $0) } ?? TokenClient()
+    }
+
+    /// What the sheet would have brought, in a UI test with a token endpoint of its own.
+    static func callback(to pending: PendingSignIn) -> [String: String]? {
+        tokenEndpoint == nil ? nil : ["state": pending.state, "code": "uitest", "client_id": "uitest"]
+    }
+
+    private static var tokenEndpoint: URL? { testing ? value("-uitest-tokens").flatMap(URL.init(string:)) : nil }
+
     /// Where the stories are kept: the app's own folder, or an empty one of its own under a UI test.
     static func stories() -> StoryFolder {
         if testing { return StoryFolder(URL.temporaryDirectory.appending(path: "stories-\(UUID().uuidString)")) }
@@ -53,6 +65,7 @@ enum Hooks {
                 var values: [SecretKey: String] = [:]
                 if signedIn { values[.refresh] = "uitest" }
                 if value("-uitest-lobby") != nil { values[.account] = "uitest" }
+                if tokenEndpoint != nil { (values[.clientId], values[.player]) = ("uitest", "ann") }
                 if let lastTable { values[.lastTable] = lastTable }
                 return MemoryStore(values)
             }

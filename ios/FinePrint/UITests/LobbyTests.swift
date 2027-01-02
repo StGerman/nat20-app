@@ -84,7 +84,7 @@ final class LobbyTests: AppTestCase {
 }
 
 /// The lobby on 127.0.0.1: one story to begin, one hero of the player's own, and `table` for whoever opens one.
-private final class FakeLobby: @unchecked Sendable {
+final class FakeLobby: @unchecked Sendable {
     private let listener: NWListener
     private let queue = DispatchQueue(label: "fake-lobby")
     private var asked: [String] = []
@@ -94,9 +94,16 @@ private final class FakeLobby: @unchecked Sendable {
     private var begun: Bool
     /// It knows the player's account.
     private var knows = true
+    /// Who signs in next with ChatGPT, whose token endpoint this is too: Ann, who is here already, or Ben.
+    private let next: Player
 
-    init(table: String?, begun: Bool = false) throws {
-        (self.table, self.begun) = (table, begun)
+    enum Player: String {
+        case ann = "eyJzdWIiOiJhbm4ifQ"
+        case ben = "eyJzdWIiOiJiZW4ifQ"
+    }
+
+    init(table: String?, begun: Bool = false, next: Player = .ann) throws {
+        (self.table, self.begun, self.next) = (table, begun, next)
         listener = try NWListener(using: .tcp, on: .any)
         let ready = DispatchSemaphore(value: 0)
         listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
@@ -141,6 +148,7 @@ private final class FakeLobby: @unchecked Sendable {
 
     private func answer(_ request: String) -> (Int, String) {
         let path = request.split(separator: " ").dropFirst().first ?? ""
+        if let answer = signIn(request, path) { return answer }
         if !knows { return (401, #"{"code":"no_account","message":"No account."}"#) }
         if path.hasPrefix("/adventures") {
             return (
@@ -170,5 +178,19 @@ private final class FakeLobby: @unchecked Sendable {
             return (200, !begun ? #"{"stories":[]}"# : #"{"stories":[\#(one)]}"#)
         }
         return (404, #"{"code":"not_found","message":"No such picture."}"#)
+    }
+
+    /// The sign-in the phone had is refused, and the next one is `next`'s, with the stories they have here.
+    private func signIn(_ request: String, _ path: Substring) -> (Int, String)? {
+        switch path {
+        case "/token" where request.contains("grant_type=authorization_code"):
+            return (200, #"{"access_token":"A","refresh_token":"R","expires_in":3600,"id_token":"h.\#(next.rawValue).s"}"#)
+        case "/token": return (400, #"{"error":"invalid_grant"}"#)
+        case "/nonce": return (200, #"{"nonce":"N","expires_in_s":600}"#)
+        case "/signup":
+            if next == .ben { begun = false }
+            return (200, #"{"account_token":"\#(next)"}"#)
+        default: return nil
+        }
     }
 }

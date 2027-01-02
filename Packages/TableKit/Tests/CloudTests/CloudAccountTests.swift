@@ -127,6 +127,18 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
         #expect(await !account.isOpen)
     }
 
+    @Test func anAccountDeletedLateLeavesTheNextPlayersAlone() async throws {
+        try store.set(.account, "T1")
+        let account = try account()
+        FakeLobby.answer { [store] _ in
+            try? store.set(.account, "T2")
+            return (200, #"{"done":true}"#)
+        }
+        try await account.delete()
+        #expect(store.get(.account) == "T2")
+        #expect(FakeLobby.heard == ["DELETE /account Bearer T1"])
+    }
+
     @Test func aStoryTheLobbyNoLongerHasIsDeletedAlready() async throws {
         try store.set(.account, "T1")
         let account = try account()

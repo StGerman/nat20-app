@@ -31,10 +31,12 @@ final class AppFlow {
     private(set) var chooser: Chooser?
     /// How many stories in the cloud were deleted here: a list asked for before the last of them is old.
     private var deleted = 0
+    /// How many players have left this phone: what was begun for one before the last is not done to the next.
+    private var gone = 0
 
     init(store: SecretStore = Hooks.store()) {
         let cloud = Hooks.lobby().map { CloudAccount(store: store, lobby: $0) }
-        account = Account(session: SignInSession(store: store), cloud: cloud, models: Hooks.models())
+        account = Account(session: SignInSession(store: store, tokens: Hooks.tokens()), cloud: cloud, models: Hooks.models())
         chooser = cloud.map { Chooser(cloud: $0) }
         Self.forgetOldLink(store: store)
         shelf = Shelf(store: store, folder: Hooks.stories())
@@ -187,6 +189,7 @@ final class AppFlow {
     /// Nothing of the player's cloud stays: no table or story on its way sits the next one down, and no list or page
     /// shows them another's stories and heroes.
     private func letGoOfPlayer() {
+        gone += 1
         if table?.cloud != nil { leave() }
         back.forget()
         chooseAnew()
@@ -201,8 +204,9 @@ final class AppFlow {
     /// The player deleted the account: nothing of it stays on the phone. Throws when the lobby did not answer.
     func deleteAccount() async throws {
         guard let cloud = account.cloud else { return }
+        let before = gone
         try await cloud.delete()
-        signOut()
+        if before == gone { signOut() }
     }
 
     /// The player took a story off the list.

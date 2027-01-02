@@ -49,14 +49,14 @@ final class FakeTable: @unchecked Sendable {
         frames = lines.compactMap(Self.frame)
     }
 
-    /// Starts listening and returns the link that sits at this table.
-    func start() throws -> String {
+    /// Starts listening and returns the link that sits at this table, and carries its calls with `relay`.
+    func start(relay: Bool = false) throws -> String {
         let ready = DispatchSemaphore(value: 0)
         listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
         listener.newConnectionHandler = { [weak self] connection in self?.serve(connection) }
         listener.start(queue: queue)
         guard ready.wait(timeout: .now() + 5) == .success, let port = listener.port?.rawValue else { throw FakeTableError.noPort }
-        return "fineprint://table?host=127.0.0.1&port=\(port)&token=\(token)"
+        return "fineprint://table?host=127.0.0.1&port=\(port)&token=\(token)" + (relay ? "&relay=\(token)" : "")
     }
 
     /// Sends more messages, as a tape writes them, to the seat that is already here.
@@ -77,6 +77,13 @@ final class FakeTable: @unchecked Sendable {
             connections.forEach { $0.cancel() }
             connections = []
         }
+    }
+
+    /// The phone's relay, which tries again until it is welcomed, is given a model call when it next connects. The
+    /// seat must be here already.
+    func calls() {
+        let frames = [#"{"message":{"type":"welcome"}}"#, #"{"message":{"type":"call","id":"c1","body":{}}}"#]
+        queue.sync { self.frames = frames.compactMap { Self.frame(Data($0.utf8)) } }
     }
 
     /// Silent, the table takes a seat and tells it nothing: one on its way that is not here yet.
