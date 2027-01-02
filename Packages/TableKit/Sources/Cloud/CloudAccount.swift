@@ -23,6 +23,13 @@ public actor CloudAccount {
         try store.set(.account, made.accountToken)
     }
 
+    /// Somebody has just signed in with ChatGPT. The token on the phone may be another player's, so it goes, and
+    /// theirs comes from a sign-up; with no `player`, or no answer, the app asks for a sign-in again.
+    public func signedIn(_ player: SignedInAs?) async {
+        forget()
+        if let player { try? await signUp(player) }
+    }
+
     /// Forgets the account on this phone; its stories stay in the cloud.
     public func forget() { try? store.set(.account, nil) }
 

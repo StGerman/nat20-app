@@ -29,6 +29,8 @@ final class AppFlow {
     let back = GoingBack()
     /// The page to begin a story in the cloud, for the player who is signed in; nil where there is no lobby.
     private(set) var chooser: Chooser?
+    /// How many stories in the cloud were deleted here: a list asked for before the last of them is old.
+    private var deleted = 0
 
     init(store: SecretStore = Hooks.store()) {
         let cloud = Hooks.lobby().map { CloudAccount(store: store, lobby: $0) }
@@ -36,6 +38,7 @@ final class AppFlow {
         chooser = cloud.map { Chooser(cloud: $0) }
         Self.forgetOldLink(store: store)
         shelf = Shelf(store: store, folder: Hooks.stories())
+        account.signedInAnew = { [weak self] in self?.signedIn() }
     }
 
     /// At a table the player stays there signed out, under the notice (spec §5.1); elsewhere the link
@@ -146,10 +149,10 @@ final class AppFlow {
 
     /// The cloud stories as the lobby has them now; with no answer the list stays as the phone keeps it.
     func refresh() async {
-        let asked = chooser
+        let (asked, before) = (chooser, deleted)
         // What was asked for a player who has signed out since is nobody's, and a story on its way keeps its page.
         guard asked?.back.opening != true, let cloud = account.cloud, let told = try? await cloud.stories(),
-            await cloud.isOpen, asked === chooser, asked?.back.opening != true
+            await cloud.isOpen, asked === chooser, asked?.back.opening != true, before == deleted
         else { return }
         var stories = told.map(Story.init)
         // One that is gone stays until the player takes it off: its page says so.
@@ -160,6 +163,7 @@ final class AppFlow {
     /// The player deleted a story in the cloud: it leaves the list when it is gone there. False when it is not.
     func delete(_ id: Story.ID) async -> Bool {
         guard (try? await account.cloud?.deleteStory(id)) != nil else { return false }
+        deleted += 1
         takeOff(id)
         return true
     }
@@ -170,11 +174,21 @@ final class AppFlow {
         if table?.cloud != nil { leave() }
         // Nor does a story on its way sit the next player down, or the page show them another's heroes.
         back.forget()
-        chooser?.back.forget()
-        chooser = account.cloud.map { Chooser(cloud: $0) }
+        chooseAnew()
         (choosing, scanning) = (false, false)
         shelf.agree(with: [])
         account.signOut()
+    }
+
+    /// Whoever signed in may be another player: the page shows no heroes of the last one, and asks for no sign-in.
+    private func signedIn() {
+        chooseAnew()
+        if back.trouble == .nobody { back.forget() }
+    }
+
+    private func chooseAnew() {
+        chooser?.back.forget()
+        chooser = account.cloud.map { Chooser(cloud: $0) }
     }
 
     /// The player deleted the account: nothing of it stays on the phone. Throws when the lobby did not answer.

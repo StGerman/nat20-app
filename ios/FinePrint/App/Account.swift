@@ -21,6 +21,8 @@ final class Account {
     let cloud: CloudAccount?
     /// The models the sign-in offers, for the Narrator's in Settings.
     let models: ModelList
+    /// Hears that somebody signed in, maybe another player than before.
+    var signedInAnew: @MainActor () -> Void = {}
     private var sheet: ASWebAuthenticationSession?
     /// The sheet holds its context provider weakly, so the account keeps it.
     private var anchor: SheetAnchor?
@@ -48,6 +50,7 @@ final class Account {
             do {
                 try await run()
                 await models.forget()
+                signedInAnew()
                 status = .signedIn
             } catch LoopbackError.ended(Self.closed) {
                 // The player closed the sheet: no failure, the screen returns to its first state (spec S2).
@@ -93,7 +96,7 @@ final class Account {
         }
         closeSheet()
         let player = try await session.finish(pending, callback: query)
-        if let player, nonce != nil { try? await cloud?.signUp(player) }
+        await cloud?.signedIn(nonce == nil ? nil : player)
     }
 
     private func open(_ url: URL, loopback: Loopback) {

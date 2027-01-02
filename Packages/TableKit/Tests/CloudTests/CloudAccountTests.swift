@@ -75,6 +75,21 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
         #expect(FakeLobby.heard == ["GET /nonce ", "POST /signup ", "GET /stories Bearer T1"])
     }
 
+    @Test func aSignInLeavesNoOtherPlayersToken() async throws {
+        let account = try account()
+        let player = SignedInAs(idToken: "ID", clientId: "C")
+        try store.set(.account, "another's")
+        FakeLobby.answer { _ in nil }
+        await account.signedIn(player)
+        #expect(await !account.isOpen)
+        try store.set(.account, "another's")
+        await account.signedIn(nil)
+        #expect(await !account.isOpen)
+        FakeLobby.answer { _ in (200, #"{"account_token":"T1"}"#) }
+        await account.signedIn(player)
+        #expect(store.get(.account) == "T1")
+    }
+
     @Test func aTokenTheLobbyDoesNotKnowIsForgotten() async throws {
         try store.set(.account, "old")
         let account = try account()
