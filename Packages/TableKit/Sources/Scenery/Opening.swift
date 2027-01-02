@@ -19,7 +19,7 @@
                 try Task.checkCancellation()
                 pictures[.art(path)] = try await packed(data, by: packing)
             }
-            if model.around.land != .indoors {
+            if !model.around.closed {
                 for own in Picture.Own.allCases {
                     try Task.checkCancellation()
                     guard let file = Bundle.module.url(forResource: own.rawValue, withExtension: "webp", subdirectory: "Land") else {

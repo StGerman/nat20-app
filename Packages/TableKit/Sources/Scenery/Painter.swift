@@ -89,7 +89,7 @@
 
         /// Draws the moment into `target`; the caller commits the buffer and shows the picture.
         public func draw(_ moment: Moment, into target: any MTLTexture, with buffer: any MTLCommandBuffer) {
-            let hour = Hour.of(moment.hour, in: place.model.around.land)
+            let hour = Hour.of(moment.hour, in: place.model.around)
             var scene = scene(moment, hour)
             castShadows(moment, &scene, buffer)
             if color?.width != target.width || color?.height != target.height {
@@ -186,13 +186,13 @@
             let lamps = place.model.lamps.prefix(4).map {
                 SIMD4(Float($0.atFt.xFt), Float($0.atFt.zFt), Float(-$0.atFt.yFt), Float($0.reachFt))
             }
-            let outside = place.model.around.land != .indoors
+            let (outside, inside) = (!place.model.around.closed, place.model.around.land == .indoors)
             let sunward = hour.sun / max((hour.sun * hour.sun).sum().squareRoot(), 1e-6)
             var scene = Scene(
                 eye: eye.matrix, sun: sun.matrix, from: SIMD4(Float(from.east), Float(from.up), Float(-from.north), eye.risen),
                 sunward: SIMD4(sunward, moment.wind.time),
                 sunlight: SIMD4(hour.sunlight, moment.darkTheme && !hour.dark ? 0.74 : 1), sky: SIMD4(hour.sky, moment.wind.gust),
-                ground: SIMD4(hour.ground, hour.lamps), mist: SIMD4(hour.mist, 0.1 * hour.haze), ends: centre,
+                ground: SIMD4(hour.ground, hour.lamps), mist: SIMD4(hour.mist, inside ? 0 : 0.1 * hour.haze), ends: centre,
                 land: [outside ? 0.085 * (0.6 + 0.4 * hour.haze) : 0, Float(lamps.count), 0, 0])
             scene.lamps = Lamps(Array(lamps))
             return scene
