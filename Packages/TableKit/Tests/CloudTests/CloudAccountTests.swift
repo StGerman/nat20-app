@@ -1,21 +1,37 @@
 import Foundation
 import SignIn
+import Synchronization
 import Testing
 
 @testable import Cloud
 
 /// The lobby in the test: each request is recorded and answered by `answer`.
 final class FakeLobby: URLProtocol, @unchecked Sendable {
-    nonisolated(unsafe) static var answer: (_ request: URLRequest) -> (Int, String)? = { _ in nil }
-    nonisolated(unsafe) static var heard: [String] = []
+    private struct Served {
+        var answer: @Sendable (_ request: URLRequest) -> (Int, String)? = { _ in nil }
+        var heard: [String] = []
+    }
+
+    private static let served = Mutex(Served())
+
+    static var heard: [String] { served.withLock { $0.heard } }
+
+    static func answer(_ answer: @escaping @Sendable (_ request: URLRequest) -> (Int, String)?) {
+        served.withLock { $0.answer = answer }
+    }
+
+    static func reset() { served.withLock { $0 = Served() } }
 
     override static func canInit(with request: URLRequest) -> Bool { request.url?.host == "lobby.test" }
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         let asked = [request.httpMethod ?? "", request.url?.path() ?? "", request.value(forHTTPHeaderField: "authorization") ?? ""]
-        Self.heard.append(asked.joined(separator: " "))
-        guard let (status, json) = Self.answer(request), let url = request.url,
+        let answer = Self.served.withLock { served in
+            served.heard.append(asked.joined(separator: " "))
+            return served.answer
+        }
+        guard let (status, json) = answer(request), let url = request.url,
             let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)
         else {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
@@ -33,7 +49,7 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
 @Suite(.serialized) struct CloudAccountTests {
     private let store = MemoryStore()
 
-    init() { FakeLobby.heard = [] }
+    init() { FakeLobby.reset() }
 
     private func account() throws -> CloudAccount {
         let configuration = URLSessionConfiguration.ephemeral
@@ -44,7 +60,7 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
 
     @Test func aSignUpKeepsTheTokenAndTheNextCallsCarryIt() async throws {
         let account = try account()
-        FakeLobby.answer = { request in
+        FakeLobby.answer { request in
             switch request.url?.path() {
             case "/nonce": (200, #"{"nonce":"N1","expires_in_s":600}"#)
             case "/signup": (200, #"{"account_token":"T1"}"#)
@@ -62,7 +78,7 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
     @Test func aTokenTheLobbyDoesNotKnowIsForgotten() async throws {
         try store.set(.account, "old")
         let account = try account()
-        FakeLobby.answer = { _ in (401, #"{"code":"no_account","message":"No account has this token."}"#) }
+        FakeLobby.answer { _ in (401, #"{"code":"no_account","message":"No account has this token."}"#) }
         await #expect(throws: LobbyFailure.refused(.noAccount)) { try await account.heroes() }
         #expect(await !account.isOpen)
         await #expect(throws: LobbyFailure.refused(.noAccount)) { try await account.heroes() }
@@ -72,10 +88,10 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
     @Test func anAccountIsForgottenHereOnlyOnceItIsGoneThere() async throws {
         try store.set(.account, "T1")
         let account = try account()
-        FakeLobby.answer = { _ in nil }
+        FakeLobby.answer { _ in nil }
         await #expect(throws: LobbyFailure.unreachable) { try await account.delete() }
         #expect(await account.isOpen)
-        FakeLobby.answer = { _ in (200, #"{"done":true}"#) }
+        FakeLobby.answer { _ in (200, #"{"done":true}"#) }
         try await account.delete()
         #expect(await !account.isOpen)
     }
@@ -83,9 +99,9 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
     @Test func aStoryTheLobbyNoLongerHasIsDeletedAlready() async throws {
         try store.set(.account, "T1")
         let account = try account()
-        FakeLobby.answer = { _ in (404, #"{"code":"no_story","message":"No such story."}"#) }
+        FakeLobby.answer { _ in (404, #"{"code":"no_story","message":"No such story."}"#) }
         try await account.deleteStory("s1")
-        FakeLobby.answer = { _ in (502, "<html>") }
+        FakeLobby.answer { _ in (502, "<html>") }
         await #expect(throws: LobbyFailure.unreadable(status: 502)) { try await account.deleteStory("s1") }
     }
 }

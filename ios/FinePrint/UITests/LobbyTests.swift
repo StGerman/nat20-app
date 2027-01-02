@@ -49,6 +49,12 @@ final class LobbyTests: AppTestCase {
         let app = launch("-uitest-signed-in", "-uitest-lobby", lobby.address)
         XCTAssertTrue(app.buttons["stories.continue"].waitForExistence(timeout: patience))
         XCTAssertTrue(app.buttons["stories.new"].exists)
+        app.staticTexts["link.line"].press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: patience), "the only story can go too")
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(app.alerts.buttons["Delete"].waitForExistence(timeout: patience))
+        app.alerts.buttons["Delete"].tap()
+        XCTAssertTrue(app.buttons["new.begin"].waitForExistence(timeout: patience))
     }
 
     func testANewHeroIsMadeFirst() throws {
@@ -154,6 +160,10 @@ private final class FakeLobby: @unchecked Sendable {
             guard let table else { return (503, #"{"code":"host_busy","message":"As many tables run as may."}"#) }
             begun = true
             return (200, #"{"story":"s1","link":"\#(table)"}"#)
+        }
+        if path == "/stories/s1", request.hasPrefix("DELETE") {
+            begun = false
+            return (200, #"{"id":"s1"}"#)
         }
         if path == "/stories" {
             let one = #"{"id":"s1","title":"The Silent Mill","hero":"Bren","language":"en","last_played":"2027-01-01T20:00:00Z"}"#

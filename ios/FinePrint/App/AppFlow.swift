@@ -132,6 +132,8 @@ final class AppFlow {
     /// Begins what is picked on the New story page: a story, or a visit to the arrivals book.
     func begin() {
         guard let chooser, let asked = chooser.asking else { return }
+        // The first story is on the list before its table is on the screen: the page waits for that.
+        choosing = true
         chooser.back.start(nil) { [account, shelf, cloud = chooser.cloud] in
             try await TableStore(cloud.open(asked), account: account, shelf: shelf)
         } arrived: { [weak self] in

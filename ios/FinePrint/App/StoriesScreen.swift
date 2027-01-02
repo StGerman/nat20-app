@@ -55,6 +55,8 @@ struct StoriesScreen: View {
                     StoryHead(
                         name: name(story), line: line(story), busy: opening, drawing: drawing)
                 }
+                .contentShape(Rectangle())
+                .contextMenu { letGo(of: story) }
                 .padding(.horizontal, 8)
                 if !alone { going(story) }
                 if !others.isEmpty || flow.shelf.lastTable != nil { list(others) }
@@ -203,10 +205,13 @@ struct StoriesScreen: View {
         } action: {
             flow.goBack(to: story.id)
         }
-        .contextMenu {
-            Button(story.cloud ? cloud.delete : words.takeOff, systemImage: "trash", role: .destructive) { leaving = story }
-        }
+        .contextMenu { letGo(of: story) }
         .accessibilityIdentifier("stories.line")
+    }
+
+    private func letGo(of story: Story) -> some View {
+        Button(story.cloud ? cloud.delete : words.takeOff, systemImage: "trash", role: .destructive) { leaving = story }
+            .disabled(opening)
     }
 
     /// When it was played; a story on a Mac says so, as a Mac may sleep.
