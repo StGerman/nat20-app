@@ -173,9 +173,9 @@ final class AppFlow {
     /// To a player who signed in meanwhile the answer is nothing.
     func delete(_ id: Story.ID) async -> Bool {
         let before = gone
-        let answer = try? await account.cloud?.deleteStory(id)
+        let done = (try? await account.cloud?.deleteStory(id)) != nil
         guard before == gone else { return true }
-        guard answer != nil else { return false }
+        guard done else { return false }
         deleted += 1
         takeOff(id)
         return true
