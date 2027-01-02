@@ -15,6 +15,8 @@ struct Land {
     private var frame: Wire.SeatPlanFrame { model.frameFt }
     /// How far the land goes: past the last mist.
     private static let reach = 300.0
+    /// How wide open water's shore is drawn, in feet: the creek's picture, a fifth of it its bank.
+    private static let bank = 10.0
 
     mutating func build(into mesh: inout Mesh) {
         // A room's sheet is clear past its walls, and the dark behind shows through.
@@ -45,24 +47,73 @@ struct Land {
         mesh.flat(east, north, -0.04, ((east.0 / feet, east.1 / feet), (north.0 / feet, north.1 / feet)), brush)
     }
 
-    /// A road or a water going on from where it crosses the edge; its picture is twice as long as wide.
+    /// A road or a water going on from where it crosses the edge; its picture is twice as long as wide. A water
+    /// as wide as the edge is open water, which has no far bank.
     private func run(_ run: Wire.SeatRun, into mesh: inout Mesh) {
+        let open = openWater(run)
+        if let bank = open == nil ? run : bank(run) { strip(bank, into: &mesh) }
+        guard let open, let (east, north) = past(run.edge, open, Self.reach) else { return }
+        // The sheet's own water is laid from its upper left corner, and this goes on from it.
+        let feet = 32.0, brush = Mesh.Brush(picture: .own(.sea), mode: .strip, casts: false, shade: .none, flat: true)
+        func over(_ range: Mesh.Range, _ from: Double) -> Mesh.Range { ((range.0 - from) / feet, (range.1 - from) / feet) }
+        mesh.flat(east, north, -0.01, (over(east, frame.westFt), over(north, frame.northFt)), brush)
+    }
+
+    private func strip(_ run: Wire.SeatRun, into mesh: inout Mesh) {
         // The picture runs from south to north.
         let turned = run.edge == .east || run.edge == .west
         let brush = Mesh.Brush(
             picture: .own(run.kind == .water ? .creek : .road), mode: .strip, casts: false, shade: .none, flat: true, turned: turned)
         let wide = max(run.toFt - run.fromFt, 1)
         // The picture's soft sides lie outside the road, so that they meet the grass.
-        let (low, high) = (run.fromFt - wide * 0.08, run.toFt + wide * 0.08)
-        let (long, under) = (Self.reach / 2, Self.melts)
-        let copies = long / (wide * 2)
-        switch run.edge {
-        case .north: mesh.flat((low, high), (frame.northFt - under, frame.northFt - under + long), -0.02, ((0, 1), (0, copies)), brush)
-        case .south: mesh.flat((low, high), (frame.southFt + under - long, frame.southFt + under), -0.02, ((0, 1), (0, copies)), brush)
-        case .east: mesh.flat((frame.eastFt - under, frame.eastFt - under + long), (low, high), -0.02, ((0, copies), (0, 1)), brush)
-        case .west: mesh.flat((frame.westFt + under - long, frame.westFt + under), (low, high), -0.02, ((0, copies), (0, 1)), brush)
-        case .unknown: break
+        let soft = (run.fromFt - wide * 0.08, run.toFt + wide * 0.08)
+        guard let (east, north) = past(run.edge, soft, Self.reach / 2) else { return }
+        let copies = Self.reach / 2 / (wide * 2)
+        mesh.flat(east, north, -0.02, turned ? ((0, copies), (0, 1)) : ((0, 1), (0, copies)), brush)
+    }
+
+    /// The land past an edge, between two points along it; it begins a little inside, under the melting sheet.
+    private func past(_ edge: Wire.SeatEdge, _ along: Mesh.Range, _ long: Double) -> (east: Mesh.Range, north: Mesh.Range)? {
+        let under = Self.melts
+        switch edge {
+        case .north: return (along, (frame.northFt - under, frame.northFt - under + long))
+        case .south: return (along, (frame.southFt + under - long, frame.southFt + under))
+        case .east: return ((frame.eastFt - under, frame.eastFt - under + long), along)
+        case .west: return ((frame.westFt + under - long, frame.westFt + under), along)
+        case .unknown: return nil
         }
+    }
+
+    /// An edge's two corners, from west to east or from south to north, and which edge each leads to.
+    private func corners(_ edge: Wire.SeatEdge) -> (low: (Double, Wire.SeatEdge), high: (Double, Wire.SeatEdge)) {
+        edge == .east || edge == .west
+            ? ((frame.southFt, .south), (frame.northFt, .north)) : ((frame.westFt, .west), (frame.eastFt, .east))
+    }
+
+    private func covers(_ run: Wire.SeatRun) -> Bool {
+        let ends = corners(run.edge)
+        return run.kind == .water && run.fromFt <= ends.low.0 && run.toFt >= ends.high.0
+    }
+
+    /// From where to where along the edge a water is open: all along it, or from its bank on round the corner
+    /// of an edge that is open water. A creek or a road is never that.
+    private func openWater(_ run: Wire.SeatRun) -> Mesh.Range? {
+        if covers(run) { return (-Self.reach, Self.reach) }
+        guard run.kind == .water else { return nil }
+        let ends = corners(run.edge), soft = Self.bank * 0.2
+        let open = model.around.runs.filter(covers).map(\.edge)
+        if run.fromFt <= ends.low.0, open.contains(ends.low.1) { return (-Self.reach, run.toFt - soft) }
+        if run.toFt >= ends.high.0, open.contains(ends.high.1) { return (run.fromFt + soft, Self.reach) }
+        return nil
+    }
+
+    /// The side of open water that is its shore, as wide as the creek's picture needs for a bank; none where
+    /// the water is as wide as the edge.
+    private func bank(_ run: Wire.SeatRun) -> Wire.SeatRun? {
+        if covers(run) { return nil }
+        let low = run.fromFt <= corners(run.edge).low.0
+        let (from, to) = low ? (max(run.fromFt, run.toFt - Self.bank), run.toFt) : (run.fromFt, min(run.toFt, run.fromFt + Self.bank))
+        return .init(edge: run.edge, fromFt: from, kind: run.kind, toFt: to)
     }
 
     // MARK: Standing
@@ -99,7 +150,8 @@ struct Land {
                 case .west: (north, frame.westFt - east)
                 case .unknown: (0, -1)
                 }
-            return past > -room && along > run.fromFt - room && along < run.toFt + room
+            let (from, to) = openWater(run) ?? (run.fromFt, run.toFt)
+            return past > -room && along > min(from, run.fromFt) - room && along < max(to, run.toFt) + room
         }
     }
 
@@ -172,6 +224,7 @@ struct Land {
         for solid in model.solids {
             switch solid {
             case .house(let house): atCorners(house.footprintFt, into: &tufts)
+            case .box(let box) where !stands(box): continue
             case .box(let box): atCorners(box.footprintFt, into: &tufts)
             case .line(let line):
                 for (one, two) in zip(line.pointsFt, line.pointsFt.dropFirst()) where one.count == 2 && two.count == 2 {
@@ -186,6 +239,14 @@ struct Land {
             }
         }
         return tufts
+    }
+
+    /// Whether a thing has stood long enough for grass: not one a hand sets down, a lantern, and not one on
+    /// wheels or legs, whose sides are cut from their picture.
+    private func stands(_ box: Wire.SeatSolid.BoxBody) -> Bool {
+        let spots = box.footprintFt.compactMap(Solids.spot), (easts, norths) = (spots.map(\.east), spots.map(\.north))
+        let wide = max((easts.max() ?? 0) - (easts.min() ?? 0), (norths.max() ?? 0) - (norths.min() ?? 0))
+        return wide >= 1.2 && model.skins[box.skin]?.cut != true
     }
 
     private mutating func atCorners(_ outline: [[Double]], into tufts: inout [Tuft]) {
