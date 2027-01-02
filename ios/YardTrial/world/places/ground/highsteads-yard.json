@@ -1,0 +1,9 @@
+{
+  "_comment": "What lies where under the farmyard (tools/ground/bake.py). Points are [east, north] in feet, as in highsteads_yard.json.",
+  "seed": 51,
+  "base": "grass",
+  "areas": [
+    {"kind": "earth", "outline_ft": [[-38, 12], [-2, 12], [4, 20], [9, 20], [10, 9], [37, 8], [36, -10], [20, -13], [-36, -12]], "stones": 0.1, "worn_ft": [[[-20, 11], [0, 0]], [[20, 9], [2, -1]]]},
+    {"kind": "road", "line_ft": [[2, -2.4], [16, -3], [32, -5.4], [44, -9], [55, -13]], "width_ft": 8}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "_comment": "What lies where under the fair ground and the quay (tools/ground/bake.py). Points are [east, north] in feet, as in wendmouth_quay.json.",
+  "seed": 53,
+  "base": "grass",
+  "areas": [
+    {"kind": "earth", "outline_ft": [[-26, -9], [-10, -12], [6, -14], [24, -12], [28, -4], [41, -4], [41, 24], [-24, 24]], "stones": 0.1, "worn_ft": [[[-25, 0], [0, 0], [40, -10]], [[0, 0], [15, 7]]]},
+    {"kind": "road", "line_ft": [[-40, 0], [-24, 0], [0, -1], [14, -3], [28, -7.6], [41, -10]], "width_ft": 9},
+    {"kind": "mud", "outline_ft": [[42, -36], [56, -36], [56, 36], [42, 36]]}
+  ]
+}

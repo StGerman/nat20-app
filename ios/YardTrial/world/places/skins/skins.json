@@ -51,5 +51,17 @@
   "window": {"file": "window.webp"},
   "half_wheel": {"file": "half-wheel.webp", "cut": true},
   "bed_side": {"file": "bed-side.webp", "cut": true},
-  "cart_floor": {"file": "cart-floor.webp", "span_ft": 4}
+  "cart_floor": {"file": "cart-floor.webp", "span_ft": 4},
+  "cot": {"file": "cot.webp"},
+  "cot_turned": {"file": "cot-turned.webp"},
+  "bars": {"file": "bars.webp", "cut": true},
+  "sheet": {"file": "sheet.webp", "cut": true},
+  "drain_mouth": {"file": "drain-mouth.webp", "cut": true},
+  "grating": {"file": "grating.webp"},
+  "trestles": {"file": "trestles.webp", "cut": true},
+  "stall_top": {"file": "stall-top.webp"},
+  "small_boat": {"file": "small-boat.webp"},
+  "sailcloth": {"file": "sailcloth.webp"},
+  "straw_bins": {"file": "straw-bins.webp"},
+  "crate": {"file": "crate.webp"}
 }

@@ -1,0 +1,15 @@
+{
+  "_comment": "What lies where under the beast ship's hold (tools/ground/bake.py). Points are [east, north] in feet, as in beast_ship_hold.json.",
+  "seed": 45,
+  "base": "dark",
+  "areas": [
+    {"kind": "boards", "outline_ft": [[-20, -7], [-23, 20], [-22, 44], [-15, 62], [15, 62], [22, 44], [23, 20], [20, -7]], "board_ft": 1.3},
+    {"kind": "straw", "outline_ft": [[-15, 5], [-3, 5], [-3, 17], [-15, 17]], "share": 0.9},
+    {"kind": "straw", "outline_ft": [[3, 5], [15, 5], [15, 17], [3, 17]], "share": 0.9},
+    {"kind": "straw", "outline_ft": [[-20, 25], [-4, 25], [-4, 43], [-20, 43]], "share": 0.9},
+    {"kind": "straw", "outline_ft": [[4, 25], [20, 25], [20, 43], [4, 43]], "share": 0.9},
+    {"kind": "straw", "outline_ft": [[-14, 46], [14, 46], [14, 60], [-14, 60]], "share": 0.9},
+    {"kind": "straw", "outline_ft": [[-18, -5], [18, -5], [18, 20], [-18, 20]], "share": 0.12},
+    {"kind": "straw", "outline_ft": [[-4, 22], [4, 22], [4, 45], [-4, 45]], "share": 0.25}
+  ]
+}

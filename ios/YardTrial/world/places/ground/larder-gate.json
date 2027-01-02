@@ -1,0 +1,11 @@
+{
+  "_comment": "What lies where under the Larder's gate (tools/ground/bake.py). Points are [east, north] in feet, as in larder_gate.json.",
+  "seed": 41,
+  "base": "grass",
+  "areas": [
+    {"kind": "floor", "outline_ft": [[-52, 6], [52, 6], [52, 44.5], [-52, 44.5]], "stones": 0.95},
+    {"kind": "road", "line_ft": [[-52, -24], [52, -24]], "width_ft": 7},
+    {"kind": "road", "line_ft": [[0, -24], [0, 8]], "width_ft": 8},
+    {"kind": "ditch", "line_ft": [[42, 3.6], [42.4, -6], [45, -16], [46, -28]], "width_ft": 1.6}
+  ]
+}
