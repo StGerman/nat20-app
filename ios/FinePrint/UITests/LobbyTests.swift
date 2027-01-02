@@ -109,6 +109,25 @@ final class LobbyTests: AppTestCase {
         keep(app, "a visit lost")
     }
 
+    func testWhatIsPickedStaysWhileItsStoryOpens() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        let lobby = try FakeLobby(table: try table.start())
+        defer {
+            table.stop()
+            lobby.stop()
+        }
+        let app = launch("-uitest-signed-in", "-uitest-lobby", lobby.address)
+        XCTAssertTrue(app.buttons["new.story"].firstMatch.waitForExistence(timeout: patience))
+        lobby.refusesHeroes()
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        app.buttons["new.begin"].tap()
+        XCTAssertTrue(settles { lobby.refused }, "the page asked again as it came back")
+        XCTAssertFalse(app.buttons["new.story"].firstMatch.waitForNonExistence(timeout: 2), "what was picked stays")
+        lobby.opensWhatWaits()
+        XCTAssertTrue(readToTheMoves(app))
+    }
+
     func testALobbyThatDoesNotAnswerIsSaid() throws {
         let app = launch("-uitest-signed-in", "-uitest-lobby", "http://127.0.0.1:9")
         XCTAssertTrue(app.staticTexts["new.note"].waitForExistence(timeout: patience))
@@ -131,6 +150,10 @@ final class FakeLobby: @unchecked Sendable {
     /// And a second one, whose deletion is answered only while the first is on its way to the screen.
     private var two: Bool
     private var held: (() -> Void)?
+    /// The next question for the heroes is refused once a story is asked for, whose answer waits in `held`.
+    private var refusing = false
+    private var refusal: (() -> Void)?
+    private var refusals = 0
     /// It knows the player's account.
     private var knows = true
     /// Who signs in next with ChatGPT, whose token endpoint this is too: Ann, who is here already, or Ben.
@@ -162,6 +185,17 @@ final class FakeLobby: @unchecked Sendable {
     /// The player's account is gone here.
     func forget() { queue.sync { knows = false } }
 
+    func refusesHeroes() { queue.sync { refusing = true } }
+
+    var refused: Bool { queue.sync { refusals > 0 } }
+
+    func opensWhatWaits() {
+        queue.sync {
+            held?()
+            (held, refusing) = (nil, false)
+        }
+    }
+
     func stop() { listener.cancel() }
 
     private func serve(_ connection: NWConnection) {
@@ -187,7 +221,10 @@ final class FakeLobby: @unchecked Sendable {
             let send = {
                 connection.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in connection.cancel() })
             }
-            if text.hasPrefix("DELETE /stories/s2") {
+            if refusing, text.hasPrefix("GET /heroes") || text.hasPrefix("POST /open") {
+                if text.hasPrefix("POST") { held = send } else { refusal = { self.refuse(connection) } }
+                if held != nil { refusal?() }
+            } else if text.hasPrefix("DELETE /stories/s2") {
                 held = send
             } else if let held, text.hasPrefix("POST /open") {
                 held()
@@ -197,6 +234,11 @@ final class FakeLobby: @unchecked Sendable {
                 send()
             }
         }
+    }
+
+    private func refuse(_ connection: NWConnection) {
+        refusals += 1
+        connection.send(content: Data("HTTP/1.1 500 X\r\nContent-Length: 0\r\n\r\n".utf8), completion: .idempotent)
     }
 
     private func answer(_ request: String) -> (Int, String) {
