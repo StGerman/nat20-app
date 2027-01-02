@@ -49,52 +49,34 @@ extension Diorama {
         public var box: CGRect
     }
 
-    /// The chips at their edges, the nearest first: one that would lie over another, or over what the page
-    /// `keeps` there, steps a row towards the middle. A chip wider than the page goes on in more rows.
+    /// How far a chip steps, the smallest step first.
+    private static let steps: [Double] = (0..<200).flatMap { (step: Int) -> [Double] in [Double(step * 4), Double(step * -4)] }
+
+    /// The chips at the edge, each as near to those it names as the page has room, the nearest first. It steps up
+    /// or down from there so as not to lie over another chip or over what the page `keeps`, and where it can not
+    /// over somebody in the view or a name. One wider than the page goes on in more rows: `size` is its one row.
     public func posted(
-        _ chips: [Chip], from eye: Eye, row: Double, keeps: [CGRect] = [], width: (Chip) -> Double
+        _ chips: [Chip], from eye: Eye, keeps: [CGRect] = [], names: [Name] = [], size: (Chip) -> CGSize
     ) -> [Posted] {
         let room = eye.clear.insetBy(dx: 8, dy: 8)
+        let seen = tokens.filter { whole($0, from: eye) }.map { eye.disc($0.lies) }
         return chips.reduce(into: []) { posted, chip in
-            let wide = width(chip)
-            let size = CGSize(width: min(wide, room.width), height: row * max(1, (wide / max(room.width, 1)).rounded(.up)))
-            let taken = keeps + posted.map(\.box)
-            let spots = chip.rows(size, in: room)
-            let box = spots.first { box in !taken.contains { $0.insetBy(dx: -4, dy: -3.9).intersects(box) } } ?? spots[0]
-            posted.append(Posted(chip: chip, box: box))
+            let (row, at) = (size(chip), eye.point(chip.to))
+            let high = row.height * max(1, (row.width / max(room.width, 1)).rounded(.up))
+            let size = CGSize(width: min(row.width, room.width), height: min(high, room.height))
+            let taken = (keeps + posted.map(\.box)).map { $0.insetBy(dx: -4, dy: -4) }
+            let first = CGRect(
+                x: min(max(at.x - size.width / 2, room.minX), room.maxX - size.width),
+                y: min(max(at.y - size.height / 2, room.minY), room.maxY - size.height), width: size.width, height: size.height)
+            let free = Self.steps.map { first.offsetBy(dx: 0, dy: $0) }.filter { box in
+                room.insetBy(dx: -0.01, dy: -0.01).contains(box) && !taken.contains { $0.intersects(box) }
+            }
+            let clear = free.first { box in
+                !seen.contains { $0.touches(box) } && !names.contains { $0.box.intersects(box) } && abs(box.minY - first.minY) <= 160
+            }
+            posted.append(Posted(chip: chip, box: clear ?? free.first ?? first))
         }
     }
-}
-
-extension Diorama.Chip {
-    /// Where it may stand: at its own edge or corner, then a row further in at a time.
-    fileprivate func rows(_ size: CGSize, in room: CGRect) -> [CGRect] {
-        let x =
-            switch way {
-            case 1, 2, 3: room.maxX - size.width
-            case 5, 6, 7: room.minX
-            default: room.midX - size.width / 2
-            }
-        let first =
-            switch way {
-            case 7, 0, 1: room.minY
-            case 3, 4, 5: room.maxY - size.height
-            default: room.midY - size.height / 2
-            }
-        let steps = (0..<40).flatMap { step in
-            switch way {
-            case 7, 0, 1: [Double(step)]
-            case 3, 4, 5: [-Double(step)]
-            default: step == 0 ? [0] : [Double(step), -Double(step)]
-            }
-        }
-        return steps.map { CGRect(origin: CGPoint(x: x, y: first + $0 * 12), size: size) }
-            .filter { $0.minY >= room.minY && $0.maxY <= room.maxY }.nonEmpty(CGRect(origin: CGPoint(x: x, y: first), size: size))
-    }
-}
-
-extension [CGRect] {
-    fileprivate func nonEmpty(_ last: CGRect) -> [CGRect] { isEmpty ? [last] : self }
 }
 
 extension Eye {

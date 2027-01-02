@@ -83,8 +83,11 @@ struct PlaceScene: View, Animatable {
     }
 
     private var posted: [Diorama.Posted] {
-        diorama.posted(diorama.chips(from: eye), from: eye, row: PlaceChips.row(nameSize), keeps: [button]) {
-            PlaceChips.width(Self.width(words.chip($0), nameSize), foe: $0.side == .foe, nameSize)
+        let chips = diorama.chips(from: eye)
+        guard !chips.isEmpty else { return [] }
+        let names = diorama.names(from: eye, lettering, taken: [button])
+        return diorama.posted(chips, from: eye, keeps: [button], names: names) {
+            PlaceChips.row(Self.width(words.chip($0), nameSize), foe: $0.side == .foe, nameSize)
         }
     }
 

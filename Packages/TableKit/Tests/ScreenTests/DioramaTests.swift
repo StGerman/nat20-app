@@ -96,7 +96,10 @@ import Testing
     /// A chip as wide as its names, over the button at the page's bottom right.
     private func posted(_ diorama: Diorama, _ eye: Eye) -> (chips: [Diorama.Posted], button: CGRect) {
         let button = CGRect(x: eye.page.width - 132, y: eye.clear.maxY - 52, width: 120, height: 44)
-        let chips = diorama.posted(diorama.chips(from: eye), from: eye, row: 32, keeps: [button]) { Double($0.names.count) * 7 + 90 }
+        let names = diorama.names(from: eye, lettering, taken: [button])
+        let chips = diorama.posted(diorama.chips(from: eye), from: eye, keeps: [button], names: names) {
+            CGSize(width: Double($0.names.count) * 7 + 90, height: 32)
+        }
         return (chips, button)
     }
 
