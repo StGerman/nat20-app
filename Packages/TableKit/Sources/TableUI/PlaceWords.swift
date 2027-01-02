@@ -33,5 +33,6 @@ struct PlaceWords {
         return "\(name), \(token.side == .you || token.side == .friend ? unconscious : lies)"
     }
 
-    func chip(_ chip: Diorama.Chip) -> String { "\(chip.names), \(chip.feet) \(feet)" }
+    /// The player's own has no feet to say.
+    func chip(_ chip: Diorama.Chip) -> String { chip.side == .you ? you : "\(chip.names), \(chip.feet) \(feet)" }
 }
