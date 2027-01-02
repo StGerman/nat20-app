@@ -179,6 +179,8 @@ struct YardDrawing: View {
                 HeedArrow(heed: heed, rim: face / 2, color: ring(token.cls)).position(at(token.x, token.y))
             }
             Portrait(handle: token.handle, kind: token.kind, name: token.name, size: face, art: art)
+                // With no portrait, the letter of whoever they are inside must not show through theirs.
+                .background(Theme.ground.opacity(token.changed?.inside == nil ? 0 : 1), in: Circle())
                 .overlay(Circle().strokeBorder(ring(token.cls), lineWidth: 2.5))
                 .opacity(gone ? 0.45 : 1)
                 .position(at(token.x, token.y))

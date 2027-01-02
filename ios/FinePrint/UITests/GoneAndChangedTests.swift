@@ -14,11 +14,16 @@ final class GoneAndChangedTests: AppTestCase {
             let away = app.descendants(matching: .any)["where.away.phase_spider"]
             XCTAssertTrue(away.waitForExistence(timeout: patience))
             XCTAssertEqual(away.label, "Phase spider vanished, may come back")
-            for label in ["Kit, inside the cube", "Torva, twice the size", "Wolf, half the size"] {
-                let one = app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH[c] %@", label)).firstMatch
-                XCTAssertTrue(one.exists, label)
+            let yard = app.scrollViews["where.yard"]
+            for (name, word) in [("Torva", "twice the size"), ("Kit", "inside the cube"), ("Wolf", "half the size")] {
+                let one = app.descendants(matching: .any)
+                    .matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND label ENDSWITH[c] %@", name, word)).firstMatch
+                XCTAssertTrue(one.exists, "\(name), \(word)")
+                // The map opens on the player: Kit, the cube and the wolf stand past its right edge.
+                for _ in 0..<4 where !inView(one) { yard.swipeLeft(velocity: .slow) }
+                XCTAssertTrue(inView(one), name)
+                keep(app, "\(name) \(word), \(appearance)")
             }
-            keep(app, "gone and changed, \(appearance)")
             app.terminate()
         }
     }
@@ -35,6 +40,7 @@ final class GoneAndChangedTests: AppTestCase {
                 .firstMatch
             for _ in 0..<6 where !inView(sword) { sheet.swipeUp(velocity: .slow) }
             XCTAssertTrue(sword.label.contains("damaged"), sword.label)
+            keep(app, "a damaged sword in its row, \(appearance)")
             sword.tap()
             keep(app, "a damaged sword, \(appearance)")
             app.terminate()
