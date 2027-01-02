@@ -9,9 +9,10 @@ struct PlaceChips: View {
     let size: CGFloat
     let go: (GroundSpot) -> Void
 
-    /// How wide a chip with these words is, and how high with one row of them.
-    static func width(_ words: CGFloat, foe: Bool, _ size: CGFloat) -> CGFloat { words + size + 28 + (foe ? size + 4 : 0) }
-    static func row(_ size: CGFloat) -> CGFloat { max(32, size * 1.25 + 12) }
+    /// How large a chip with one row of words this wide is.
+    static func row(_ words: CGFloat, foe: Bool, _ size: CGFloat) -> CGSize {
+        CGSize(width: words + size + 28 + (foe ? size + 4 : 0), height: max(32, size * 1.25 + 12))
+    }
 
     var body: some View {
         ForEach(posted, id: \.chip.handles) { chip($0.chip, $0.box) }
