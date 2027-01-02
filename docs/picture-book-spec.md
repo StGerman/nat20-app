@@ -91,10 +91,11 @@ Who the player is, and which story (nat20-table CON-80, `docs/design/your-storie
 
 - **N1.** Each story offers its own hero first, if it has one, then the heroes the player made, then "New hero". A hero who is in another story, or who can't begin this one, stands there dimmed and says why.
 - **N2.** "Begin" opens a table of its own in the cloud and sits the player at it. With "New hero" the button reads "Make a hero" and opens the arrivals book; after it the player is back here with the new hero picked.
-- **N3.** What can go wrong is one line over the button: no connection, too many people playing, a sign-in owed once more. The button then tries again.
+- **N3.** What can go wrong is one line over the button: no connection, too many people playing, a sign-in owed once more, an app that is out of date. The button then tries again.
 - **N4.** A story in the cloud is kept in Your stories by the lobby's id; its link is never written down, since every opening has another. The lobby's list adds a story begun on another phone and takes away one deleted there. Deleting one asks first, for it is gone for good.
 - **N5.** At a cloud table that no longer answers the app asks the lobby to open the story again, 5 seconds after the last try and up to a minute apart, and goes on at the new table. A visit to the arrivals book is not kept: when its table is gone, the player is back on New story, which says so.
 - **N6.** The story is told in the language chosen in Settings, "As on the phone" by default: Russian when the phone's first language is Russian, else English. A story begun keeps its own.
+- **N7.** The cloud takes every change of the game by itself, so the app says which wires it was built with, and the lobby opens the newest table it can talk to (nat20-table CON-167). When there is none, or a newer app played the story last, a line says that the app is out of date.
 
 ### 5.4 Settings
 

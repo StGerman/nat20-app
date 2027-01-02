@@ -181,6 +181,7 @@ struct StoriesScreen: View {
         case .gone: story.cloud ? cloud.gone : words.gone
         case .noLobby: cloud.unreachable
         case .busy: cloud.busy
+        case .oldApp: cloud.oldApp
         case .nobody: cloud.signInAgain
         case nil: note(line: story)
         }
