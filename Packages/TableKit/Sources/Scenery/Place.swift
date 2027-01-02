@@ -1,5 +1,10 @@
 import Seat
 
+extension Wire.SeatAround {
+    /// A room with nothing past its walls but its own dark. One with water past its edges is a ship's hold.
+    var closed: Bool { land == .indoors && runs.isEmpty }
+}
+
 /// A place ready to be drawn: its faces and the shade on its ground.
 struct Place {
     let model: Wire.SeatModel
@@ -13,7 +18,7 @@ struct Place {
         var (mesh, land) = (Mesh(), Land(model: model, solids: solids))
         solids.build(into: &mesh)
         land.build(into: &mesh)
-        if model.around.land != .indoors { Land.mist(behind: model.frameFt, into: &mesh) }
+        if !model.around.closed { Land.mist(behind: model.frameFt, into: &mesh) }
         self.mesh = mesh
         shade = FootShade(model)
     }

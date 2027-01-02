@@ -33,8 +33,9 @@ struct Hour: Equatable {
     static let room = Hour(
         sun: [-0.35, 1, 0.4], light: (0xFFE3BE, 1.1), sky: (0xC9B9A2, 0x8A7C6B, 1.5), mist: (0x17130F, 0), lamps: 1, paper: 0x17130F)
 
-    static func of(_ hour: Wire.SeatHour, in land: Wire.SeatLand) -> Hour {
-        if land == .indoors { return room }
+    /// A hold is as dark as a room at any hour, and the sea round it is the night's.
+    static func of(_ hour: Wire.SeatHour, in around: Wire.SeatAround) -> Hour {
+        if around.land == .indoors { return around.closed ? room : night }
         switch hour {
         case .morning: return morning
         case .evening: return evening

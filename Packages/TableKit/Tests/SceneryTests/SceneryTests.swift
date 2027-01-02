@@ -136,12 +136,27 @@ import Testing
         let mesh = try place("indoors").mesh
         #expect(mesh.corners.count / Mesh.stride < 150)
         #expect(mesh.pieces.allSatisfy { if case .art = $0.picture { true } else { false } })
-        #expect(Hour.of(.day, in: .indoors) == .room && Hour.of(.night, in: .meadow) == .night)
+        let meadow = Wire.SeatAround(land: .meadow, runs: [])
+        #expect(Hour.of(.day, in: .init(land: .indoors, runs: [])) == .room && Hour.of(.night, in: meadow) == .night)
         // Its sheet is clear past the walls: the dark behind it is one colour, in both themes.
         #expect(mesh.pieces.last?.mode == .strip)
         let dark = Hour.room.backdrop(darkTheme: false)
         #expect(dark == Hour.room.backdrop(darkTheme: true))
         #expect(near(SIMD2(dark.x, dark.z), [0x17 / 255, 0x0F / 255]))
+    }
+
+    /// A room with water past all its edges is a ship's hold: the sea goes on round it, dark at any hour.
+    @Test func aHoldStandsInTheSea() throws {
+        let sides = [("north", -55, 52.5), ("south", -55, 52.5), ("west", -18, 62.5), ("east", -18, 62.5)]
+        let runs = sides.map { #"{"kind":"water","edge":"\#($0)","from_ft":\#($1),"to_ft":\#($2)}"# }.joined(separator: ",")
+        let hold = try Place(Yards.small("indoors", runs: runs), tall: [:])
+        let sea = corners(hold.mesh) { $0.picture == .own(.sea) }
+        #expect(sea.count == 24)
+        #expect(sea.map(\.at.x).min() == -351 && sea.map(\.at.x).max() == 348.5 && (sea.map { -$0.at.z }.max() ?? 0) > 300)
+        for other in [Picture.Own.meadow, .trees, .grass, .creek] {
+            #expect(!hold.mesh.pieces.contains { $0.mode != .mist && $0.picture == .own(other) })
+        }
+        #expect(Hour.of(.day, in: hold.model.around) == .night)
     }
 
     /// The stones round a well are boxes corner to corner: grass grows at a free corner, never in a joint.

@@ -3,7 +3,7 @@ import Seat
 
 /// What lies past the place's edge (docs/who-is-where-design.md §3, "Around the place"): the same land
 /// running on, with its roads and waters, trees in rows and mist between them, so that no far edge is
-/// seen. Nobody walks there. A room has nothing around it but the dark.
+/// seen. Nobody walks there. A room has nothing around it but the dark, and a ship's hold the sea.
 struct Land {
     let model: Wire.SeatModel
     let solids: Solids
@@ -20,8 +20,8 @@ struct Land {
 
     mutating func build(into mesh: inout Mesh) {
         // A room's sheet is clear past its walls, and the dark behind shows through.
-        guard model.around.land != .indoors else { return ground(into: &mesh, .strip) }
-        meadow(into: &mesh)
+        guard !model.around.closed else { return ground(into: &mesh, .strip) }
+        if model.around.land != .indoors { meadow(into: &mesh) }
         for run in model.around.runs { self.run(run, into: &mesh) }
         // Last of the flat ones: at its edge it melts into the land under it, and so no seam is seen.
         ground(into: &mesh, .strip)
@@ -191,7 +191,7 @@ struct Land {
     }
 
     private mutating func grass(into mesh: inout Mesh) {
-        guard model.around.land != .water else { return }
+        guard model.around.land != .water, model.around.land != .indoors else { return }
         let brush = Mesh.Brush(picture: .own(.grass), mode: .grass, casts: false, sway: 0.34)
         // The farthest first: a tuft's soft edges lie over what is behind it.
         for tuft in (meadowTufts() + tuftsAtFeet()).sorted(by: { $0.at.north > $1.at.north }) {
