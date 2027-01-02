@@ -29,6 +29,7 @@ jobs:
         if: always()
         with: { name: out, path: out }
   page:
+    if: false
     runs-on: xcode-27
     timeout-minutes: 40
     defaults: { run: { working-directory: ios/FinePrint } }
