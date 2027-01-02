@@ -27,8 +27,8 @@ final class AppFlow {
     let shelf: Shelf
     /// A story on its way back, or why it did not open.
     let back = GoingBack()
-    /// The page to begin a story in the cloud; nil where there is no lobby.
-    let chooser: Chooser?
+    /// The page to begin a story in the cloud, for the player who is signed in; nil where there is no lobby.
+    private(set) var chooser: Chooser?
 
     init(store: SecretStore = Hooks.store()) {
         let cloud = Hooks.lobby().map { CloudAccount(store: store, lobby: $0) }
@@ -134,8 +134,10 @@ final class AppFlow {
 
     /// The cloud stories as the lobby has them now; with no answer the list stays as the phone keeps it.
     func refresh() async {
-        guard chooser?.back.opening != true, let cloud = account.cloud, let told = try? await cloud.stories(),
-            await cloud.isOpen
+        let asked = chooser
+        // What was asked for a player who has signed out since is nobody's.
+        guard asked?.back.opening != true, let cloud = account.cloud, let told = try? await cloud.stories(),
+            await cloud.isOpen, asked === chooser
         else { return }
         shelf.agree(with: told.map(Story.init))
     }
@@ -151,6 +153,11 @@ final class AppFlow {
     /// on a Mac they stay, under the notice (spec §5.1).
     func signOut() {
         if table?.cloud != nil { leave() }
+        // Nor does a story on its way sit the next player down, or the page show them another's heroes.
+        back.forget()
+        chooser?.back.forget()
+        chooser = account.cloud.map { Chooser(cloud: $0) }
+        (choosing, scanning) = (false, false)
         shelf.agree(with: [])
         account.signOut()
     }
