@@ -20,16 +20,17 @@ final class Chooser {
 
     var asking: Lobby.OpenStory? { page?.asking(in: Preferences.languageOfStories, request: request) }
 
-    /// Asks the lobby what there is, each time the page comes up.
+    /// Asks the lobby what there is, each time the page comes up. An answer that comes after Begin changes nothing:
+    /// the page waits for the story with what was picked on it.
     func look() async {
         do {
             async let adventures = cloud.adventures(in: Words.isRussian ? .ru : .en)
             let (heroes, offered) = (try await cloud.heroes(), try await adventures)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, !back.opening else { return }
             page = page?.renewed(adventures: offered, heroes: heroes) ?? NewStory(adventures: offered, heroes: heroes)
             trouble = nil
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, !back.opening else { return }
             (page, trouble) = (nil, GoingBack.Trouble(error))
         }
     }
