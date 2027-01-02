@@ -17,12 +17,12 @@ struct PlaceWords {
     init(_ language: String) {
         let page = Words(language)
         table = TableWords(language)
-        (you, unconscious) = (page.text("ui.page.you"), page.text("ui.page.unconscious"))
+        (you, unconscious, walk) = (page.text("ui.page.you"), page.text("ui.page.unconscious"), page.text("ui.page.walk"))
         let own =
             language == "ru"
-            ? ["Сверху", "Сбоку", "Досюда дойдёшь за этот ход", "лежит", "фт"]
-            : ["From above", "From the side", "You can walk this far", "down", "ft"]
-        (fromAbove, fromSide, walk, lies, feet) = (own[0], own[1], own[2], own[3], own[4])
+            ? ["Сверху", "Сбоку", "лежит", "фт"]
+            : ["From above", "From the side", "down", "ft"]
+        (fromAbove, fromSide, lies, feet) = (own[0], own[1], own[2], own[3])
     }
 
     /// The name at a token, and "down" after it: of a foe the table says no more than that, of the player's own
