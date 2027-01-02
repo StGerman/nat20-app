@@ -123,6 +123,19 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
         #expect(await !account.signedIn(ben, withNonce: false), "a forgotten account is nobody's")
     }
 
+    @Test func aTableIsAskedForWithTheWiresThisAppSpeaks() async throws {
+        try store.set(.account, "T1")
+        let account = try account()
+        FakeLobby.answer { request in
+            request.url?.query() == "wires=\(Lobby.wires)"
+                ? (409, #"{"code":"other_build","message":"No table here speaks this app's wires and can open it."}"#)
+                : (200, #"{"link":"fineprint://table"}"#)
+        }
+        await #expect(throws: LobbyFailure.refused(.otherBuild)) { try await account.open(.continue(.init(story: "s1"))) }
+        #expect(FakeLobby.heard == ["POST /open Bearer T1"])
+        #expect(await account.isOpen)
+    }
+
     @Test func aTokenTheLobbyDoesNotKnowIsForgotten() async throws {
         try store.set(.account, "old")
         let account = try account()

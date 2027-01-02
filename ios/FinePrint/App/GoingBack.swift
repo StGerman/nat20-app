@@ -20,6 +20,8 @@ final class GoingBack {
         case noLobby
         /// The lobby has no room for another table now.
         case busy
+        /// No table the lobby has can talk to this build of the app and open the story.
+        case oldApp
         /// The lobby does not know the player: a sign-in comes first.
         case nobody
         /// The visit to the arrivals book was lost with its table, before the hero was ready.
@@ -31,6 +33,7 @@ final class GoingBack {
             case .unreachable: self = .noLobby
             case .refused(.noStory): self = .gone
             case .refused(.hostBusy), .refused(.tooMany): self = .busy
+            case .refused(.otherBuild): self = .oldApp
             case .refused(.noAccount), .refused(.badSignIn): self = .nobody
             default: self = .unopened
             }
