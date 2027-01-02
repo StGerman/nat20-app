@@ -62,6 +62,10 @@
   "stall_top": {"file": "stall-top.webp"},
   "small_boat": {"file": "small-boat.webp"},
   "sailcloth": {"file": "sailcloth.webp"},
-  "straw_bins": {"file": "straw-bins.webp"},
-  "crate": {"file": "crate.webp"}
+  "crate": {"file": "crate.webp"},
+  "covered_load": {"file": "covered-load.webp"},
+  "bin_lids": {"file": "bin-lids.webp"},
+  "rope": {"file": "rope.webp"},
+  "plaster": {"file": "plaster.webp", "span_ft": 8},
+  "slate": {"file": "slate.webp"}
 }
