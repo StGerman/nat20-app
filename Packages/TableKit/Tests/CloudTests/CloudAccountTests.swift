@@ -10,6 +10,8 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
     private struct Served {
         var answer: @Sendable (_ request: URLRequest) -> (Int, String)? = { _ in nil }
         var heard: [String] = []
+        var failures: [URLError.Code?] = []
+        var troubles: [String] = []
     }
 
     private static let served = Mutex(Served())
@@ -20,6 +22,13 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
         served.withLock { $0.answer = answer }
     }
 
+    /// The next requests come to nothing, each for its own reason; with nil one is answered.
+    static func fails(_ failures: URLError.Code?...) { served.withLock { $0.failures = failures } }
+
+    static func trouble(_ why: String) { served.withLock { $0.troubles.append(why) } }
+
+    static var troubles: [String] { served.withLock { $0.troubles } }
+
     static func reset() { served.withLock { $0 = Served() } }
 
     override static func canInit(with request: URLRequest) -> Bool { request.url?.host == "lobby.test" }
@@ -27,9 +36,13 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
 
     override func startLoading() {
         let asked = [request.httpMethod ?? "", request.url?.path() ?? "", request.value(forHTTPHeaderField: "authorization") ?? ""]
-        let answer = Self.served.withLock { served in
+        let (answer, failure) = Self.served.withLock { served in
             served.heard.append(asked.joined(separator: " "))
-            return served.answer
+            return (served.answer, served.failures.isEmpty ? nil : served.failures.removeFirst())
+        }
+        if let failure {
+            client?.urlProtocol(self, didFailWithError: URLError(failure))
+            return
         }
         guard let (status, json) = answer(request), let url = request.url,
             let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)
@@ -55,7 +68,7 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [FakeLobby.self]
         let base = try #require(URL(string: "https://lobby.test"))
-        return CloudAccount(store: store, lobby: LobbyClient(base, configuration: configuration))
+        return CloudAccount(store: store, lobby: LobbyClient(base, configuration: configuration, pause: .zero, trouble: FakeLobby.trouble))
     }
 
     @Test func aSignUpKeepsTheTokenAndTheNextCallsCarryIt() async throws {
@@ -134,6 +147,38 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
         await #expect(throws: LobbyFailure.refused(.otherBuild)) { try await account.open(.continue(.init(story: "s1"))) }
         #expect(FakeLobby.heard == ["POST /open Bearer T1"])
         #expect(await account.isOpen)
+    }
+
+    @Test func aTableWhoseAnswerIsLostIsAskedForAgain() async throws {
+        try store.set(.account, "T1")
+        let account = try account()
+        FakeLobby.answer { _ in (200, #"{"link":"fineprint://table"}"#) }
+        FakeLobby.fails(.networkConnectionLost, .notConnectedToInternet)
+        #expect(try await account.open(.continue(.init(story: "s1"))).link == "fineprint://table")
+        #expect(FakeLobby.heard == ["POST /open Bearer T1", "GET /nonce ", "GET /nonce ", "POST /open Bearer T1"])
+        #expect(FakeLobby.troubles.count == 1)
+        #expect(FakeLobby.troubles.first?.hasPrefix("POST /open: ") == true)
+    }
+
+    @Test func aTableIsAskedForThreeTimesAtMost() async throws {
+        try store.set(.account, "T1")
+        let account = try account()
+        FakeLobby.answer { _ in (200, "{}") }
+        FakeLobby.fails(.timedOut, nil, .timedOut, nil, .timedOut)
+        await #expect(throws: LobbyFailure.unreachable) { try await account.open(.continue(.init(story: "s1"))) }
+        #expect(FakeLobby.heard.filter { $0.hasPrefix("POST /open") }.count == 3)
+    }
+
+    @Test func aNetworkThatLetsNothingThroughIsNotAskedForATableAgain() async throws {
+        try store.set(.account, "T1")
+        let account = try account()
+        FakeLobby.fails(.timedOut, .timedOut, .timedOut, .timedOut)
+        await #expect(throws: LobbyFailure.unreachable) { try await account.open(.continue(.init(story: "s1"))) }
+        #expect(FakeLobby.heard == ["POST /open Bearer T1", "GET /nonce ", "GET /nonce ", "GET /nonce "])
+        // With no network from the start nothing is waited for.
+        FakeLobby.reset()
+        await #expect(throws: LobbyFailure.unreachable) { try await account.open(.continue(.init(story: "s1"))) }
+        #expect(FakeLobby.heard == ["POST /open Bearer T1"])
     }
 
     @Test func aTokenTheLobbyDoesNotKnowIsForgotten() async throws {

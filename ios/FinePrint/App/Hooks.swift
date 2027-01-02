@@ -47,7 +47,7 @@ enum Hooks {
     /// The lobby: a UI test names its own on this machine, or plays with none.
     static func lobby() -> LobbyClient? {
         let address = testing ? value("-uitest-lobby").flatMap(URL.init(string:)) : LobbyClient.address
-        return address.map { LobbyClient($0) }
+        return address.map { LobbyClient($0, trouble: LineTimes.lobbyTrouble) }
     }
 
     /// The token endpoint: a UI test names its own on this machine. With one a sign-in shows no sheet.

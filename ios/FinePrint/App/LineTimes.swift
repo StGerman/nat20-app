@@ -17,6 +17,7 @@ struct LineTimes {
 
     private static let drawnPage = 100_000
     private static let troubleKey = "line.trouble"
+    private static let lobbyKey = "line.lobby"
 
     private var waiting: (wait: Wait, since: ContinuousClock.Instant)?
     private var resting = true
@@ -53,13 +54,22 @@ struct LineTimes {
 
     /// Why a dial did not reach the table, and when. It stays after a later one did, so a game that failed
     /// away from home can be read about at home.
-    static func trouble(_ why: String) {
+    static func trouble(_ why: String) { keep(why, troubleKey) }
+
+    /// Why the lobby's answer did not come, and when.
+    static func lobbyTrouble(_ why: String) { keep(why, lobbyKey) }
+
+    private static func keep(_ why: String, _ key: String) {
         let at = Date.now.formatted(date: .abbreviated, time: .standard)
-        UserDefaults.standard.set("\(at): \(why)", forKey: troubleKey)
+        UserDefaults.standard.set("\(at): \(why)", forKey: key)
     }
 
     static var lastTrouble: String {
         UserDefaults.standard.string(forKey: troubleKey) ?? "none yet"
+    }
+
+    static var lastLobbyTrouble: String {
+        UserDefaults.standard.string(forKey: lobbyKey) ?? "none yet"
     }
 
     /// What the screen shows: "0.84 s, 26 Dec 2026 at 23:41:07".

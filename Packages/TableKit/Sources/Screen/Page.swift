@@ -69,6 +69,9 @@ public struct PageView: Equatable, Sendable, Encodable {
     public var follows: String?
     /// Swift's own (CON-88): the arrivals book while a visit is open, and the clerk's lines on it.
     public var book: BookState?
+    /// Swift's own (CON-85): each creature's name and kind as the panel last listed it. The panel drops a foe who
+    /// is down, and "Who's where" goes on showing the body.
+    public var met: [String: Met] = [:]
 
     public init() {}
 
@@ -92,6 +95,12 @@ public struct PageView: Equatable, Sendable, Encodable {
     func named(_ handle: String) -> String {
         hello?.hello.names?[handle] ?? (handle.prefix(1).uppercased() + handle.dropFirst())
     }
+}
+
+/// A creature as the panel last listed it.
+public struct Met: Equatable, Sendable, Encodable {
+    public var name: String
+    public var kind: String?
 }
 
 /// The wire the app was built for: a `hello` from another is refused.
