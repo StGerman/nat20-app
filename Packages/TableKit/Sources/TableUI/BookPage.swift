@@ -22,6 +22,7 @@ public struct BookPage: View {
     /// The title page has the screen. A book that was closed before the page opened starts with it.
     @State private var titled: Bool
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var still
 
     public init(book: BookScreen, state: TableViewState, language: String, art: ArtCache? = nil, actions: TableActions) {
         (self.book, self.state, self.language, self.art, self.actions) = (book, state, language, art, actions)
@@ -197,17 +198,24 @@ public struct BookPage: View {
     }
 
     /// A handful of answers stands in the dock, as a scene's moves do; a longer list (the book's own
-    /// written answers, when the clerk's turn fell back) scrolls with the page.
-    private var docked: Bool { !book.answers.isEmpty && book.answers.count <= Self.dockHolds }
+    /// written answers, when the clerk's turn fell back) scrolls with the page. Rows still being written
+    /// have their places in the dock.
+    private var docked: Bool { book.waiting || (!book.answers.isEmpty && book.answers.count <= Self.dockHolds) }
     private static let dockHolds = 5
 
     /// The scene's dock (design §7.1, "Moves first"): the answers as whole lines, own words under them
-    /// when the table offers them. While the player types, the lines fold away.
+    /// when the table offers them. While the player types, the lines fold away. Rows the table is still
+    /// writing are the scene's bars (`SuggestedLines`), and the words come up in their places; a tap answers
+    /// him at once, as it does on any of the book's answers.
     private var dock: some View {
         VStack(alignment: .leading, spacing: 6) {
             if docked, !typing {
-                ForEach(Array(book.answers.enumerated()), id: \.offset) { _, answer in
-                    MoveLine(text: answer.label, style: answer.row || !asksRows ? .plain : .quiet) { actions.send(answer.intent) }
+                if asksRows {
+                    SuggestedLines(rows: book.waiting ? nil : rows.map(\.label)) { actions.send(rows[$1 - 1].intent) }
+                        .transition(.closing)
+                }
+                ForEach(Array(book.answers.filter { !$0.row }.enumerated()), id: \.offset) { _, answer in
+                    MoveLine(text: answer.label, style: asksRows ? .quiet : .plain) { actions.send(answer.intent) }
                 }
             }
             if let ownWords = book.ownWords { field(ownWords) }
@@ -215,12 +223,17 @@ public struct BookPage: View {
         .padding(12)
         .tableGlass(in: RoundedRectangle(cornerRadius: 26))
         .padding(.horizontal, 12)
+        // The bars never slide in; they give way to the rows, or close when none come.
+        .animation(still || book.waiting ? nil : .fieldSpring, value: book.waiting)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.dock")
     }
 
-    /// The question's answers came as rows: what the table offers beside them is the quieter line.
-    private var asksRows: Bool { book.answers.contains(where: \.row) }
+    /// The answers that came as rows.
+    private var rows: [BookScreen.Answer] { book.answers.filter(\.row) }
+
+    /// The question's answers come as rows: what the table offers beside them is the quieter line.
+    private var asksRows: Bool { book.waiting || !rows.isEmpty }
 
     /// Own words: the dock's field, with a new line for the description's second line.
     private func field(_ ownWords: BookScreen.Answer) -> some View {
