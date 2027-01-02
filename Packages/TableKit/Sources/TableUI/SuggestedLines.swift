@@ -66,8 +66,8 @@ private struct SuggestedLine: View {
         // Not `disabled`, which would dim the row: the bars stand on the lines' own ground.
         .allowsHitTesting(text != nil)
         .accessibilityHidden(text == nil)
-        // No name either while it is a bar: the UI tests find a hidden view by it, a reader does not.
-        .accessibilityIdentifier(text == nil ? "" : "dock.suggested.\(place + 1)")
+        // A name of its own while it is a bar: the UI tests find a hidden view by it, a reader does not.
+        .accessibilityIdentifier("dock.\(text == nil ? "bar" : "suggested").\(place + 1)")
     }
 }
 

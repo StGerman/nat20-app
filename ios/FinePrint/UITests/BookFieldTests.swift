@@ -66,19 +66,15 @@ final class BookFieldTests: AppTestCase {
 
     /// No replies come: the bars go and the book's own answers stay.
     func testTheBooksBarsGoWhenNoRepliesCome() throws {
-        let table = try FakeTable(party: ["hero": "Ann"], hisLine)
+        let table = try FakeTable(party: ["hero": "Ann"], hisLine + [Self.suggest("waiting")])
         defer { table.stop() }
         let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
         app.buttons["link.last"].tap()
-        let (dock, silence) = (app.descendants(matching: .any)["book.dock"], app.buttons["Say nothing."])
-        XCTAssertTrue(silence.waitForExistence(timeout: patience))
-        // The answers stand as soon as the ask comes, and its bars a message later: the bars are waited for
-        // before they can go.
-        let bare = dock.frame.height
-        table.play([Self.suggest("waiting")])
-        XCTAssertTrue(settles { dock.frame.height > bare + 100 }, "three bars of 44 stand: \(bare), \(dock.frame.height)")
+        // By the last bar itself: a reader never meets the bars, and the dock's own frame may leave them out.
+        let (bar, silence) = (app.descendants(matching: .any)["dock.bar.3"], app.buttons["Say nothing."])
+        XCTAssertTrue(bar.waitForExistence(timeout: patience), "the bars hold the places: \(app.debugDescription)")
         table.play([Self.suggest("none")])
-        XCTAssertTrue(settles { dock.frame.height < bare + 20 }, "the bars are gone: \(bare), \(dock.frame.height)")
+        XCTAssertTrue(bar.waitForNonExistence(timeout: patience), "the bars are gone")
         XCTAssertTrue(silence.exists && !app.buttons["dock.suggested.1"].exists)
     }
 
