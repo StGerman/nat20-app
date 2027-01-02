@@ -24,7 +24,10 @@ struct FinePrintApp: App {
                 .onOpenURL { flow.open($0) }
                 .sheet(item: $sheet) { sheet in
                     switch sheet {
-                    case .settings: SettingsSheet(account: flow.account) { self.sheet = .developer }
+                    case .settings:
+                        SettingsSheet(account: flow.account, signOut: flow.signOut, deleteAccount: flow.deleteAccount) {
+                            self.sheet = .developer
+                        }
                     case .developer:
                         DeveloperScreen { text in
                             guard let link = TableLink(text) else { return false }
@@ -51,13 +54,13 @@ struct FinePrintApp: App {
         // Signed in and starting: the title page, its hairline drawing, nothing to press yet.
         case .starting: TitlePage(name: words.appName, line: "", busy: true) { EmptyView() }
         case .signedOut: SignInScreen(account: flow.account)
-        case .link where flow.page != nil: StoriesScreen(flow: flow) { sheet = .settings }
+        case .link where flow.page != nil || flow.chooser != nil: StoriesScreen(flow: flow) { sheet = .settings }
         case .link: LinkScreen(lastTable: flow.shelf.lastTable, sit: flow.sit(at:), settings: { sheet = .settings })
         case .table(let store):
             // A new link is a new table: a new screen, with its own sockets.
             TableScreen(
                 store: store, account: flow.account, leave: flow.leave, newStory: flow.newStory, goOn: flow.goOn,
-                settings: { sheet = .settings }
+                comeBack: { await flow.comeBack(to: store) }, settings: { sheet = .settings }
             )
             .id(ObjectIdentifier(store))
             .modifier(OnItsWay(back: flow.back))

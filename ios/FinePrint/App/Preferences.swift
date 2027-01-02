@@ -1,3 +1,4 @@
+import Cloud
 import Foundation
 import Seat
 import SwiftUI
@@ -15,6 +16,13 @@ enum Preferences {
     static let textSpeed = "textSpeed"
     static let animationSpeed = "animationSpeed"
     static let lightEndTurn = "lightEndTurn"
+    /// The language the next story in the cloud is told in; the phone's while absent.
+    static let storyLanguage = "storyLanguage"
+
+    static var languageOfStories: Lobby.Language {
+        let kept = UserDefaults.standard.string(forKey: storyLanguage).map(Lobby.Language.init(rawValue:))
+        return kept ?? (Words.isRussian ? .ru : .en)
+    }
 
     /// "As on the phone", "Light", "Dark".
     enum Appearance: String, CaseIterable {

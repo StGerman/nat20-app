@@ -1,8 +1,9 @@
 import Foundation
 import Security
 
-/// The few values kept between launches: the host id, the client id, the refresh token, and the links of
-/// the last table and of the stories, with their tokens (picture-book system design §9). Never printed, never logged, never on a wire.
+/// The few values kept between launches: the host id, the client id, the refresh token, the account's token, and the
+/// links of the last table and of the stories, with their tokens (picture-book system design §9). Never printed, never
+/// logged, never on a wire but the one each is for.
 public protocol SecretStore: Sendable {
     func get(_ key: SecretKey) -> String?
     /// Writes the value, or removes it when nil. Throws when the store refused.
@@ -17,6 +18,10 @@ public enum SecretKey: String, CaseIterable, Sendable {
     case lastTable = "last_table"
     /// The links of the stories the phone keeps, by the run's id, as JSON.
     case stories
+    /// What opens the player's account in the cloud.
+    case account
+    /// Whose that account is, as ChatGPT names them, to tell the next one who signs in from them.
+    case player
 }
 
 public struct KeychainError: Error, Equatable, CustomStringConvertible {

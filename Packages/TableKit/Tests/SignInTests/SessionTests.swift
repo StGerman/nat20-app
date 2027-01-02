@@ -201,4 +201,14 @@ func grant(_ access: String, refresh: String? = nil, expires: Int = 3600) -> (In
         _ = try await signIn.accessToken()
         #expect(FakeTokenEndpoint.heard.count == 1)
     }
+
+    /// Our server reads the ID token: it must carry the server's nonce, and say which client it was given to.
+    @Test func aFinishedSignInSaysWhoForOurServer() async throws {
+        let signIn = session(MemoryStore())
+        let pending = try await signIn.begin(nonce: "ours")
+        #expect(URLComponents(url: pending.url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "nonce" }?.value == "ours")
+        FakeTokenEndpoint.answer = { _ in (200, #"{"access_token":"A","refresh_token":"R","id_token":"ID","expires_in":60}"#) }
+        let who = try await signIn.finish(pending, callback: ["state": pending.state, "code": "C", "client_id": "oaiapp_1"])
+        #expect(who == SignedInAs(idToken: "ID", clientId: "oaiapp_1"))
+    }
 }

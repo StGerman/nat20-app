@@ -29,7 +29,8 @@ public final class Shelf {
         (self.store, self.folder) = (store, folder)
         let (kept, links) = (folder.list(), Self.links(in: store))
         // A phone set up from a backup has the list and not the Keychain: a story with no way back is no story.
-        let list = StoryList((kept?.stories ?? []).filter { links[$0.id] != nil })
+        // The lobby gives the way to a cloud story.
+        let list = StoryList((kept?.stories ?? []).filter { $0.cloud || links[$0.id] != nil })
         self.list = list
         self.links = links.filter { id, _ in list.stories.contains { $0.id == id } }
         lastTable = store.get(.lastTable).flatMap(TableLink.init)
@@ -51,10 +52,11 @@ public final class Shelf {
         lastTable = link
     }
 
-    /// Writes down what the table at `link` shows. A story that is over stays as it was, so an app closed
-    /// before the ending was read still finds it; it goes when the player leaves the table.
-    public func tell(_ screen: Screen, from link: TableLink, art: ArtCache) {
-        guard let story = Story(screen, now: .now), keep(link, of: story.id) else { return }
+    /// Writes down what the table at `link` shows; `cloud` is the lobby's id of a story in the cloud, whose link is
+    /// good for one opening and is not kept. A story that is over stays as it was, so an app closed before the ending
+    /// was read still finds it; it goes when the player leaves the table.
+    public func tell(_ screen: Screen, from link: TableLink, cloud: Story.ID? = nil, art: ArtCache) {
+        guard let story = Story(screen, now: .now, cloud: cloud), cloud != nil || keep(link, of: story.id) else { return }
         var next = list
         if next.keep(story) {
             guard keep(next, with: story) else { return }
@@ -67,8 +69,9 @@ public final class Shelf {
     }
 
     /// The player left the table at `link`, which showed `screen` last: a story that is over leaves the list (Y2).
-    public func left(_ screen: Screen?, at link: TableLink) {
+    public func left(_ screen: Screen?, at link: TableLink, cloud: Story.ID? = nil) {
         guard let screen, screen.isOver else { return }
+        if let cloud { return remove(cloud) }
         // By its link: a story that can't be opened any more says so under another run's id.
         for (id, other) in links where other.seatToken == link.seatToken { remove(id) }
         if lastTable == link { last(nil) }
@@ -90,7 +93,7 @@ public final class Shelf {
 
     /// The player took it off, or it is over: the list, its pictures and its link go.
     public func remove(_ id: Story.ID) {
-        guard links[id] != nil else { return }
+        guard list.stories.contains(where: { $0.id == id }) || links[id] != nil else { return }
         list.remove(id)
         links[id] = nil
         // Sat at again, it looks for its pictures anew, and nothing on its way for the old one is kept.
@@ -99,6 +102,24 @@ public final class Shelf {
         try? folder.keep(list)
         folder.drop(of: id)
         try? store.set(.stories, Self.text(links))
+    }
+
+    /// The cloud stories as the lobby has them (`StoryList.agree`); none of them once the account is gone.
+    public func agree(with cloud: [Story]) {
+        var next = list
+        next.agree(with: cloud)
+        guard next != list, (try? folder.keep(next)) != nil else { return }
+        let drawn = Dictionary(uniqueKeysWithValues: next.stories.map { ($0.id, $0.drawing) })
+        for story in list.stories where story.cloud {
+            guard let drawing = drawn[story.id] else {
+                folder.drop(of: story.id)
+                continue
+            }
+            // It went on elsewhere: the pictures here are of a place it has left.
+            if drawing != story.drawing { for picture in [StoryFolder.Picture.light, .dark] { folder.drop(picture, of: story.id) } }
+        }
+        list = next
+        pictures += 1
     }
 
     /// The table of these pictures was closed: what is on its way over it stops.

@@ -10,6 +10,8 @@ final class FakeTable: @unchecked Sendable {
     private let listener: NWListener
     private var frames: [Data]
     private var connections: [NWConnection] = []
+    /// Those of them that are a phone's relay.
+    private var relays: [NWConnection] = []
     private var said: [String] = []
     private var silent = false
     private let queue = DispatchQueue(label: "fake-table")
@@ -49,14 +51,14 @@ final class FakeTable: @unchecked Sendable {
         frames = lines.compactMap(Self.frame)
     }
 
-    /// Starts listening and returns the link that sits at this table.
-    func start() throws -> String {
+    /// Starts listening and returns the link that sits at this table, and carries its calls with `relay`.
+    func start(relay: Bool = false) throws -> String {
         let ready = DispatchSemaphore(value: 0)
         listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
         listener.newConnectionHandler = { [weak self] connection in self?.serve(connection) }
         listener.start(queue: queue)
         guard ready.wait(timeout: .now() + 5) == .success, let port = listener.port?.rawValue else { throw FakeTableError.noPort }
-        return "fineprint://table?host=127.0.0.1&port=\(port)&token=\(token)"
+        return "fineprint://table?host=127.0.0.1&port=\(port)&token=\(token)" + (relay ? "&relay=\(token)" : "")
     }
 
     /// Sends more messages, as a tape writes them, to the seat that is already here.
@@ -76,6 +78,16 @@ final class FakeTable: @unchecked Sendable {
             frames = next
             connections.forEach { $0.cancel() }
             connections = []
+        }
+    }
+
+    /// The phone's relay, which is not welcomed until now, comes again and is given a model call. It and the seat
+    /// must be here already.
+    func calls() {
+        let frames = [#"{"message":{"type":"welcome"}}"#, #"{"message":{"type":"call","id":"c1","body":{}}}"#]
+        queue.sync {
+            self.frames = frames.compactMap { Self.frame(Data($0.utf8)) }
+            relays.forEach { $0.cancel() }
         }
     }
 
@@ -119,9 +131,14 @@ final class FakeTable: @unchecked Sendable {
     /// Reads what the seat sends (`resume`, `intent`), so the socket stays open.
     private func receive(_ connection: NWConnection) {
         connection.receiveMessage { [weak self] frame, _, _, error in
-            if let frame { self?.said.append(String(bytes: frame, encoding: .utf8) ?? "") }
+            if let frame { self?.hears(String(bytes: frame, encoding: .utf8) ?? "", from: connection) }
             if error == nil { self?.receive(connection) }
         }
+    }
+
+    private func hears(_ frame: String, from connection: NWConnection) {
+        said.append(frame)
+        if frame.contains(#""type":"hello""#) { relays.append(connection) }
     }
 
     /// A tape line as the wire frame: an event line gains its `type`, a message line is the message,

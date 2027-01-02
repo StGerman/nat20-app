@@ -35,6 +35,7 @@ struct Words {
     let otherPhone: String
     let oldApp: String
     let stories: StoriesWords
+    let cloud: CloudWords
     let settings: SettingsWords
 
     /// The phone's first preferred language, not `Locale.current`: the app ships no localization
@@ -77,6 +78,7 @@ struct Words {
         otherPhone: "Этот стол теперь ведёт другой телефон.",
         oldApp: "Стол на Mac новее этого приложения. Обнови «Мелкий шрифт».",
         stories: .russian,
+        cloud: .russian,
         settings: .russian
     )
 
@@ -110,6 +112,7 @@ struct Words {
         otherPhone: "Another phone carries this table now.",
         oldApp: "The table on the Mac is newer than this app. Update Fine Print.",
         stories: .english,
+        cloud: .english,
         settings: .english
     )
 }

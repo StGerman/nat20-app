@@ -32,7 +32,7 @@ private func query(_ url: URL) -> [String: String] {
 }
 
 @Test func firstSignInRegistersAClient() {
-    let url = PendingSignIn.authorizeURL(clientId: nil, hostId: "urn:uuid:h", state: "S", verifier: "V")
+    let url = PendingSignIn.authorizeURL(clientId: nil, hostId: "urn:uuid:h", state: "S", verifier: "V", nonce: "N")
     #expect(url.host == "auth.openai.com")
     #expect(url.path == "/api/accounts/authorize")
     let found = query(url)
@@ -48,7 +48,7 @@ private func query(_ url: URL) -> [String: String] {
 }
 
 @Test func laterSignInsUseTheIssuedClient() {
-    let found = query(PendingSignIn.authorizeURL(clientId: "oaiapp_1", hostId: "h", state: "S", verifier: "V"))
+    let found = query(PendingSignIn.authorizeURL(clientId: "oaiapp_1", hostId: "h", state: "S", verifier: "V", nonce: "N"))
     #expect(found["client_id"] == "oaiapp_1")
     #expect(found["agent_name_hint"] == nil)
 }

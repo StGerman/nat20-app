@@ -18,6 +18,8 @@ excluded:
   - Packages/TableKit/Sources/Seat/Wire.generated.swift
   # The /admin types, fetched by ci/pull-admin.sh the same way.
   - Packages/TableKit/Sources/Launcher/Admin.generated.swift
+  # The lobby's types, fetched by ci/pull-lobby.sh the same way.
+  - Packages/TableKit/Sources/Cloud/Lobby.generated.swift
   # The phone library's glue, written by swift-bridge, fetched by ci/pull-phone.sh.
   - Packages/PhoneKit/Sources/PhoneLine/Nat20Phone.generated.swift
 

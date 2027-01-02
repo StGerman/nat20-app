@@ -13,6 +13,29 @@ public enum SignInError: Error, Equatable, CustomStringConvertible {
     }
 }
 
+/// What a finished sign-in says of the player, for our server and nobody else: the ID token as it came, and the
+/// client id it was given to. It holds no leave to use ChatGPT.
+public struct SignedInAs: Sendable, Equatable {
+    public let idToken: String
+    public let clientId: String
+
+    public init(idToken: String, clientId: String) {
+        (self.idToken, self.clientId) = (idToken, clientId)
+    }
+
+    /// Who the ID token names, to tell one player from another on this phone; nobody is let in by it, so nothing
+    /// is checked here. Nil when the token can't be read.
+    public var subject: String? {
+        let parts = idToken.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3, let claims = PKCE.data(base64url: String(parts[1])) else { return nil }
+        return try? JSONDecoder().decode(Claims.self, from: claims).sub
+    }
+
+    private struct Claims: Decodable {
+        let sub: String
+    }
+}
+
 /// The phone's ChatGPT sign-in (AGT-148): the host id, client id and refresh token in a `SecretStore`,
 /// the access token in memory only, refreshed when it has less than five minutes left or on a 401.
 public actor SignInSession {
@@ -39,8 +62,9 @@ public actor SignInSession {
 
     public var isSignedIn: Bool { !forgotten && store.get(.refresh) != nil }
 
-    /// Starts a sign-in: the URL to open, and what the callback must match.
-    public func begin() throws -> PendingSignIn {
+    /// Starts a sign-in: the URL to open, and what the callback must match. `nonce` is our server's, when it will
+    /// read the ID token.
+    public func begin(nonce: String? = nil) throws -> PendingSignIn {
         let hostId: String
         if let kept = store.get(.hostId) {
             hostId = kept
@@ -48,11 +72,12 @@ public actor SignInSession {
             hostId = "urn:uuid:\(UUID().uuidString.lowercased())"
             try store.set(.hostId, hostId)
         }
-        return PendingSignIn(clientId: store.get(.clientId), hostId: hostId)
+        return PendingSignIn(clientId: store.get(.clientId), hostId: hostId, nonce: nonce)
     }
 
-    /// Finishes a sign-in from the callback's query.
-    public func finish(_ pending: PendingSignIn, callback query: [String: String]) async throws {
+    /// Finishes a sign-in from the callback's query, and gives who signed in, when the answer said so.
+    @discardableResult
+    public func finish(_ pending: PendingSignIn, callback query: [String: String]) async throws -> SignedInAs? {
         guard query["state"] == pending.state else { throw SignInError.callback("an older sign-in") }
         guard let code = query["code"] else { throw SignInError.callback(query["error"] ?? "no code") }
         guard let clientId = query["client_id"] ?? store.get(.clientId) else { throw SignInError.callback("no client id") }
@@ -65,6 +90,7 @@ public actor SignInSession {
         // Only a stored grant brings the sign-in back: a failed write leaves the old one forgotten.
         forgotten = false
         keep(grant)
+        return grant.idToken.map { SignedInAs(idToken: $0, clientId: clientId) }
     }
 
     /// A token good for at least `margin`, refreshing first when needed.

@@ -8,6 +8,7 @@ let package = Package(
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
         .library(name: "SignIn", targets: ["SignIn"]),
+        .library(name: "Cloud", targets: ["Cloud"]),
         .library(name: "TableLink", targets: ["TableLink"]),
         .library(name: "Relay", targets: ["Relay"]),
         .library(name: "Seat", targets: ["Seat"]),
@@ -21,6 +22,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "SignIn"),
+        // The lobby's client on the generated types (nat20-table decisions 0139 and 0141): the account, its stories
+        // and heroes, and a table for each. It imports Foundation and SignIn only.
+        .target(name: "Cloud", dependencies: ["SignIn"], exclude: ["LOBBY_SOURCE"]),
         .target(name: "TableLink"),
         .target(name: "Relay"),
         .target(name: "Seat", dependencies: ["Relay"]),
@@ -45,6 +49,7 @@ let package = Package(
         // The launcher's window in the Mac's menu bar, the code, the tools' listener (design §3, §5.1); macOS only.
         .target(name: "TableMenu", dependencies: ["Launcher", "TableLink", "TableUI"]),
         .testTarget(name: "SignInTests", dependencies: ["SignIn"]),
+        .testTarget(name: "CloudTests", dependencies: ["Cloud", "SignIn"]),
         .testTarget(name: "TableLinkTests", dependencies: ["TableLink"]),
         .testTarget(name: "RelayTests", dependencies: ["Relay"]),
         // Reads the tapes in Tests/Goldens/ (ci/pull-goldens.sh) by path, so no target copies 6 MB.

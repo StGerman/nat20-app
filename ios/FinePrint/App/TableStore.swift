@@ -20,7 +20,15 @@ final class TableStore {
         case offHome
     }
 
+    /// What a table in the cloud holds: a story, by the lobby's id, or the arrivals book.
+    enum InCloud: Equatable {
+        case story(Story.ID)
+        case book
+    }
+
     let link: TableLink
+    /// Nil for a table on a Mac.
+    let cloud: InCloud?
     let art: ArtCache
     let carrier: Carrier
     let view: TableViewState
@@ -53,9 +61,8 @@ final class TableStore {
     /// Hears every screen shown, and writes the story down.
     private let shelf: Shelf
 
-    init(link: TableLink, account: Account, shelf: Shelf) {
-        self.link = link
-        self.shelf = shelf
+    init(link: TableLink, cloud: InCloud? = nil, account: Account, shelf: Shelf) {
+        (self.link, self.cloud, self.shelf) = (link, cloud, shelf)
         let (leaving, leave) = AsyncStream<PhoneLine.Left>.makeStream()
         let line = PhoneLine(link: link, onLeft: { leave.yield($0) })
         self.line = line
@@ -93,7 +100,7 @@ final class TableStore {
         if seatState == .replaced || carrier.state == .replaced { return .replaced }
         if carrier.carries, carrier.state == .signedOut { return .signedOut }
         guard offlineLong else { return nil }
-        return line == nil ? .offHome : .offline
+        return line == nil && cloud == nil ? .offHome : .offline
     }
 
     /// In front, the seat's socket and the relay run; in the background both let go (system design §5.2).
@@ -177,7 +184,8 @@ final class TableStore {
         case .message(let message):
             view.heard(message)
             if let end = message.end {
-                rests = end.then != nil
+                // In the cloud the table's Machine goes when its game ends, for whatever reason.
+                rests = end.then != nil || cloud != nil
                 watchOffline()
             }
             show(await feed.apply([.message(message)]))
@@ -222,7 +230,11 @@ final class TableStore {
         if self.screen == nil, let run = screen.view.hello?.hello.run { view.mapSeen = MapSeen.contains(run) }
         self.screen = screen
         if view.mapSeen, let run = screen.view.hello?.hello.run { MapSeen.add(run) }
-        shelf.tell(screen, from: link, art: art)
+        switch cloud {
+        case .story(let id): shelf.tell(screen, from: link, cloud: id, art: art)
+        case .book: break
+        case nil: shelf.tell(screen, from: link, art: art)
+        }
     }
 
     /// One outage, one timer: retries in between keep it running, and only a socket back online ends it.

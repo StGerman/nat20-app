@@ -43,13 +43,13 @@ P0 unless marked. Each row is checkable; the layer that checks it is in §6.
 
 | State | Shows | Leaves by |
 |---|---|---|
-| Signed out | Sign in | A finished sign-in → Your stories, or Table link when there are none (a link from another app that was waiting asks its question first, A2) |
-| Signed in, no table | Your stories; Table link when there are none | Continue, a story, a scanned code or Last table → the table; New story → Table link; Sign out → Sign in |
-| At a table | The four pages | Leave → Your stories, or Table link when there are none; Sign out → stays at the table with the signed-out notice |
+| Signed out | Sign in | A finished sign-in → Your stories, or New story (§5.3b) when there are none (a link from another app that was waiting asks its question first, A2) |
+| Signed in, no table | Your stories; New story when there are none | Continue, a story, Begin, a scanned code or Last table → the table; New story → New story (§5.3b), whose "Scan a code from a Mac" → Table link; Sign out → Sign in |
+| At a table | The four pages | Leave → Your stories, or New story when there are none; Sign out → stays at the table with the signed-out notice |
 
 - **A1.** The table link is never shown while signed out. *Change from today*: the link and the account are on one form now.
 - **A2.** A link opened from another app asks first ("Sit at this table?" with its line, as today). While signed out, the question waits and appears right after the sign-in. At another table, yes leaves that table.
-- **A3.** A relaunched app that is signed in opens on Your stories (§5.3a), or on Table link when the phone keeps none; it never sits down by itself.
+- **A3.** A relaunched app that is signed in opens on Your stories (§5.3a), or on New story when the phone keeps none; it never sits down by itself.
 
 ### 5.2 Sign in
 
@@ -57,6 +57,9 @@ P0 unless marked. Each row is checkable; the layer that checks it is in §6.
 - **S2.** A sign-in that fails shows "The sign-in did not work. Try again." over the button. *Change from today:* a sign-in sheet the player closes is not a failure; the screen returns to its first state with no line.
 - **S3.** The button carries OpenAI's mark only once OpenAI has said yes; this does not block the app (Stas, 2026-12-04). Until then it ships with the words alone. Either way the mark is never tinted or redrawn.
 - **S4.** The line under the name says who plays the others and on whose plan, as design §9 has it. The page is the same title page as Table link (L1).
+
+- **S5.** The sign-in also signs the player up at the lobby (nat20-table decision 0139): the app gives it the ID token, once, and keeps the account token the lobby answers with in the Keychain. The ChatGPT access and refresh tokens never leave the phone but for OpenAI. A lobby that does not answer does not stop the sign-in; the next "Begin" asks for it again.
+- **S6.** A line on the page says what is kept: the name and email, and a record of the games with what the player types.
 
 ### 5.3 Table link
 
@@ -80,7 +83,18 @@ What the player comes back to (2026-12-29; nat20-table `docs/design/your-stories
 - **Y3.** After "Continue" the page stays, its hairline draws, and the table takes the screen once it has something to show. Until the table says something of its own, the dock says "Opening your story…" where "Not your turn yet" stands otherwise (nat20-table `docs/design/saves-design.md` §8).
 - **Y4.** No answer in 10 s: "This story is on your Mac, which does not answer. Wake it, and the story goes on." with a quiet "Try again", since waking the Mac comes first. For a table that is open at home only: "… Wake it, and check that the phone is on the same Wi-Fi." The Mac's server answers that it does not know the table: "This story is no longer on your Mac, so it can't be continued." and no way to go on. It knows the table and did not open it: "Your story is safe, but it did not open. Give it a few minutes." and "Try again".
 - **Y5.** "Take it off the list" stands under the first two, and in a line's long-press menu. It asks first, but for a story that is gone.
-- **Y6.** "New story" opens Table link, with a way back.
+- **Y6.** "New story" opens New story (§5.3b), with a way back.
+
+### 5.3b New story
+
+Who the player is, and which story (nat20-table CON-80, `docs/design/your-stories-design.md` §5; canvas board "LobbyNew"). The stories and the player's own heroes come from the lobby.
+
+- **N1.** Each story offers its own hero first, if it has one, then the heroes the player made, then "New hero". A hero who is in another story, or who can't begin this one, stands there dimmed and says why.
+- **N2.** "Begin" opens a table of its own in the cloud and sits the player at it. With "New hero" the button reads "Make a hero" and opens the arrivals book; after it the player is back here with the new hero picked.
+- **N3.** What can go wrong is one line over the button: no connection, too many people playing, a sign-in owed once more. The button then tries again.
+- **N4.** A story in the cloud is kept in Your stories by the lobby's id; its link is never written down, since every opening has another. The lobby's list adds a story begun on another phone and takes away one deleted there. Deleting one asks first, for it is gone for good.
+- **N5.** At a cloud table that no longer answers the app asks the lobby to open the story again, 5 seconds after the last try and up to a minute apart, and goes on at the new table. A visit to the arrivals book is not kept: when its table is gone, the player is back on New story, which says so.
+- **N6.** The story is told in the language chosen in Settings, "As on the phone" by default: Russian when the phone's first language is Russian, else English. A story begun keeps its own.
 
 ### 5.4 Settings
 
@@ -91,6 +105,8 @@ A sheet, from Table link and from the table's top right. Closed by "Done" or a s
 | ChatGPT | Signed in · "Playing on your ChatGPT plan." | Nothing; it is a statement |
 | | How much of your plan is left | Opens chatgpt.com/settings/usage in a browser sheet over the app |
 | | Sign out | Signs out at once, no confirmation (nothing is lost; A1 and the notice handle it) |
+| Your stories (only with an account) | Language of new stories: As on the phone, English, Русский | N6 |
+| | Delete my account | Asks first, then deletes the account at the lobby with its stories, heroes and records of games, and signs out; stories on a Mac stay. When the lobby does not answer, nothing is deleted and a line says so |
 | Storyteller | Manner: Plain, Fireside, Appetite, Defence, Dare | "Plain" by default; the Narrator takes another one up at its next call (nat20-table AGT-184) |
 | | ChatGPT model (added 2026-12-29 on Stas's word) | "The game's choice", the table's own, by default; below it the models the player's own sign-in lists, `GET /v1/models` with `visibility` "list". The list is kept on the phone, asked for at most once a day and again after a sign-in; the kept one shows at once. Another model tells from the next scene on; one the plan has lost gives way to the table's own. Hidden while signed out |
 | Companions (added 2026-12-29 on Stas's word) | Thinking time: The game's choice, Short, Medium, Long | The table's own by default; how hard every AI player thinks (`low`, `medium`, `high`), from the next scene on. The suggested moves are never made slower (nat20-table CON-142) |

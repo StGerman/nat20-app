@@ -45,6 +45,12 @@ public enum PKCE {
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
     }
+
+    /// What `base64url` was made from; nil when it is none.
+    static func data(base64url: String) -> Data? {
+        let plain = base64url.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        return Data(base64Encoded: plain + String(repeating: "=", count: (4 - plain.count % 4) % 4))
+    }
 }
 
 /// `application/x-www-form-urlencoded` and query strings: everything but RFC 3986 unreserved is escaped.
@@ -67,14 +73,15 @@ public struct PendingSignIn: Sendable {
     public let url: URL
 
     /// The authorize URL. With no client id yet, the flow registers one (`dynamic_agent_client`) and
-    /// the callback brings it back as `client_id`.
-    public init(clientId: String?, hostId: String) {
+    /// the callback brings it back as `client_id`. `nonce` comes back inside the ID token: whoever reads that
+    /// token gives their own here.
+    public init(clientId: String?, hostId: String, nonce: String? = nil) {
         state = PKCE.random(16)
         verifier = PKCE.random(32)
-        url = Self.authorizeURL(clientId: clientId, hostId: hostId, state: state, verifier: verifier)
+        url = Self.authorizeURL(clientId: clientId, hostId: hostId, state: state, verifier: verifier, nonce: nonce ?? PKCE.random(16))
     }
 
-    static func authorizeURL(clientId: String?, hostId: String, state: String, verifier: String) -> URL {
+    static func authorizeURL(clientId: String?, hostId: String, state: String, verifier: String, nonce: String) -> URL {
         var pairs: [(String, String)] = [("client_id", clientId ?? "dynamic_agent_client")]
         if clientId == nil { pairs.append(("agent_name_hint", SIWC.agentName)) }
         pairs += [
@@ -84,7 +91,7 @@ public struct PendingSignIn: Sendable {
             ("scope", SIWC.scope),
             ("resource", SIWC.api),
             ("state", state),
-            ("nonce", PKCE.random(16)),
+            ("nonce", nonce),
             ("code_challenge_method", "S256"),
             ("code_challenge", PKCE.challenge(verifier)),
         ]
