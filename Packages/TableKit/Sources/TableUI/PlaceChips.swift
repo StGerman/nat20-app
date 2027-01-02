@@ -4,30 +4,20 @@ import SwiftUI
 /// Everyone standing outside the view, by name at the edge they are past: an arrow, the names and the feet to
 /// the nearest (docs/who-is-where-design.md §3, rule W4). A tap goes there.
 struct PlaceChips: View {
-    let chips: [Diorama.Chip]
+    let posted: [Diorama.Posted]
     let words: PlaceWords
     let size: CGFloat
     let go: (GroundSpot) -> Void
 
-    /// The edge of the page for each eighth of a turn, clockwise from straight up.
-    private static let edges: [Alignment] = [
-        .top, .topTrailing, .trailing, .bottomTrailing, .bottom, .bottomLeading, .leading, .topLeading,
-    ]
+    /// How wide a chip with these words is, and how high with one row of them.
+    static func width(_ words: CGFloat, foe: Bool, _ size: CGFloat) -> CGFloat { words + size + 28 + (foe ? size + 4 : 0) }
+    static func row(_ size: CGFloat) -> CGFloat { max(32, size * 1.25 + 12) }
 
     var body: some View {
-        ZStack {
-            ForEach(Array(Self.edges.enumerated()), id: \.offset) { way, edge in
-                let here = chips.filter { $0.way == way }
-                VStack(alignment: edge.horizontal, spacing: 4) {
-                    ForEach(here, id: \.handles) { chip($0) }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: edge)
-            }
-        }
-        .padding(8)
+        ForEach(posted, id: \.chip.handles) { chip($0.chip, $0.box) }
     }
 
-    private func chip(_ chip: Diorama.Chip) -> some View {
+    private func chip(_ chip: Diorama.Chip, _ box: CGRect) -> some View {
         Button {
             go(chip.to)
         } label: {
@@ -38,10 +28,10 @@ struct PlaceChips: View {
                 Text(words.chip(chip)).font(.system(size: size, weight: .semibold)).multilineTextAlignment(.leading)
             }
             .foregroundStyle(chip.side == .foe ? Theme.harm : Theme.ink)
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .frame(minHeight: 32)
+            .frame(width: box.width, height: box.height)
         }
         .glassButton(in: Capsule())
+        .position(x: box.midX, y: box.midY)
         .accessibilityIdentifier("where.chip.\(chip.way)")
     }
 }

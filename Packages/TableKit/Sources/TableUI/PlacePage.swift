@@ -25,6 +25,8 @@ struct PlacePage: View {
     @State private var picked: String?
     /// How long the wind has blown: it blows while somebody walks (rule W8).
     @State private var breeze = 0.0
+    /// How wide the button is, with the words it has.
+    @State private var wide = 120.0
     @Environment(\.animationSpeed) private var speed
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -36,7 +38,7 @@ struct PlacePage: View {
             let eye = eye(room)
             PlaceScene(
                 painter: painter, art: art, words: words, yard: yard, said: said, breeze: breeze, eye: eye, diorama: diorama,
-                picked: $picked, go: { go(to: $0, eye) }
+                picked: $picked, button: stands(eye), go: { go(to: $0, eye) }
             )
             // Under Reduce Motion the two views change over by fading.
             .id(still && place.fromAbove).transition(.opacity)
@@ -44,7 +46,7 @@ struct PlacePage: View {
             .modifier(Hands(eye: eye, frame: diorama.frame, went: went, pinched: pinched, lifted: lifted))
             .onTapGesture(count: 2) { back(room) }
             .onTapGesture { picked = nil }
-            .overlay(alignment: .topTrailing) { button.padding(.trailing, 12).offset(y: eye.clear.maxY - 52) }
+            .overlay(alignment: .topLeading) { button.offset(x: stands(eye).minX, y: stands(eye).minY) }
             .onChange(of: room, initial: true) { follow(room, walked: false) }
             .onChange(of: diorama) { follow(room, walked: true) }
         }
@@ -124,6 +126,11 @@ struct PlacePage: View {
         withAnimation(slide) { stood = opening(room) }
     }
 
+    /// The button's place, at the bottom right over the dock.
+    private func stands(_ eye: Eye) -> CGRect {
+        CGRect(x: eye.page.width - 12 - wide, y: eye.clear.maxY - 52, width: wide, height: 44)
+    }
+
     private var button: some View {
         Button {
             withAnimation(still ? .easeInOut(duration: 0.3) : speed.time(0.75).map { .linear(duration: $0) }) { place.fromAbove.toggle() }
@@ -132,6 +139,11 @@ struct PlacePage: View {
                 .padding(.horizontal, 14).frame(height: 44)
         }
         .glassButton(in: Capsule())
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            wide = $0
+        }
         .accessibilityIdentifier("where.view")
     }
 
