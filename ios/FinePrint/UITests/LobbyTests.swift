@@ -112,20 +112,19 @@ final class LobbyTests: AppTestCase {
     func testWhatIsPickedStaysWhileItsStoryOpens() throws {
         let table = try FakeTable(tape: "green", upTo: 6)
         let lobby = try FakeLobby(table: try table.start())
-        defer {
-            table.stop()
-            lobby.stop()
-        }
+        defer { lobby.stop() }
         let app = launch("-uitest-signed-in", "-uitest-lobby", lobby.address)
         XCTAssertTrue(app.buttons["new.story"].firstMatch.waitForExistence(timeout: patience))
         lobby.refusesHeroes()
         XCUIDevice.shared.press(.home)
         app.activate()
+        XCTAssertTrue(settles { lobby.holdsHeroes }, "the page asks again as it comes back")
         app.buttons["new.begin"].tap()
-        XCTAssertTrue(settles { lobby.refused }, "the page asked again as it came back")
+        XCTAssertTrue(settles { lobby.refused })
         XCTAssertFalse(app.buttons["new.story"].firstMatch.waitForNonExistence(timeout: 2), "what was picked stays")
         lobby.opensWhatWaits()
         XCTAssertTrue(readToTheMoves(app))
+        table.stop()
     }
 
     func testALobbyThatDoesNotAnswerIsSaid() throws {
@@ -187,6 +186,7 @@ final class FakeLobby: @unchecked Sendable {
 
     func refusesHeroes() { queue.sync { refusing = true } }
 
+    var holdsHeroes: Bool { queue.sync { refusal != nil } }
     var refused: Bool { queue.sync { refusals > 0 } }
 
     func opensWhatWaits() {
