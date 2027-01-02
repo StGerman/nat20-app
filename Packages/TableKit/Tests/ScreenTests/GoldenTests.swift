@@ -39,6 +39,8 @@ let swiftOnly: Set<String> = [
     "kept", "stage",
     // The adventure that follows at the same table (CON-156, `FollowingTests`).
     "follows",
+    // Each creature as the panel last listed it (CON-85, `DioramaTests`).
+    "met",
 ]
 
 /// The first path where two values differ, or nil when they are the same.

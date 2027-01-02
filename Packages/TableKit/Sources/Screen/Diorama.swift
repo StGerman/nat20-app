@@ -69,10 +69,12 @@ extension PageView {
         let all = [yard.me] + yard.who
         let stands = all.map { spot($0.x, $0.y) }
         let tokens = zip(all, zip(stands, stepApart(stands))).map { one, at in
-            Diorama.Token(
-                handle: one.handle, name: one.name, kind: one.kind, side: Diorama.Side(one.cls), down: one.cls.contains("down"),
-                gone: one.cls.contains("gone"), stands: at.0, lies: at.1, feet: Int(at.0.apart(stands[0]).rounded()),
-                heed: one.heed.map { GroundSpot(east: $0.dx, north: -$0.dy) }, way: one.way.map { spot($0.x, $0.y) })
+            let was = one.cls.contains("gone") ? met[one.handle] : nil
+            return Diorama.Token(
+                handle: one.handle, name: was?.name ?? one.name, kind: one.kind ?? was?.kind, side: Diorama.Side(one.cls),
+                down: one.cls.contains("down"), gone: one.cls.contains("gone"), stands: at.0, lies: at.1,
+                feet: Int(at.0.apart(stands[0]).rounded()), heed: one.heed.map { GroundSpot(east: $0.dx, north: -$0.dy) },
+                way: one.way.map { spot($0.x, $0.y) })
         }
         let marks = (yard.marks ?? []).map {
             Diorama.Sign(id: $0.handle, name: $0.name, at: spot($0.x, $0.y), kind: $0.heard ? .heard : .seen)

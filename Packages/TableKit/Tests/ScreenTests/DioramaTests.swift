@@ -135,14 +135,24 @@ import Testing
         }
     }
 
+    /// Rule W9. The panel drops a foe who is down, and the body keeps the name and the face last sent (CON-85).
     @Test(arguments: fights) func itHoldsNothingTheSeatWasNotSent(_ fight: String) throws {
+        var met: [String: YardToken] = [:]
         for (yard, diorama) in try Self.moments(fight) {
             #expect(diorama.tokens.count == yard.who.count + 1)
             for token in diorama.tokens {
                 let seen = try #require(([yard.me] + yard.who).first { $0.handle == token.handle })
-                #expect(token.name == seen.name && token.kind == seen.kind)
+                if !token.gone { met[token.handle] = seen }
+                let sent = met[token.handle] ?? seen
+                #expect(token.name == sent.name && token.kind == sent.kind, "\(token.name), sent as \(sent.name)")
             }
         }
+    }
+
+    @Test func aFallenGoblinIsStillAGoblin() throws {
+        let fallen = try Self.moments("yard").flatMap(\.diorama.tokens).filter { $0.gone && $0.handle.hasPrefix("goblin") }
+        #expect(!fallen.isEmpty)
+        for token in fallen { #expect(token.name == "Goblin Warrior") }
     }
 
     @Test func theRingsWordsStandOnTheRing() throws {
