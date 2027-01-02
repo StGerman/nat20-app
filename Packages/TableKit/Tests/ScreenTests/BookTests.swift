@@ -87,6 +87,33 @@ enum ArrivalsVisit {
         #expect(trade.ownWords == nil)
     }
 
+    /// Replies to his line are written while the question stands (nat20-table AGT-234): the page holds their
+    /// places, and only until the table says what came.
+    @Test func thePageHoldsThePlacesOfRowsStillBeingWritten() throws {
+        func says(_ page: PageView, _ message: String) throws -> PageView {
+            page.reduce(.message(try JSONDecoder().decode(Wire.HostMessage.self, from: Data(message.utf8))))
+        }
+        func book(_ page: PageView) throws -> BookScreen { try #require(page.bookScreen()) }
+        let options = #"[{"number":1,"label":"My words.","act":{"kind":"own_words"}},{"number":2,"label":"Say nothing."}]"#
+        var page = PageView()
+        let hello = #"{"type":"hello","wire":1,"hash":"\#(Wire.hash)","run":"r","language":"en","handle":"hero","title":""}"#
+        let blank = #"{"fields":[],"description":[],"observations":[],"closed":false}"#
+        page = try says(page, hello)
+        page = try says(page, #"{"type":"event","seq":1,"event":{"kind":"book","book":\#(blank)}}"#)
+        page = try says(page, #"{"type":"event","seq":2,"event":{"kind":"options","lines":[],"choices":\#(options)}}"#)
+        page = try says(page, #"{"type":"ask","id":"a1","prompt":{"kind":"book"}}"#)
+        #expect(try !book(page).waiting)
+        let written = try says(page, #"{"type":"suggest","state":"waiting"}"#)
+        #expect(try book(written).waiting)
+        #expect(try book(written).answers.map(\.label) == ["Say nothing."])
+        let rows = try book(says(written, #"{"type":"suggest","state":"rows","rows":["Not me","Which buttons?"]}"#))
+        #expect(!rows.waiting && rows.answers.map(\.label) == ["Not me", "Which buttons?", "Say nothing."])
+        let none = try book(says(written, #"{"type":"suggest","state":"none"}"#))
+        #expect(!none.waiting && none.answers.map(\.label) == ["Say nothing."])
+        // Answered before they came: nothing waits on the page.
+        #expect(try !book(written.reduce(.answered)).waiting)
+    }
+
     @Test func hisButMarksNoFieldAndHisLinesStartAfresh() throws {
         let book = try book("a2")
         #expect(book.name == "Ann")

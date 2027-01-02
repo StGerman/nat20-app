@@ -41,6 +41,61 @@ final class BookFieldTests: AppTestCase {
         XCTAssertTrue(send.waitForExistence(timeout: patience), "the words are back")
     }
 
+    /// Replies to the clerk's line are written by the suggester (nat20-table AGT-234): bars hold their places,
+    /// a tap on a row answers him, and with none the bars go.
+    func testBarsHoldThePlacesOfTheRepliesToHisLine() throws {
+        for appearance in ["light", "dark"] {
+            let table = try FakeTable(party: ["hero": "Ann"], hisLine + [Self.suggest("waiting")])
+            defer { table.stop() }
+            let app = launch("-uitest-signed-in", "-uitest-last", try table.start(), "-appearance", appearance)
+            app.buttons["link.last"].tap()
+            let (field, first) = (app.descendants(matching: .any)["book.field"], app.buttons["dock.suggested.1"])
+            XCTAssertTrue(field.waitForExistence(timeout: patience))
+            XCTAssertFalse(first.exists, "bars hold their places, with nothing to tap")
+            let stood = field.frame.minY
+            keep(app, "the book's bars, \(appearance)")
+            let rows = #"["That Ann isn't me, clerk","What was wrong with the buttons?","Coin first suits me"]"#
+            table.play([Self.suggest("rows", #","rows":\#(rows)"#)])
+            XCTAssertTrue(first.waitForExistence(timeout: patience))
+            XCTAssertEqual(field.frame.minY, stood, accuracy: 1, "the field never moves")
+            keep(app, "the book's rows, \(appearance)")
+            first.tap()
+            XCTAssertTrue(settles { table.heard.contains { $0.contains("That Ann isn't me, clerk") } }, "a tap answers him")
+        }
+    }
+
+    /// No replies come: the bars go and the book's own answers stay.
+    func testTheBooksBarsGoWhenNoRepliesCome() throws {
+        let table = try FakeTable(party: ["hero": "Ann"], hisLine + [Self.suggest("waiting")])
+        defer { table.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-last", try table.start())
+        app.buttons["link.last"].tap()
+        // By the last bar itself: a reader never meets the bars, and the dock's own frame may leave them out.
+        let (bar, silence) = (app.descendants(matching: .any)["dock.bar.3"], app.buttons["Say nothing."])
+        XCTAssertTrue(bar.waitForExistence(timeout: patience), "the bars hold the places: \(app.debugDescription)")
+        table.play([Self.suggest("none")])
+        XCTAssertTrue(bar.waitForNonExistence(timeout: patience), "the bars are gone")
+        XCTAssertTrue(silence.exists && !app.buttons["dock.suggested.1"].exists)
+    }
+
+    /// The clerk said a line of his own on the name, and the book asks what the hero says to it.
+    private var hisLine: [String] {
+        let line = #"\"The last Ann paid her toll in buttons.\" He writes. \"You'll be asked for coin first.\""#
+        let choices =
+            #"{"act":{"kind":"own_words"},"label":"Say it in my own words.","number":1},{"label":"Say nothing.","number":2}"#
+        return [
+            #"{"seq":1,"event":{"kind":"narration","speaker":"clerk","text":"\#(line)"}}"#,
+            #"{"seq":2,"event":{"kind":"book","book":{"closed":false,"description":[],"observations":[],"#
+                + #""fields":[{"field":"name","written":"Ann"}]}}}"#,
+            #"{"seq":3,"event":{"kind":"options","choices":[\#(choices)],"lines":[]}}"#,
+            #"{"message":{"type":"ask","id":"a1","prompt":{"kind":"book"}}}"#,
+        ]
+    }
+
+    private static func suggest(_ state: String, _ more: String = "") -> String {
+        #"{"message":{"type":"suggest","state":"\#(state)"\#(more)}}"#
+    }
+
     /// The table closes the book: his name is signed at the page's foot before the title page.
     func testTheClosedBookIsSignedFirst() throws {
         let table = try FakeTable(party: ["hero": "Ann"], [closing(false, 1)])
