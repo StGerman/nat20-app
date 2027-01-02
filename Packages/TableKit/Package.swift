@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "Relay", targets: ["Relay"]),
         .library(name: "Seat", targets: ["Seat"]),
         .library(name: "Screen", targets: ["Screen"]),
+        .library(name: "Scenery", targets: ["Scenery"]),
         .library(name: "Stories", targets: ["Stories"]),
         .library(name: "ArtCache", targets: ["ArtCache"]),
         .library(name: "TableUI", targets: ["TableUI"]),
@@ -25,13 +26,18 @@ let package = Package(
         .target(name: "Seat", dependencies: ["Relay"]),
         // The page's reducer ported (system design §5.3): pure, it imports Foundation and Seat only.
         .target(name: "Screen", dependencies: ["Seat"]),
+        // A place as a model, drawn by our own small Metal renderer (docs/who-is-where-design.md §7). Its shaders are
+        // compiled in CI (ci/build-shaders.sh) and lie in Shaders/, so Xcode never needs the Metal Toolchain.
+        .target(
+            name: "Scenery", dependencies: ["Screen", "Seat"], exclude: ["Scenery.metal"],
+            resources: [.copy("Shaders"), .copy("Land")]),
         // The stories the phone sat at (nat20-table docs/design/your-stories-design.md §4): the list on disk, their links in the Keychain.
         .target(name: "Stories", dependencies: ["ArtCache", "Screen", "Seat", "SignIn", "TableLink"]),
         // The table's pictures, fetched with the seat token in a header and cached (system design §7).
         .target(name: "ArtCache"),
         // The views of a Screen (system design §3): never the socket, the relay or the sign-in.
         .target(
-            name: "TableUI", dependencies: ["Screen", "Seat", "ArtCache"],
+            name: "TableUI", dependencies: ["Screen", "Seat", "Scenery", "ArtCache"],
             resources: [.process("Resources/Theme.xcassets"), .copy("Resources/Fonts"), .copy("Resources/Marks-LICENSE.txt")]),
         // The Mac's table launcher (nat20-table decision 0148, docs/table-launcher-design.md): its state, the
         // steps behind a Shell, the /admin client on the generated types, and Claude's tools.
@@ -44,6 +50,7 @@ let package = Package(
         // Reads the tapes in Tests/Goldens/ (ci/pull-goldens.sh) by path, so no target copies 6 MB.
         .testTarget(name: "SeatTests", dependencies: ["Seat", "Relay"]),
         .testTarget(name: "ScreenTests", dependencies: ["Screen", "Seat"]),
+        .testTarget(name: "SceneryTests", dependencies: ["Scenery", "Screen", "Seat"]),
         .testTarget(name: "StoriesTests", dependencies: ["Stories", "ArtCache", "Screen", "Seat", "SignIn", "TableLink"]),
         .testTarget(name: "ArtCacheTests", dependencies: ["ArtCache"]),
         .testTarget(name: "TableUITests", dependencies: ["TableUI", "Screen", "Seat"]),

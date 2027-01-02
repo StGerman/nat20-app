@@ -1,3 +1,4 @@
+import ArtCache
 import Foundation
 import SignIn
 import Stories
@@ -15,6 +16,15 @@ enum Hooks {
     static var scans: [String]? { value("-uitest-scan")?.split(separator: "|").map(String.init) }
     /// The camera's permission: `denied` or `authorized`.
     static var camera: String? { value("-uitest-camera") }
+
+    /// A folder that holds the table's pictures, by their art paths: a UI test's table serves none.
+    static var art: ArtCache.Carry? {
+        guard let folder = value("-uitest-art") else { return nil }
+        return { path, _ in
+            let file = try? Data(contentsOf: URL(filePath: folder).appending(path: path))
+            return file.map { .init(status: 200, etag: nil, data: $0) } ?? .init(status: 404, etag: nil, data: Data())
+        }
+    }
 
     /// How many seconds a story on its way is waited for: a slow simulator must not run out of them.
     static var wait: Duration? { value("-uitest-wait").flatMap(Int.init).map { .seconds($0) } }

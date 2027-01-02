@@ -52,6 +52,17 @@ jobs:
           persist-credentials: false
       - name: Toolchain
         run: swift --version
+      # "Who's where" draws with libraries compiled here and committed: a changed Scenery.metal fails until the
+      # new ones, this run's artifact `shaders`, are committed beside it.
+      - name: The shaders are of their source
+        run: ci/build-shaders.sh --check
+      - name: The new shaders
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shaders
+          path: Packages/TableKit/Sources/Scenery/Shaders
+          if-no-files-found: ignore
       - name: swift test
         run: ci/test.sh
 
