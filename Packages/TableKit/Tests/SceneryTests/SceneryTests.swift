@@ -123,12 +123,13 @@ import Testing
         #expect(sea.count == 12)
         let (south, west) = (sea[..<6], sea[6...])
         #expect(south.map(\.at.x).min() == -300 && south.map(\.at.x).max() == 300 && south.map { -$0.at.z }.max() == -14)
-        #expect(west.map(\.at.x).max() == -51 && west.map { -$0.at.z }.min() == -300 && west.map { -$0.at.z }.max() == -2)
+        #expect(west.map(\.at.x).max() == -51 && west.map { -$0.at.z }.min() == -300 && west.map { -$0.at.z }.max() == 0)
         // It is one picture with the sheet's, and no grass stands in it.
         for corner in sea { #expect(near(corner.over, [(corner.at.x + 55) / 32, (-corner.at.z - 62.5) / 32])) }
         #expect(!corners(mesh) { $0.picture == .own(.grass) }.contains { -$0.at.z < -19 })
-        // The creek in the north has its banks.
-        #expect(corners(mesh) { $0.picture == .own(.creek) }.count == 12)
+        // The creek in the north has its banks, and the sea its shore in the west.
+        let banks = corners(mesh) { $0.picture == .own(.creek) }
+        #expect(banks.count == 12 && banks[6...].map { -$0.at.z }.min().map { $0 > -9 } == true)
     }
 
     @Test func aRoomHasNothingAroundIt() throws {
@@ -159,6 +160,13 @@ import Testing
         #expect(try grass("", at: -21) == 4)
         #expect(try grass(beside, at: -21) == 0)
         #expect(try grass(beside, at: -29) == 4 && grass(beside, at: -13) == 4)
+        // A lantern was set down today, and a bed stands on wheels cut from its sides' picture.
+        func thing(_ wide: Double, _ skin: String) -> String {
+            #",{"shape":"box","footprint_ft":[[40,33],[\#(40 + wide),33],[\#(40 + wide),36],[40,36]],"height_ft":2,"skin":"\#(skin)"}"#
+        }
+        #expect(try grass(thing(4, "planks"), at: 40) == 4 && grass(thing(4, "wheel"), at: 40) == 0)
+        let lantern = #",{"shape":"box","footprint_ft":[[40,33],[40.9,33],[40.9,33.9],[40,33.9]],"height_ft":1.3,"skin":"planks"}"#
+        #expect(try grass(lantern, at: 40) == 0)
     }
 
     @Test func thePlaceIsTheSameEveryTimeItOpens() throws {
