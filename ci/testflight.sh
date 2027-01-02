@@ -1,30 +1,33 @@
 #!/usr/bin/env bash
 # Sends this commit's app to TestFlight. On a Mac whose Xcode is signed in to the developer team of
 # ios/FinePrint/Local.xcconfig, with `gh` signed in by someone who may read the sounds, after the app's record
-# (bundle id dev.nat20.fineprint) is made in App Store Connect. Run from the repository root, in the same hour as
-# the lobby's deploy that goes with it (nat20-table deploy/fly/lobby/README.md): the app and the table have to
-# speak the same wire, which this script compares.
+# (bundle id dev.nat20.fineprint) is made in App Store Connect. Run from the repository root.
 #
-#   ci/testflight.sh <nat20-table checkout> --check   builds and signs, sends nothing
-#   ci/testflight.sh <nat20-table checkout>           and uploads it
+#   ci/testflight.sh --check   builds and signs, sends nothing
+#   ci/testflight.sh           and uploads it
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-table="${1:?the nat20-table checkout that is deployed}"
 send=upload
-[[ "${2:-}" == "--check" ]] && send=export
+[[ "${1:-}" == "--check" ]] && send=export
 
 [[ -z "$(git status --porcelain)" ]] || { echo "There are changes here that are not committed." >&2; exit 1; }
 # The build number is the commit count, and App Store Connect takes each number once.
 [[ "$(git rev-parse --is-shallow-repository)" == false ]] || { echo "A full clone is needed: git fetch --unshallow" >&2; exit 1; }
-# Each file is one line of JSON or many, so the values are compared and not the bytes.
-python3 - "$table/contract/seat/goldens/wire.json" Packages/TableKit/Tests/Goldens/wire.json <<'PY'
-import json, sys
-
-table, app = (json.load(open(path)) for path in sys.argv[1:])
-if table != app:
-    sys.exit(f"The table and the app speak different wires: {table} and {app}")
-PY
+# The app tells the lobby which wires it speaks (nat20-table CON-167), so the three things it takes from the table
+# have to speak the same: the seat's types, the lobby's types and the phone library.
+pins=(
+  "$(sed -n 's/^nat20-table //p' Packages/TableKit/Tests/Goldens/SOURCE)"
+  "$(sed -n 's/^nat20-table //p' Packages/TableKit/Sources/Cloud/LOBBY_SOURCE)"
+  "$(sed -n 's|.*/download/phone-\([0-9a-f]*\)/.*|\1|p' Packages/PhoneKit/Package.swift)"
+)
+spoken=""
+for pin in "${pins[@]}"; do
+  wires="$(gh api -H "Accept: application/vnd.github.raw" "repos/StGerman/nat20-table/contents/generated/nat20-seat.wires.json?ref=$pin" \
+    --jq '[.seat.hash, .relay.hash, .agent.hash] | join(" ")')"
+  [[ -z "$spoken" || "$wires" == "$spoken" ]] || { echo "The app's parts of nat20-table speak different wires: ${pins[*]}" >&2; exit 1; }
+  spoken="$wires"
+done
 
 ci/pull-sounds.sh
 out="$(mktemp -d)"

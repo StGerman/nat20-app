@@ -49,8 +49,10 @@ public struct LobbyClient: Sendable {
 
     public func stories(_ token: String) async throws -> Lobby.StoryList { try await call("GET", "stories", token: token) }
 
+    /// A table this build of the app can talk to, whatever is newer there.
     public func open(_ asked: Lobby.OpenStory, _ token: String) async throws -> Lobby.StoryOpened {
-        try await call("POST", "open", token: token, body: JSONEncoder().encode(asked))
+        let wires = [URLQueryItem(name: "wires", value: Lobby.wires)]
+        return try await call("POST", "open", query: wires, token: token, body: JSONEncoder().encode(asked))
     }
 
     public func deleteStory(_ id: String, _ token: String) async throws -> Lobby.StoryDeleted {

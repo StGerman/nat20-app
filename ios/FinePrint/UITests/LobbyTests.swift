@@ -217,7 +217,7 @@ final class FakeLobby: @unchecked Sendable {
                 #"{"heroes":[{"id":"h1","name":"Wren","species":"human","trade":"fighter","level":1,"travelled":false}]}"#
             )
         }
-        if path == "/open" {
+        if path.hasPrefix("/open?wires=") {
             guard let table else { return (503, #"{"code":"host_busy","message":"As many tables run as may."}"#) }
             if request.contains(#""kind":"arrivals""#) { return (200, #"{"link":"\#(table)"}"#) }
             begun = true
