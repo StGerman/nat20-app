@@ -4,17 +4,18 @@ Fine Print, the iPhone app. Semver, 0.x until v1; how and when a version changes
 Each release lists the PRs merged since the one before. Settings, Version, shows `0.X.Y (build)`, where
 the build is the commit count of the build's commit.
 
-## 0.5.0 (2027-01-XX)
+## 0.5.0 (2027-01-02)
 
 In the cloud, with no Mac:
 
 - Signing in with ChatGPT also signs you up, New story asks who you play and which story, and your stories wait there until you come back (#198)
 - The app gets a table it can talk to, also after the cloud has moved on (#205)
+- The table is found on a mobile network whose name server stays silent (#209)
 
 At the table:
 
 - Your stories, the page a player comes back to (#183), says when one is opening, did not open or only stopped (#186)
-- Who's where is drawn by our own renderer (#195), shows a place as a model (#201, #202, #204, #206, #207), and shows an illusion and who noticed it (#181)
+- Who's where is drawn by our own renderer (#195), shows a place as a model (#201, #202, #204, #206 to #208), and shows an illusion and who noticed it (#181)
 - The title page follows a game that goes on to the next adventure (#193)
 - Choose who tells the story and how long the companions think (#176)
 - The die is thrown for every roll of the hero's (#173), turns on the dock's glass (#163) and tears off the dock (#196)
