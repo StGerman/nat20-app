@@ -1,3 +1,4 @@
+import Cloud
 import SwiftUI
 import TableLink
 import TableUI
@@ -8,6 +9,11 @@ struct FinePrintApp: App {
     @State private var sheet: Sheet?
     @AppStorage(Preferences.appearance) private var appearance = Preferences.Appearance.phone
     private let words = Words.current
+
+    init() {
+        // A UI test talks to this machine only.
+        if !Hooks.testing { NameServers.start() }
+    }
 
     /// What opens over any screen (system design §4.4).
     enum Sheet: String, Identifiable {
