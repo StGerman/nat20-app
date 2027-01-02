@@ -21,8 +21,8 @@ final class Account {
     let cloud: CloudAccount?
     /// The models the sign-in offers, for the Narrator's in Settings.
     let models: ModelList
-    /// Hears that somebody signed in, maybe another player than before.
-    var signedInAnew: @MainActor () -> Void = {}
+    /// Hears that somebody signed in, and whether it is the player the phone's cloud account is of.
+    var signedInAnew: @MainActor (_ same: Bool) -> Void = { _ in }
     private var sheet: ASWebAuthenticationSession?
     /// The sheet holds its context provider weakly, so the account keeps it.
     private var anchor: SheetAnchor?
@@ -48,9 +48,10 @@ final class Account {
         status = .signingIn
         Task {
             do {
-                try await run()
+                let same = try await run()
                 await models.forget()
-                signedInAnew()
+                // Before the status says so: on that, a table goes on with the calls it held.
+                signedInAnew(same)
                 status = .signedIn
             } catch LoopbackError.ended(Self.closed) {
                 // The player closed the sheet: no failure, the screen returns to its first state (spec S2).
@@ -79,7 +80,8 @@ final class Account {
     /// Why the wait ended when the player closed the sheet.
     private nonisolated static let closed = "closed by the player"
 
-    private func run() async throws {
+    /// Whether the player is the one the phone knew.
+    private func run() async throws -> Bool {
         // No lobby now: the sign-in goes on, and the New story page asks for it again.
         let nonce = try? await cloud?.nonce()
         let pending = try await session.begin(nonce: nonce)
@@ -96,7 +98,7 @@ final class Account {
         }
         closeSheet()
         let player = try await session.finish(pending, callback: query)
-        await cloud?.signedIn(nonce == nil ? nil : player)
+        return await cloud?.signedIn(player, withNonce: nonce != nil) ?? true
     }
 
     private func open(_ url: URL, loopback: Loopback) {

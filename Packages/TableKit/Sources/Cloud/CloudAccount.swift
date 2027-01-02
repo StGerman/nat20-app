@@ -23,15 +23,20 @@ public actor CloudAccount {
         try store.set(.account, made.accountToken)
     }
 
-    /// Somebody has just signed in with ChatGPT. The token on the phone may be another player's, so it goes, and
-    /// theirs comes from a sign-up; with no `player`, or no answer, the app asks for a sign-in again.
-    public func signedIn(_ player: SignedInAs?) async {
-        forget()
-        if let player { try? await signUp(player) }
+    /// Somebody has just signed in with ChatGPT. False when they may be another player than the account here is of:
+    /// its token goes then. Theirs comes from a sign-up, for a sign-in that carried the lobby's nonce; without one,
+    /// or with no answer, the app asks for a sign-in again.
+    public func signedIn(_ player: SignedInAs?, withNonce: Bool) async -> Bool {
+        let subject = player?.subject
+        let same = subject != nil && subject == store.get(.player)
+        if !same { forget() }
+        try? store.set(.player, subject)
+        if withNonce, let player { try? await signUp(player) }
+        return same
     }
 
     /// Forgets the account on this phone; its stories stay in the cloud.
-    public func forget() { try? store.set(.account, nil) }
+    public func forget() { for key in [SecretKey.account, .player] { try? store.set(key, nil) } }
 
     public func stories() async throws -> [Lobby.StoryInfo] { try await asked { try await $0.stories($1).stories } }
 

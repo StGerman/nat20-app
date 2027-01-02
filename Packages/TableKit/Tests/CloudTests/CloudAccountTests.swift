@@ -80,14 +80,30 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
         let player = SignedInAs(idToken: "ID", clientId: "C")
         try store.set(.account, "another's")
         FakeLobby.answer { _ in nil }
-        await account.signedIn(player)
+        #expect(await !account.signedIn(player, withNonce: true))
         #expect(await !account.isOpen)
         try store.set(.account, "another's")
-        await account.signedIn(nil)
+        #expect(await !account.signedIn(nil, withNonce: true))
         #expect(await !account.isOpen)
         FakeLobby.answer { _ in (200, #"{"account_token":"T1"}"#) }
-        await account.signedIn(player)
+        #expect(await !account.signedIn(player, withNonce: true))
         #expect(store.get(.account) == "T1")
+    }
+
+    @Test func thePlayerWhoSignsInAgainKeepsTheirAccount() async throws {
+        let account = try account()
+        let ann = SignedInAs(idToken: "h.eyJzdWIiOiJhbm4ifQ.s", clientId: "C")
+        let ben = SignedInAs(idToken: "h.eyJzdWIiOiJiZW4ifQ.s", clientId: "C")
+        #expect([ann.subject, ben.subject] == ["ann", "ben"])
+        FakeLobby.answer { _ in (200, #"{"account_token":"T1"}"#) }
+        #expect(await !account.signedIn(ann, withNonce: true))
+        FakeLobby.answer { _ in nil }
+        #expect(await account.signedIn(ann, withNonce: false))
+        #expect(store.get(.account) == "T1")
+        #expect(await !account.signedIn(ben, withNonce: false))
+        #expect(await !account.isOpen, "the token was Ann's")
+        await account.forget()
+        #expect(await !account.signedIn(ben, withNonce: false), "a forgotten account is nobody's")
     }
 
     @Test func aTokenTheLobbyDoesNotKnowIsForgotten() async throws {

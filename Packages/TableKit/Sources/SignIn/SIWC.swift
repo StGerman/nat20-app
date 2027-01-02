@@ -45,6 +45,12 @@ public enum PKCE {
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
     }
+
+    /// What `base64url` was made from; nil when it is none.
+    static func data(base64url: String) -> Data? {
+        let plain = base64url.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        return Data(base64Encoded: plain + String(repeating: "=", count: (4 - plain.count % 4) % 4))
+    }
 }
 
 /// `application/x-www-form-urlencoded` and query strings: everything but RFC 3986 unreserved is escaped.

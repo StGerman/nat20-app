@@ -22,6 +22,18 @@ public struct SignedInAs: Sendable, Equatable {
     public init(idToken: String, clientId: String) {
         (self.idToken, self.clientId) = (idToken, clientId)
     }
+
+    /// Who the ID token names, to tell one player from another on this phone; nobody is let in by it, so nothing
+    /// is checked here. Nil when the token can't be read.
+    public var subject: String? {
+        let parts = idToken.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3, let claims = PKCE.data(base64url: String(parts[1])) else { return nil }
+        return try? JSONDecoder().decode(Claims.self, from: claims).sub
+    }
+
+    private struct Claims: Decodable {
+        let sub: String
+    }
 }
 
 /// The phone's ChatGPT sign-in (AGT-148): the host id, client id and refresh token in a `SecretStore`,

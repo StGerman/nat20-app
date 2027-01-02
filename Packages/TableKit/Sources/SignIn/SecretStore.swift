@@ -20,6 +20,8 @@ public enum SecretKey: String, CaseIterable, Sendable {
     case stories
     /// What opens the player's account in the cloud.
     case account
+    /// Whose that account is, as ChatGPT names them, to tell the next one who signs in from them.
+    case player
 }
 
 public struct KeychainError: Error, Equatable, CustomStringConvertible {

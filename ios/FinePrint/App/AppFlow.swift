@@ -38,7 +38,7 @@ final class AppFlow {
         chooser = cloud.map { Chooser(cloud: $0) }
         Self.forgetOldLink(store: store)
         shelf = Shelf(store: store, folder: Hooks.stories())
-        account.signedInAnew = { [weak self] in self?.signedIn() }
+        account.signedInAnew = { [weak self] in self?.signedIn(as: $0) }
     }
 
     /// At a table the player stays there signed out, under the notice (spec §5.1); elsewhere the link
@@ -139,9 +139,9 @@ final class AppFlow {
         choosing = true
         chooser.back.start(nil) { [account, shelf, cloud = chooser.cloud] in
             try await TableStore(cloud.open(asked), account: account, shelf: shelf)
-        } arrived: { [weak self] in
+        } arrived: { [weak self, weak chooser] in
             guard let self else { return }
-            chooser.begun()
+            chooser?.begun()
             choosing = false
             table = $0
         }
@@ -171,19 +171,26 @@ final class AppFlow {
     /// The player's stories in the cloud go from the phone with them: whoever signs in next has their own. At a table
     /// on a Mac they stay, under the notice (spec §5.1).
     func signOut() {
-        if table?.cloud != nil { leave() }
-        // Nor does a story on its way sit the next player down, or the page show them another's heroes.
-        back.forget()
-        chooseAnew()
+        letGoOfPlayer()
         (choosing, scanning) = (false, false)
-        shelf.agree(with: [])
         account.signOut()
     }
 
-    /// Whoever signed in may be another player: the page shows no heroes of the last one, and asks for no sign-in.
-    private func signedIn() {
+    /// Somebody signed in. Another player than before, after a sign-in that ended by itself, does not go on with the
+    /// last one's story; the same one does. The page asks for no sign-in any more.
+    private func signedIn(as same: Bool) {
+        if !same { return letGoOfPlayer() }
         chooseAnew()
         if back.trouble == .nobody { back.forget() }
+    }
+
+    /// Nothing of the player's cloud stays: no table or story on its way sits the next one down, and no list or page
+    /// shows them another's stories and heroes.
+    private func letGoOfPlayer() {
+        if table?.cloud != nil { leave() }
+        back.forget()
+        chooseAnew()
+        shelf.agree(with: [])
     }
 
     private func chooseAnew() {
