@@ -131,6 +131,12 @@ final class GoingBack {
         (waiting, asking) = (nil, nil)
     }
 
+    /// The page is the one of `story`, which is not at a table any more, and says why.
+    func stay(at story: Story.ID, because trouble: Trouble) {
+        stop()
+        (self.story, self.trouble) = (story, trouble)
+    }
+
     /// The page is again the one of the story played last.
     func forget() {
         stop()

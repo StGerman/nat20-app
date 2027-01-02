@@ -105,14 +105,24 @@ final class AppFlow {
 
     /// The table in the cloud that `table` shows does not answer. Its Machine may be gone, after half an hour with no
     /// phone say: the lobby is asked for the story, and gives it a new table when it needs one. Asked again more and
-    /// more rarely, until the connection is back.
+    /// more rarely, until the connection is back. What no asking brings back, a story that is gone or a player the
+    /// lobby no longer knows, is said on the story's page.
     func comeBack(to table: TableStore) async {
         guard let cloud = account.cloud, let id = table.story else { return }
         var pause = Duration.seconds(5)
         while !Task.isCancelled, self.table === table, !back.opening {
-            if let opened = try? await cloud.open(.continue(.init(story: id))), let link = TableLink(opened.link), link != table.link {
+            do {
+                let opened = try await cloud.open(.continue(.init(story: id)))
                 guard !Task.isCancelled, self.table === table, !back.opening else { return }
-                return replace(table, by: link, for: id)
+                if let link = TableLink(opened.link), link != table.link { return replace(table, by: link, for: id) }
+            } catch {
+                guard !Task.isCancelled, self.table === table, !back.opening else { return }
+                let trouble = GoingBack.Trouble(error)
+                if trouble == .nobody || trouble == .gone {
+                    close()
+                    self.table = nil
+                    return back.stay(at: id, because: trouble)
+                }
             }
             try? await Task.sleep(for: pause)
             pause = min(pause * 2, .seconds(60))
@@ -135,11 +145,14 @@ final class AppFlow {
     /// The cloud stories as the lobby has them now; with no answer the list stays as the phone keeps it.
     func refresh() async {
         let asked = chooser
-        // What was asked for a player who has signed out since is nobody's.
+        // What was asked for a player who has signed out since is nobody's, and a story on its way keeps its page.
         guard asked?.back.opening != true, let cloud = account.cloud, let told = try? await cloud.stories(),
-            await cloud.isOpen, asked === chooser
+            await cloud.isOpen, asked === chooser, asked?.back.opening != true
         else { return }
-        shelf.agree(with: told.map(Story.init))
+        var stories = told.map(Story.init)
+        // One that is gone stays until the player takes it off: its page says so.
+        if back.trouble == .gone, let page, page.cloud, !stories.contains(where: { $0.id == page.id }) { stories.append(page) }
+        shelf.agree(with: stories)
     }
 
     /// The player deleted a story in the cloud: it leaves the list when it is gone there. False when it is not.

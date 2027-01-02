@@ -28,6 +28,21 @@ final class LobbyTests: AppTestCase {
         XCTAssertTrue(lobby.heard.contains { $0.contains(#""kind":"continue""#) && $0.contains(#""story":"s1""#) })
     }
 
+    func testAPlayerTheLobbyNoLongerKnowsIsSentToSignIn() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        let lobby = try FakeLobby(table: try table.start())
+        defer { lobby.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-lobby", lobby.address)
+        XCTAssertTrue(app.buttons["new.begin"].waitForExistence(timeout: patience))
+        app.buttons["new.begin"].tap()
+        XCTAssertTrue(readToTheMoves(app))
+        lobby.forget()
+        table.stop()
+        XCTAssertTrue(app.staticTexts["stories.note"].waitForExistence(timeout: patience + 30), "the table can't come back")
+        XCTAssertTrue(app.staticTexts["stories.note"].label.contains("sign in"))
+        XCTAssertTrue(app.buttons["Sign in with ChatGPT"].exists)
+    }
+
     func testANewPhoneFindsTheStoriesOfItsPlayer() throws {
         let lobby = try FakeLobby(table: nil, begun: true)
         defer { lobby.stop() }
@@ -71,6 +86,8 @@ private final class FakeLobby: @unchecked Sendable {
     private let table: String?
     /// The player has a story here: from the first one opened on.
     private var begun: Bool
+    /// It knows the player's account.
+    private var knows = true
 
     init(table: String?, begun: Bool = false) throws {
         (self.table, self.begun) = (table, begun)
@@ -86,6 +103,9 @@ private final class FakeLobby: @unchecked Sendable {
 
     /// Every request as it came, its body with it.
     var heard: [String] { queue.sync { asked } }
+
+    /// The player's account is gone here.
+    func forget() { queue.sync { knows = false } }
 
     func stop() { listener.cancel() }
 
@@ -115,6 +135,7 @@ private final class FakeLobby: @unchecked Sendable {
 
     private func answer(_ request: String) -> (Int, String) {
         let path = request.split(separator: " ").dropFirst().first ?? ""
+        if !knows { return (401, #"{"code":"no_account","message":"No account."}"#) }
         if path.hasPrefix("/adventures") {
             return (
                 200,
