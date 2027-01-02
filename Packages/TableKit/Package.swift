@@ -23,7 +23,7 @@ let package = Package(
     targets: [
         .target(name: "SignIn"),
         // The lobby's client on the generated types (nat20-table decisions 0139 and 0141): the account, its stories
-        // and heroes, and a table for each. It imports Foundation and SignIn only.
+        // and heroes, and a table for each; and the name server that finds it. It imports Foundation, Network and SignIn only.
         .target(name: "Cloud", dependencies: ["SignIn"], exclude: ["LOBBY_SOURCE"]),
         .target(name: "TableLink"),
         .target(name: "Relay"),
