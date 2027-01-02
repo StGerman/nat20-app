@@ -110,28 +110,35 @@ final class AppFlow {
 
     /// The table in the cloud that `table` shows does not answer. Its Machine may be gone, after half an hour with no
     /// phone say: the lobby is asked for the story, and gives it a new table when it needs one. Asked again more and
-    /// more rarely, until the connection is back. What no asking brings back, a story that is gone or a player the
-    /// lobby no longer knows, is said on the story's page.
+    /// more rarely, until the connection is back. What no asking brings back, a story that is gone, a visit to the
+    /// arrivals book, which is not kept, or a player the lobby no longer knows, is said on the page it began from.
     func comeBack(to table: TableStore) async {
-        guard let cloud = account.cloud, let id = table.story else { return }
+        guard let cloud = account.cloud, let asking = table.asking else { return }
         var pause = Duration.seconds(5)
         while !Task.isCancelled, self.table === table, !back.opening {
             do {
-                let opened = try await cloud.open(.continue(.init(story: id)))
+                let opened = try await cloud.open(asking)
                 guard !Task.isCancelled, self.table === table, !back.opening else { return }
-                if let link = TableLink(opened.link), link != table.link { return replace(table, by: link, for: id) }
+                if let link = TableLink(opened.link), link != table.link {
+                    guard let id = table.story else { return end(table, because: .unfinished) }
+                    return replace(table, by: link, for: id)
+                }
             } catch {
                 guard !Task.isCancelled, self.table === table, !back.opening else { return }
                 let trouble = GoingBack.Trouble(error)
-                if trouble == .nobody || trouble == .gone {
-                    close()
-                    self.table = nil
-                    return back.stay(at: id, because: trouble)
-                }
+                if trouble == .nobody || trouble == .gone { return end(table, because: trouble) }
             }
             try? await Task.sleep(for: pause)
             pause = min(pause * 2, .seconds(60))
         }
+    }
+
+    /// The player is back where `table` was opened from, and reads there why.
+    private func end(_ table: TableStore, because trouble: GoingBack.Trouble) {
+        close()
+        choosing = table.cloud == .book
+        (choosing ? chooser?.back : back)?.stay(at: table.story, because: trouble)
+        self.table = nil
     }
 
     /// Begins what is picked on the New story page: a story, or a visit to the arrivals book.
@@ -255,30 +262,6 @@ final class AppFlow {
             try store.set(.lastTable, old)
             defaults.removeObject(forKey: "table")
         } catch {}
-    }
-}
-
-extension TableStore {
-    /// The lobby's id of the story at this table.
-    var story: Story.ID? {
-        if case .story(let id) = cloud { return id }
-        return nil
-    }
-
-    /// The table the lobby opened.
-    convenience init(_ opened: Lobby.StoryOpened, account: Account, shelf: Shelf) throws {
-        guard let link = TableLink(opened.link) else { throw LobbyFailure.unreadable(status: 200) }
-        self.init(link: link, cloud: opened.story.map(InCloud.story) ?? .book, account: account, shelf: shelf)
-    }
-}
-
-extension Story {
-    /// A story as the lobby tells of it: it has no picture, and no handle for the hero's face.
-    init(_ told: Lobby.StoryInfo) {
-        let played = (try? Date(told.lastPlayed, strategy: .iso8601)) ?? .distantPast
-        self.init(
-            id: told.id, title: told.title, hero: "", heroName: told.hero, place: told.place ?? "", drawing: nil, played: played,
-            cloud: true)
     }
 }
 

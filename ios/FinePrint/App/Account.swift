@@ -50,6 +50,8 @@ final class Account {
             do {
                 let same = try await run()
                 await models.forget()
+                // Signed out meanwhile, as with a deleted account: what the sign-in brought is not kept.
+                guard await session.isSignedIn else { return status = .signedOut }
                 // Before the status says so: on that, a table goes on with the calls it held.
                 signedInAnew(same)
                 status = .signedIn

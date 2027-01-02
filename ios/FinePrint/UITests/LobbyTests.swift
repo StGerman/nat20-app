@@ -92,6 +92,23 @@ final class LobbyTests: AppTestCase {
         keep(app, "no room for another table")
     }
 
+    func testAVisitThatIsLostIsSaidWhereItBegan() throws {
+        let table = try FakeTable(tape: "green", upTo: 6)
+        let lobby = try FakeLobby(table: try table.start())
+        defer { lobby.stop() }
+        let app = launch("-uitest-signed-in", "-uitest-lobby", lobby.address)
+        XCTAssertTrue(app.buttons["new.hero"].firstMatch.waitForExistence(timeout: patience))
+        app.buttons.matching(identifier: "new.hero").element(boundBy: 2).tap()
+        app.buttons["new.begin"].tap()
+        XCTAssertTrue(app.buttons["table.leave"].firstMatch.waitForExistence(timeout: patience))
+        lobby.opens("fineprint://table?host=127.0.0.1&port=9&token=0123456789abcdef0123456789abcdef")
+        table.stop()
+        XCTAssertTrue(app.staticTexts["new.note"].waitForExistence(timeout: patience + 30), "its table can't come back")
+        XCTAssertTrue(app.staticTexts["new.note"].label.contains("were not kept"))
+        XCTAssertEqual(app.buttons["new.begin"].label, "Make a hero")
+        keep(app, "a visit lost")
+    }
+
     func testALobbyThatDoesNotAnswerIsSaid() throws {
         let app = launch("-uitest-signed-in", "-uitest-lobby", "http://127.0.0.1:9")
         XCTAssertTrue(app.staticTexts["new.note"].waitForExistence(timeout: patience))
@@ -108,7 +125,7 @@ final class FakeLobby: @unchecked Sendable {
     private let queue = DispatchQueue(label: "fake-lobby")
     private var asked: [String] = []
     /// Nil when it has no room for another table.
-    private let table: String?
+    private var table: String?
     /// The player has a story here: from the first one opened on.
     private var begun: Bool
     /// And a second one, whose deletion is answered only while the first is on its way to the screen.
@@ -138,6 +155,9 @@ final class FakeLobby: @unchecked Sendable {
 
     /// Every request as it came, its body with it.
     var heard: [String] { queue.sync { asked } }
+
+    /// Whoever asks from now on gets this table.
+    func opens(_ table: String) { queue.sync { self.table = table } }
 
     /// The player's account is gone here.
     func forget() { queue.sync { knows = false } }
@@ -199,6 +219,7 @@ final class FakeLobby: @unchecked Sendable {
         }
         if path == "/open" {
             guard let table else { return (503, #"{"code":"host_busy","message":"As many tables run as may."}"#) }
+            if request.contains(#""kind":"arrivals""#) { return (200, #"{"link":"\#(table)"}"#) }
             begun = true
             return (200, #"{"story":"s1","link":"\#(table)"}"#)
         }

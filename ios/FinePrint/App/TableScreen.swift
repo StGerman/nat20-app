@@ -37,7 +37,7 @@ struct TableScreen: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .safeAreaInset(edge: .top) { leaveOnly }
             }
-            NoticeView(notice: store.notice, account: account, words: store.words, cloud: store.cloud != nil)
+            NoticeView(notice: store.notice, account: account, words: store.words, cloud: store.cloud)
                 .padding(.horizontal, 16)
                 .padding(.top, 64)
         }
@@ -108,7 +108,7 @@ struct NoticeView: View {
     let notice: TableStore.Notice?
     let account: Account
     let words: Words
-    let cloud: Bool
+    let cloud: TableStore.InCloud?
 
     var body: some View {
         if let notice {
@@ -128,10 +128,15 @@ struct NoticeView: View {
 
     private func line(_ notice: TableStore.Notice) -> String {
         switch notice {
-        case .version: cloud ? words.cloud.oldApp : words.oldApp
+        case .version: cloud != nil ? words.cloud.oldApp : words.oldApp
         case .replaced: words.otherPhone
         case .signedOut: words.phoneSignedOut
-        case .offline: cloud ? words.cloud.offline : words.noTable
+        case .offline:
+            switch cloud {
+            case .story: words.cloud.offline
+            case .book: words.cloud.offlineAtBook
+            case nil: words.noTable
+            }
         case .offHome: words.noHomeTable
         }
     }

@@ -177,7 +177,7 @@ struct StoriesScreen: View {
     private func note(_ story: Story) -> String {
         switch flow.back.trouble {
         case .unanswered: flow.shelf.link(of: story.id)?.away == nil ? words.unansweredAtHome : words.unanswered
-        case .unopened: words.unopened
+        case .unopened, .unfinished: words.unopened
         case .gone: story.cloud ? cloud.gone : words.gone
         case .noLobby: cloud.unreachable
         case .busy: cloud.busy

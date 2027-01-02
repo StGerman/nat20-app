@@ -24,7 +24,7 @@ struct CloudSection: View {
             }
             .accessibilityIdentifier("settings.storyLanguage")
             if open {
-                Button(words.delete, role: .destructive) { asking = true }.disabled(deleting)
+                Button(words.delete, role: .destructive) { asking = true }.disabled(deleting || status == .signingIn)
                     .accessibilityIdentifier("settings.deleteAccount")
             }
         } header: {

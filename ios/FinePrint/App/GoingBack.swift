@@ -22,6 +22,8 @@ final class GoingBack {
         case busy
         /// The lobby does not know the player: a sign-in comes first.
         case nobody
+        /// The visit to the arrivals book was lost with its table, before the hero was ready.
+        case unfinished
 
         /// What a call to the lobby came to.
         init(_ failure: any Error) {
@@ -131,8 +133,8 @@ final class GoingBack {
         (waiting, asking) = (nil, nil)
     }
 
-    /// The page is the one of `story`, which is not at a table any more, and says why.
-    func stay(at story: Story.ID, because trouble: Trouble) {
+    /// The page is the one of `story`, which is not at a table any more, and says why; nil on the New story page.
+    func stay(at story: Story.ID?, because trouble: Trouble) {
         stop()
         (self.story, self.trouble) = (story, trouble)
     }

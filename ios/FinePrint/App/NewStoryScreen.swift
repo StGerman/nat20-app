@@ -148,6 +148,7 @@ struct NewStoryScreen: View {
         case .nobody: words.signInAgain
         case .noLobby: words.unreachable
         case .busy: words.busy
+        case .unfinished: words.unfinished
         case .unanswered, .unopened, .gone: words.notOpened
         }
     }

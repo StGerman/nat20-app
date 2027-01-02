@@ -6,6 +6,8 @@ import SignIn
 public actor CloudAccount {
     private let store: SecretStore
     private let lobby: LobbyClient
+    /// Bumped by `forget`: a sign-up that started before it keeps nothing it brings back.
+    private var forgotten = 0
 
     public init(store: SecretStore, lobby: LobbyClient) {
         (self.store, self.lobby) = (store, lobby)
@@ -19,7 +21,9 @@ public actor CloudAccount {
 
     /// Makes the account of a finished sign-in, or finds it again.
     public func signUp(_ player: SignedInAs) async throws {
+        let before = forgotten
         let made = try await lobby.signUp(Lobby.SignUp(clientId: player.clientId, idToken: player.idToken))
+        guard before == forgotten else { throw SignInError.notSignedIn }
         try store.set(.account, made.accountToken)
     }
 
@@ -36,7 +40,10 @@ public actor CloudAccount {
     }
 
     /// Forgets the account on this phone; its stories stay in the cloud.
-    public func forget() { for key in [SecretKey.account, .player] { try? store.set(key, nil) } }
+    public func forget() {
+        forgotten += 1
+        for key in [SecretKey.account, .player] { try? store.set(key, nil) }
+    }
 
     public func stories() async throws -> [Lobby.StoryInfo] { try await asked { try await $0.stories($1).stories } }
 

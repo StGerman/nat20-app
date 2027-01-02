@@ -29,10 +29,14 @@ struct CloudWords {
     let signInAgain: String
     /// The story or the book did not open.
     let notOpened: String
+    /// The visit to make a hero was lost before its end.
+    let unfinished: String
     /// The story on the page is no more in the cloud.
     let gone: String
     /// At the table, no connection to it.
     let offline: String
+    /// The same while a hero is made.
+    let offlineAtBook: String
     let oldApp: String
     /// Asked before a story is deleted; its name goes between the two.
     let askDelete: (String, String)
@@ -52,8 +56,10 @@ struct CloudWords {
         busy: "Сейчас играют слишком много людей. Попробуй ещё раз через несколько минут.",
         signInAgain: "Чтобы начать историю, войди через ChatGPT ещё раз.",
         notOpened: "Не получилось. Попробуй ещё раз через несколько минут.",
+        unfinished: "Связь прервалась, и твои ответы о герое не сохранились. Можно начать заново.",
         gone: "Этой истории больше нет, и продолжить её нельзя.",
         offline: "Нет связи. Телефону нужен интернет. История сохранена и откроется, как только связь вернётся.",
+        offlineAtBook: "Нет связи. Телефону нужен интернет.",
         oldApp: "Это приложение устарело. Обнови «Мелкий шрифт», чтобы играть дальше.",
         askDelete: ("Удалить историю «", "»?"), noWayBack: "Вернуться к ней будет нельзя.", delete: "Удалить", account: .russian)
 
@@ -69,8 +75,10 @@ struct CloudWords {
         busy: "Too many people are playing right now. Try again in a few minutes.",
         signInAgain: "To begin a story, sign in with ChatGPT once more.",
         notOpened: "That did not work. Try again in a few minutes.",
+        unfinished: "The connection was lost, and your answers about the hero were not kept. You can begin again.",
         gone: "This story is no longer there, so it can't be continued.",
         offline: "No connection. The phone needs internet. Your story is kept, and opens again when the connection is back.",
+        offlineAtBook: "No connection. The phone needs internet.",
         oldApp: "This app is out of date. Update the Fine Print app to play on.",
         askDelete: ("Delete ", "?"), noWayBack: "You will not be able to go back to it.", delete: "Delete", account: .english)
 }

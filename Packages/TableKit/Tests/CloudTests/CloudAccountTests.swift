@@ -75,6 +75,23 @@ final class FakeLobby: URLProtocol, @unchecked Sendable {
         #expect(FakeLobby.heard == ["GET /nonce ", "POST /signup ", "GET /stories Bearer T1"])
     }
 
+    @Test func aSignUpAnsweredAfterTheAccountWasForgottenIsNotKept() async throws {
+        let account = try account()
+        let (asked, asks) = AsyncStream.makeStream(of: Void.self)
+        let answered = DispatchSemaphore(value: 0)
+        FakeLobby.answer { _ in
+            asks.yield()
+            answered.wait()
+            return (200, #"{"account_token":"T1"}"#)
+        }
+        async let signedIn = account.signedIn(SignedInAs(idToken: "ID", clientId: "C"), withNonce: true)
+        for await _ in asked { break }
+        await account.forget()
+        answered.signal()
+        _ = await signedIn
+        #expect(await !account.isOpen)
+    }
+
     @Test func aSignInLeavesNoOtherPlayersToken() async throws {
         let account = try account()
         let player = SignedInAs(idToken: "ID", clientId: "C")
