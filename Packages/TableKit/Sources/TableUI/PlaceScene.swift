@@ -22,6 +22,8 @@ struct PlaceScene: View, Animatable {
     var eye: Eye
     var diorama: Diorama
     @Binding var picked: String?
+    /// Where the page's own button stands.
+    let button: CGRect
     let go: (GroundSpot) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var still
@@ -35,7 +37,8 @@ struct PlaceScene: View, Animatable {
 
     var body: some View {
         let gives = diorama.gives(from: eye)
-        let names = diorama.names(from: eye, lettering)
+        let posted = self.posted
+        let names = diorama.names(from: eye, lettering, taken: posted.map(\.box) + [button])
         ZStack(alignment: .topLeading) {
             PlaceGround(
                 painter: painter, eye: eye, hour: diorama.hour, darkTheme: scheme == .dark, gone: Gone(gives), breeze: breeze
@@ -45,8 +48,7 @@ struct PlaceScene: View, Animatable {
             ForEach(diorama.tokens, id: \.handle) { token($0) }
             ForEach(names, id: \.id) { name($0) }
             ringWords(names)
-            PlaceChips(chips: diorama.chips(from: eye), words: words, size: nameSize, go: go)
-                .frame(width: eye.clear.width, height: eye.clear.height).offset(y: eye.clear.minY)
+            PlaceChips(posted: posted, words: words, size: nameSize, go: go)
             card
         }
         .frame(width: eye.page.width, height: eye.page.height, alignment: .topLeading)
@@ -78,6 +80,12 @@ struct PlaceScene: View, Animatable {
         let widths = Dictionary(
             asked.map { ($0.0, Self.width($0.0, size) + 2 * PlaceName.paper + ($0.1 ? PlaceName.swords(size) : 0)) }, uniquingKeysWith: max)
         return Diorama.Lettering(size: size, words: { words.name($0) }, width: { widths[$0] ?? 0 })
+    }
+
+    private var posted: [Diorama.Posted] {
+        diorama.posted(diorama.chips(from: eye), from: eye, row: PlaceChips.row(nameSize), keeps: [button]) {
+            PlaceChips.width(Self.width(words.chip($0), nameSize), foe: $0.side == .foe, nameSize)
+        }
     }
 
     private static func width(_ words: String, _ size: CGFloat) -> CGFloat {
