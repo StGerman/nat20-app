@@ -91,6 +91,10 @@ extension PageView {
         }
         if endsTurn(event) { next.options = nil }
         next.situation = event.body["situation"] != nil ? event : (situation ?? event)
+        for creature in next.panel?["creatures"]?.array ?? [] {
+            guard let handle = creature["handle"]?.string else { continue }
+            next.met[handle] = Met(name: next.shownName(handle), kind: creature["kind"]?.string)
+        }
         next.looked = story.count
         next.sawPeople = sawPeople || first
         next.people = next.peopleNow()
