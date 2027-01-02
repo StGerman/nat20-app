@@ -45,7 +45,7 @@ struct BagRows: View {
     }
 
     private func row(_ thing: BagView.Thing) -> some View {
-        OpeningRow(name: thing.name, words: words, identifier: "bag.thing") { details(thing) }
+        OpeningRow(name: thing.name, side: thing.worn, sideColor: Theme.harm, words: words, identifier: "bag.thing") { details(thing) }
     }
 
     private func details(_ thing: BagView.Thing) -> some View {

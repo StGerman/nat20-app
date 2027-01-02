@@ -15,6 +15,8 @@ public struct BagView: Equatable, Sendable, Encodable {
         public var name: String
         /// What it is for, whom it was taken from, what is in it now: each a line.
         public var lines: [String]
+        /// The closed row's own word, for a thing slime or rust has worn: "damaged".
+        public var worn: String?
         /// None in a fight: there a thing's use is one of the dock's moves (R7).
         public var moves: [Move]
         /// The words that hand it over, `{who}` for the name; nil for what does not change hands.
@@ -82,7 +84,7 @@ extension PageView {
         }
         return BagView.Thing(
             key: key, name: (thing["name"]?.string ?? "") + (count > 1 ? " ×\(count)" : ""),
-            lines: ["from", "line", "state"].compactMap { spoken(thing[$0]?.string) },
+            lines: ["from", "line", "state"].compactMap { spoken(thing[$0]?.string) }, worn: spoken(thing["worn"]?.string),
             moves: fighting ? [] : moves, give: fighting ? nil : spoken(thing["give"]?.string))
     }
 

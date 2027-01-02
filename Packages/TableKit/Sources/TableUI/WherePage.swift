@@ -18,6 +18,9 @@ struct WherePage: View {
         switch screen.lens {
         case .yard(let yard):
             let (language, diorama) = (screen.chrome.language, screen.view.diorama())
+            let away = yard.away ?? []
+            // The strips take their room under the top bar, so nobody and no name on the map lies under them.
+            let bars = (top: self.bars.top + CGFloat(away.count) * AwayStrips.room, dock: self.bars.dock)
             ZStack {
                 if let diorama, let model = diorama.model, let painter = place.painter(for: model) {
                     PlacePage(yard: yard, diorama: diorama, painter: painter, place: place, language: language, art: art, bars: bars)
@@ -27,6 +30,7 @@ struct WherePage: View {
                 }
             }
             .animation(.easeOut(duration: 0.25), value: place.painter(for: diorama?.model) == nil)
+            .overlay { AwayStrips(away: away, top: self.bars.top, art: art) }
         case .road(let lines): RoadView(lines: lines, map: TableWords(screen.chrome.language).map, openMap: openMap)
         case nil: PlaceholderPage(mark: .landPlot, word: screen.chrome.tabs.where)
         }
@@ -143,7 +147,10 @@ struct YardDrawing: View {
                     anchor.label, of: (anchor.x, anchor.y), text: anchor.name, color: Theme.ink3, font: .system(size: nameSize))
             }
             ForEach(yard.marks ?? [], id: \.handle) { sign($0) }
-            ForEach(yard.who, id: \.handle) { token($0) }
+            // Whoever is inside another lies over them.
+            ForEach(yard.who.filter { $0.changed?.inside == nil } + yard.who.filter { $0.changed?.inside != nil }, id: \.handle) {
+                token($0)
+            }
             token(yard.me)
         }
     }
@@ -166,6 +173,7 @@ struct YardDrawing: View {
 
     private func token(_ token: YardToken) -> some View {
         let gone = token.cls.contains("gone") || token.cls.contains("down")
+        let face = self.face * (token.changed?.times ?? 1)
         return Group {
             if let heed = token.heed {
                 HeedArrow(heed: heed, rim: face / 2, color: ring(token.cls)).position(at(token.x, token.y))
@@ -174,7 +182,10 @@ struct YardDrawing: View {
                 .overlay(Circle().strokeBorder(ring(token.cls), lineWidth: 2.5))
                 .opacity(gone ? 0.45 : 1)
                 .position(at(token.x, token.y))
-                .accessibilityLabel(token.cls == "me" ? "\(token.title), \(words.text("ui.page.you"))" : token.title)
+                .accessibilityLabel(
+                    [token.title, token.cls == "me" ? words.text("ui.page.you") : nil, token.changed?.word].compactMap { $0 }
+                        .joined(separator: ", ")
+                )
                 .accessibilityValue(TableWords(language).onTheYard(token, from: yard.me, reach: yard.walk))
             label(
                 token.label, of: (token.x, token.y), text: token.label.text ?? token.name,

@@ -60,7 +60,7 @@ extension Diorama {
         _ chips: [Chip], from eye: Eye, keeps: [CGRect] = [], names: [Name] = [], size: (Chip) -> CGSize
     ) -> [Posted] {
         let room = eye.clear.insetBy(dx: 8, dy: 8)
-        let seen = tokens.filter { whole($0, from: eye) }.map { eye.disc($0.lies) }
+        let seen = tokens.filter { whole($0, from: eye) }.map { eye.disc(of: $0) }
         return chips.reduce(into: []) { posted, chip in
             let (row, at) = (size(chip), eye.point(chip.to))
             let high = row.height * max(1, (row.width / max(room.width, 1)).rounded(.up))

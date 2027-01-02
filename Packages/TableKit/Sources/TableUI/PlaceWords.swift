@@ -26,11 +26,11 @@ struct PlaceWords {
     }
 
     /// The name at a token, and "down" after it: of a foe the table says no more than that, of the player's own
-    /// side it is the word the rest of the app has.
+    /// side it is the word the rest of the app has. Then the table's word for what magic has made of them.
     func name(_ token: Diorama.Token) -> String {
-        let name = token.side == .you ? you : token.name
-        guard token.down else { return name }
-        return "\(name), \(token.side == .you || token.side == .friend ? unconscious : lies)"
+        let down = token.side == .you || token.side == .friend ? unconscious : lies
+        return [token.side == .you ? you : token.name, token.down ? down : nil, token.changed?.word].compactMap { $0 }.joined(
+            separator: ", ")
     }
 
     /// The player's own has no feet to say.
