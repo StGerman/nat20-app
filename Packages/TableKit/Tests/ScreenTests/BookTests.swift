@@ -96,7 +96,10 @@ enum ArrivalsVisit {
         func book(_ page: PageView) throws -> BookScreen { try #require(page.bookScreen()) }
         let options = #"[{"number":1,"label":"My words.","act":{"kind":"own_words"}},{"number":2,"label":"Say nothing."}]"#
         var page = PageView()
-        page = try says(page, #"{"type":"event","seq":1,"event":{"kind":"book","book":{"fields":[],"closed":false}}}"#)
+        let hello = #"{"type":"hello","wire":1,"hash":"\#(Wire.hash)","run":"r","language":"en","handle":"hero","title":""}"#
+        let blank = #"{"fields":[],"description":[],"observations":[],"closed":false}"#
+        page = try says(page, hello)
+        page = try says(page, #"{"type":"event","seq":1,"event":{"kind":"book","book":\#(blank)}}"#)
         page = try says(page, #"{"type":"event","seq":2,"event":{"kind":"options","lines":[],"choices":\#(options)}}"#)
         page = try says(page, #"{"type":"ask","id":"a1","prompt":{"kind":"book"}}"#)
         #expect(try !book(page).waiting)
