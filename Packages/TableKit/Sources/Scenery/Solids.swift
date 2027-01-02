@@ -26,6 +26,20 @@ struct Solids {
 
     static func spot(_ pair: [Double]) -> Spot? { pair.count == 2 ? (pair[0], pair[1]) : nil }
 
+    /// Whether the spot lies in the outline or that near one of its sides.
+    static func near(_ spot: Spot, _ outline: [Spot], within feet: Double) -> Bool {
+        var inside = false
+        for (one, two) in zip(outline, outline.dropFirst() + outline.prefix(1)) {
+            let (east, north) = (two.east - one.east, two.north - one.north)
+            let along = ((spot.east - one.east) * east + (spot.north - one.north) * north) / max(east * east + north * north, 1e-9)
+            let on = min(max(along, 0), 1)
+            if hypot(one.east + east * on - spot.east, one.north + north * on - spot.north) <= feet { return true }
+            let crosses = (one.north > spot.north) != (two.north > spot.north)
+            if crosses, spot.east < one.east + east * (spot.north - one.north) / north { inside.toggle() }
+        }
+        return inside
+    }
+
     /// A skin and how it is laid on.
     private struct Skinned {
         var brush: Mesh.Brush
