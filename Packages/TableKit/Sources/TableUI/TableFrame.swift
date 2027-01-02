@@ -151,7 +151,9 @@ public struct TableFrame: View {
     }
 
     private func openPlace() {
-        state.model.open(screen.view.diorama()?.model, art: art.map { art in { try await art.data($0) } })
+        var fetch: PlaceModel.Art?
+        if let art { fetch = { try await art.data($0) } }
+        state.model.open(screen.view.diorama()?.model, art: fetch)
     }
 
     /// Whether the table told anything between the last place's line and the new one's.
