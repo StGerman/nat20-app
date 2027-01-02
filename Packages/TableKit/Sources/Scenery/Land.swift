@@ -17,7 +17,12 @@ struct Land {
     private static let reach = 300.0
 
     mutating func build(into mesh: inout Mesh) {
+<<<<<<< HEAD
         guard model.around.land != .indoors else { return ground(into: &mesh) }
+=======
+        // A room's sheet is clear past its walls, and the dark behind shows through.
+        guard model.around.land != .indoors else { return ground(into: &mesh, .strip) }
+>>>>>>> app/rooms-in-their-own-dark
         meadow(into: &mesh)
         for run in model.around.runs { self.run(run, into: &mesh) }
         // Last of the flat ones: at its edge it melts into the land under it, and so no seam is seen.
@@ -32,7 +37,11 @@ struct Land {
     /// How much of the place's edge melts away, in feet; the same as in Scenery.metal.
     private static let melts = 4.0
 
+<<<<<<< HEAD
     private func ground(into mesh: inout Mesh, _ mode: Piece.Mode = .solid) {
+=======
+    private func ground(into mesh: inout Mesh, _ mode: Piece.Mode) {
+>>>>>>> app/rooms-in-their-own-dark
         let brush = Mesh.Brush(picture: .art(model.ground), mode: mode, casts: false, shade: .ground, flat: true)
         mesh.flat((frame.westFt, frame.eastFt), (frame.southFt, frame.northFt), 0, ((0, 1), (0, 1)), brush)
     }
@@ -46,8 +55,15 @@ struct Land {
 
     /// A road or a water going on from where it crosses the edge; its picture is twice as long as wide.
     private func run(_ run: Wire.SeatRun, into mesh: inout Mesh) {
+<<<<<<< HEAD
         let brush = Mesh.Brush(
             picture: .own(run.kind == .water ? .creek : .road), mode: .strip, casts: false, shade: .none, flat: true)
+=======
+        // The picture runs from south to north.
+        let turned = run.edge == .east || run.edge == .west
+        let brush = Mesh.Brush(
+            picture: .own(run.kind == .water ? .creek : .road), mode: .strip, casts: false, shade: .none, flat: true, turned: turned)
+>>>>>>> app/rooms-in-their-own-dark
         let wide = max(run.toFt - run.fromFt, 1)
         // The picture's soft sides lie outside the road, so that they meet the grass.
         let (low, high) = (run.fromFt - wide * 0.08, run.toFt + wide * 0.08)
@@ -190,7 +206,11 @@ struct Land {
         let middle = spots.reduce((east: 0.0, north: 0.0)) {
             ($0.east + $1.east / Double(spots.count), $0.north + $1.north / Double(spots.count))
         }
+<<<<<<< HEAD
         for spot in spots {
+=======
+        for spot in spots where !touched(spot, outline) {
+>>>>>>> app/rooms-in-their-own-dark
             let (east, north) = (spot.east < middle.east ? -1.0 : 1, spot.north < middle.north ? -1.0 : 1)
             for _ in 0..<2 {
                 tufts.append(tuft(spot.east + east * (0.2 + chance.next()), spot.north + north * 0.4 - chance.next() * 1.2, 1.5, 2.8))
@@ -198,6 +218,23 @@ struct Land {
         }
     }
 
+<<<<<<< HEAD
+=======
+    /// Whether another pile or house stands right at this corner: nothing grows in the joint of two, and the
+    /// stones round a well are a ring of such joints.
+    private func touched(_ spot: Solids.Spot, _ own: [[Double]]) -> Bool {
+        model.solids.contains { solid in
+            let other: [[Double]]
+            switch solid {
+            case .house(let house): other = house.footprintFt
+            case .box(let box): other = box.footprintFt
+            case .line, .board, .unknown: return false
+            }
+            return other != own && Solids.near(spot, other.compactMap(Solids.spot), within: 0.3)
+        }
+    }
+
+>>>>>>> app/rooms-in-their-own-dark
     /// A tuft of grass; the picture has four kinds.
     private struct Tuft {
         let at: Solids.Spot

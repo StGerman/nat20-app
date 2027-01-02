@@ -47,7 +47,7 @@ Five of seven.
 
 **Who is down.** The token goes grey and loses its bright rim, and its name loses the swords but stays, which closes CON-85 here. The word after it changes. «Вне боя» made Vera ask every time whether he was killed, knocked out or had run away. Of a foe the table says only that he is `down`, so the page may say neither "dead" nor "unconscious"; it says he lies there: "wolf 2, down" («волк 2, лежит»). For you and your companions it keeps the word the app uses elsewhere, "unconscious" («без сознания»).
 
-**Your turn.** The ring is still the feet the engine says you have left. Its words sit on a stretch of it you can see: "You can walk this far" («Досюда дойдёшь за этот ход»). On this page the turn pill at the top steps aside while the dock says "Your turn", so the words stand on the screen once.
+**Your turn.** The ring is still the feet the engine says you have left. Its words sit on a stretch of it you can see: "You can get here this turn" («Сюда дойдёшь за этот ход»), as on the painted plan. On this page the turn pill at the top steps aside while the dock says "Your turn", so the words stand on the screen once.
 
 **A tap on a person** opens a small card at them: the name, "down" if they are, and the feet from you. VoiceOver reads the same line, and the people as a list, nearest first, as today.
 

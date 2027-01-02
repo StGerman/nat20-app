@@ -100,11 +100,42 @@ import Testing
         #expect(mesh.pieces.last?.mode == .mist)
     }
 
+<<<<<<< HEAD
+=======
+    /// Its soft sides lie along the road, whichever edge it crosses.
+    @Test(arguments: ["north", "south", "east", "west"]) func aRoadGoesOnLengthwise(_ edge: String) throws {
+        let mesh = try Place(Yards.small(road: edge), tall: [:]).mesh
+        let road = corners(mesh) { $0.picture == .own(.road) }
+        let sideways = edge == "east" || edge == "west"
+        #expect(road.count == 6)
+        for corner in road {
+            let across = sideways ? -corner.at.z : corner.at.x
+            #expect(corner.over.x == (across < 0 ? 0 : 1))
+        }
+        #expect(times(road).y > 1)
+    }
+
+>>>>>>> app/rooms-in-their-own-dark
     @Test func aRoomHasNothingAroundIt() throws {
         let mesh = try place("indoors").mesh
         #expect(mesh.corners.count / Mesh.stride < 150)
         #expect(mesh.pieces.allSatisfy { if case .art = $0.picture { true } else { false } })
         #expect(Hour.of(.day, in: .indoors) == .room && Hour.of(.night, in: .meadow) == .night)
+<<<<<<< HEAD
+=======
+        // Its sheet is clear past the walls: the dark behind it is one colour, in both themes.
+        #expect(mesh.pieces.last?.mode == .strip)
+        let dark = Hour.room.backdrop(darkTheme: false)
+        #expect(dark == Hour.room.backdrop(darkTheme: true))
+        #expect(near(SIMD2(dark.x, dark.z), [0x17 / 255, 0x0F / 255]))
+    }
+
+    /// The stones round a well are boxes corner to corner.
+    @Test func nothingGrowsInTheJointOfTwoStones() {
+        let stone: [Solids.Spot] = [(0, 0), (2, 0), (2, 1), (0, 1)]
+        #expect(Solids.near((1, 0.5), stone, within: 0.3) && Solids.near((2.2, 1), stone, within: 0.3))
+        #expect(!Solids.near((3, 1), stone, within: 0.3) && !Solids.near((-0.5, 2), stone, within: 0.3))
+>>>>>>> app/rooms-in-their-own-dark
     }
 
     @Test func thePlaceIsTheSameEveryTimeItOpens() throws {

@@ -11,11 +11,15 @@
   "mill_wheel": {"file": "mill-wheel.webp", "cut": true},
   "rubble": {"file": "rubble.webp", "span_ft": 16},
   "kerb": {"file": "kerb.webp", "span_ft": 4},
+  "kerb_stone": {"file": "kerb-stone.webp"},
+  "well_stone": {"file": "well-stone.webp"},
+  "board_wall": {"file": "board-wall.webp", "span_ft": 16},
+  "beam": {"file": "beam.webp", "span_ft": 8},
   "barrel": {"file": "barrel.webp"},
   "barrel_top": {"file": "barrel-top.webp"},
   "sack": {"file": "sack.webp"},
   "sack_top": {"file": "sack-top.webp"},
-  "grain_bin": {"file": "grain-bin.webp"},
+  "grain_bins": {"file": "grain-bins.webp"},
   "flour_bin": {"file": "flour-bin.webp"},
   "hearth_top": {"file": "hearth-top.webp"},
   "millstone": {"file": "millstone.webp", "span_ft": 4},
@@ -34,9 +38,5 @@
   "alder_1": {"file": "alder-1.webp", "cut": true},
   "alder_2": {"file": "alder-2.webp", "cut": true},
   "alder_3": {"file": "alder-3.webp", "cut": true},
-  "oak": {"file": "oak.webp", "cut": true},
-  "kerb_stone": {"file": "kerb-stone.webp"},
-  "well_stone": {"file": "well-stone.webp"},
-  "board_wall": {"file": "board-wall.webp", "span_ft": 16},
-  "beam": {"file": "beam.webp", "span_ft": 8}
+  "oak": {"file": "oak.webp", "cut": true}
 }

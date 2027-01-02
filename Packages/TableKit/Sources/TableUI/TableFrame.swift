@@ -80,7 +80,13 @@ public struct TableFrame: View {
                 if let art { await ArtAhead.fetch(ArtAhead.asks(screen), art: art) { _ in } }
             }
             // By what is shown, not by the event's number: a new situation shows once the table asks, and an ask has none.
+<<<<<<< HEAD
             .onChange(of: screen.view.situation, initial: true) { state.model.open(screen.view.diorama()?.model, art: art) }
+=======
+            .onChange(of: screen.view.situation) { openPlace() }
+            .onAppear { openPlace() }
+            .onDisappear { state.model.leave() }
+>>>>>>> app/rooms-in-their-own-dark
             .onChange(of: lastOpener?.id, initial: true) { _, id in turnThePage(to: id) }
             .modifier(PenAtWork(screen: screen, state: state))
             .sheet(item: $state.overlay) { overlay in
@@ -146,6 +152,12 @@ public struct TableFrame: View {
         let asks = ArtAhead.asks(screen)
         state.turning?.cancel()
         state.turning = Task { await state.open(line, asks: asks, art: art, quietly: reduceMotion) }
+    }
+
+    private func openPlace() {
+        var fetch: PlaceModel.Art?
+        if let art { fetch = { try await art.data($0) } }
+        state.model.open(screen.view.diorama()?.model, art: fetch)
     }
 
     /// Whether the table told anything between the last place's line and the new one's.
