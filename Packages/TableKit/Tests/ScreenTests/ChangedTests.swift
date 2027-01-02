@@ -45,9 +45,8 @@ import Testing
         let eye = diorama.opening(CGSize(width: 430, height: 932), top: 160, dock: 190)
         #expect(eye.disc(of: diorama.tokens[kit]).width < eye.disc(of: diorama.tokens[cube]).width * 0.7)
         // Both names are there, and neither over the other.
-        let lettering = Diorama.Lettering(size: 13, words: { $0.name + ($0.changed.map { ", \($0.word)" } ?? "") }) {
-            Double($0.count) * 7.5
-        }
+        let lettering = Diorama.Lettering(
+            size: 13, words: { $0.name + ($0.changed.map { ", \($0.word)" } ?? "") }, width: { Double($0.count) * 7.5 })
         let names = diorama.names(from: eye, lettering).filter { ["kit", "gelatinous_cube"].contains($0.id) }
         #expect(names.count == 2 && !names[0].box.intersects(names[1].box))
     }

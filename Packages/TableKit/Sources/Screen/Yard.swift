@@ -114,10 +114,9 @@ extension PageView {
         let who = (positions["creatures"]?.object ?? [:]).sorted { $0.key < $1.key }.map { ($0.key, Feet($0.value)) }
         let anchors = (positions["anchors"]?.array ?? []).map { ($0, Feet($0["position_ft"])) }
         let (seen, changes) = (SeenMarks(positions), SeenChanges(positions))
-        let walk = walkLeft
+        let (walk, pad) = (walkLeft, 8.0)
         let xs = [mine.x - walk, mine.x + walk] + who.map(\.1.x) + anchors.map(\.1.x) + seen.places.map(\.x)
         let ys = [mine.y - walk, mine.y + walk] + who.map(\.1.y) + anchors.map(\.1.y) + seen.places.map(\.y)
-        let pad = 8.0
         let (x0, x1) = ((xs.min() ?? 0) - pad, (xs.max() ?? 0) + pad)
         let (y0, y1) = ((ys.min() ?? 0) - pad, (ys.max() ?? 0) + pad)
         // North is up: the engine's y grows away from the viewer, the screen's grows down.
