@@ -23,12 +23,21 @@ public struct LobbyClient: Sendable {
     private let base: URL
     private let session: URLSession
 
-    /// How long a story's table may take to open: the lobby starts a Machine for it and answers when it is ready.
-    private static let opening: TimeInterval = 120
+    private let pause: Duration
+    private let trouble: @Sendable (String) -> Void
 
-    /// `configuration` is for tests.
-    public init(_ base: URL, configuration: URLSessionConfiguration? = nil) {
-        self.base = base
+    /// How long each asking for a story's table waits: the lobby starts a Machine for it and answers when it is ready,
+    /// most often in ten seconds. An answer lost on its way, as when the phone changes its network, is asked for again:
+    /// the lobby gives the table it has started, and never a second one.
+    private static let opening: [TimeInterval] = [20, 40, 60]
+
+    /// `trouble` hears why an answer did not come, for the developer's screen. `configuration` and `pause`, the time
+    /// before an asking is repeated, are for tests.
+    public init(
+        _ base: URL, configuration: URLSessionConfiguration? = nil, pause: Duration = .seconds(3),
+        trouble: @escaping @Sendable (String) -> Void = { _ in }
+    ) {
+        (self.base, self.pause, self.trouble) = (base, pause, trouble)
         let config = configuration ?? .default
         config.timeoutIntervalForRequest = 20
         config.httpShouldSetCookies = false
@@ -66,7 +75,7 @@ public struct LobbyClient: Sendable {
     /// A hero's picture, by the path the other answers name.
     public func picture(_ path: String, _ token: String) async throws -> Data {
         let (data, status) = try await send(request("GET", "art/" + path, token: token))
-        guard status == 200 else { throw failure(data, status: status) }
+        guard status == 200 else { throw failure(data, status: status, of: "GET /art") }
         return data
     }
 
@@ -76,9 +85,8 @@ public struct LobbyClient: Sendable {
         var request = try request(method, path, query: query, token: token)
         request.httpBody = body
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "content-type") }
-        if path == "open" { request.timeoutInterval = Self.opening }
-        let (data, status) = try await send(request)
-        guard (200..<300).contains(status) else { throw failure(data, status: status) }
+        let (data, status) = try await send(request, waits: path == "open" ? Self.opening : [])
+        guard (200..<300).contains(status) else { throw failure(data, status: status, of: Self.name(request)) }
         do {
             return try JSONDecoder().decode(T.self, from: data)
         } catch {
@@ -97,17 +105,35 @@ public struct LobbyClient: Sendable {
         return request
     }
 
-    private func send(_ request: URLRequest) async throws -> (Data, Int) {
-        do {
-            let (data, response) = try await session.data(for: request)
-            return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
-        } catch {
-            throw LobbyFailure.unreachable
+    /// Sends `request`, and once more for each further one of `waits` while its answer is lost on the way.
+    private func send(_ request: URLRequest, waits: [TimeInterval] = []) async throws -> (Data, Int) {
+        var (request, waits, lost) = (request, waits[...], false)
+        while true {
+            if let wait = waits.popFirst() { request.timeoutInterval = wait }
+            do {
+                let (data, response) = try await session.data(for: request)
+                return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+            } catch {
+                let code = (error as? URLError)?.code
+                guard code != .cancelled, !Task.isCancelled else { throw LobbyFailure.unreachable }
+                trouble("\(Self.name(request)): \(error.localizedDescription) (\(code?.rawValue ?? 0))")
+                // With no network from the start the player hears so at once; in the middle it may be changing.
+                lost = lost || code == .timedOut || code == .networkConnectionLost
+                guard lost, !waits.isEmpty, (try? await Task.sleep(for: pause)) != nil else { throw LobbyFailure.unreachable }
+            }
         }
     }
 
-    private func failure(_ data: Data, status: Int) -> LobbyFailure {
-        guard let said = try? JSONDecoder().decode(Lobby.LobbyError.self, from: data) else { return .unreadable(status: status) }
+    private func failure(_ data: Data, status: Int, of name: String) -> LobbyFailure {
+        guard let said = try? JSONDecoder().decode(Lobby.LobbyError.self, from: data) else {
+            trouble("\(name): status \(status)")
+            return .unreadable(status: status)
+        }
         return .refused(said.code)
+    }
+
+    /// The route alone, "POST /open": nothing that names a story.
+    private static func name(_ request: URLRequest) -> String {
+        "\(request.httpMethod ?? "") /\(request.url?.path().split(separator: "/").first ?? "")"
     }
 }
