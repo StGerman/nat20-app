@@ -53,8 +53,9 @@ extension Diorama {
     private static let steps: [Double] = (0..<200).flatMap { (step: Int) -> [Double] in [Double(step * 4), Double(step * -4)] }
 
     /// The chips at the edge, each as near to those it names as the page has room, the nearest first. It steps up
-    /// or down from there so as not to lie over another chip or over what the page `keeps`, and where it can not
-    /// over somebody in the view or a name. One wider than the page goes on in more rows: `size` is its one row.
+    /// or down from there so as not to lie over another chip or over what the page `keeps`, and where two rows are
+    /// enough, not over somebody in the view or a name. One wider than the page goes on in more rows: `size` is
+    /// its one row.
     public func posted(
         _ chips: [Chip], from eye: Eye, keeps: [CGRect] = [], names: [Name] = [], size: (Chip) -> CGSize
     ) -> [Posted] {
@@ -72,7 +73,7 @@ extension Diorama {
                 room.insetBy(dx: -0.01, dy: -0.01).contains(box) && !taken.contains { $0.intersects(box) }
             }
             let clear = free.first { box in
-                !seen.contains { $0.touches(box) } && !names.contains { $0.box.intersects(box) } && abs(box.minY - first.minY) <= 160
+                !seen.contains { $0.touches(box) } && !names.contains { $0.box.intersects(box) } && abs(box.minY - first.minY) <= 60
             }
             posted.append(Posted(chip: chip, box: clear ?? free.first ?? first))
         }
