@@ -38,7 +38,7 @@ struct PlaceRing: View {
 
     @ViewBuilder private func way(_ token: Diorama.Token) -> some View {
         if let way = token.way {
-            let (from, disc) = (eye.point(way), eye.disc(token.lies))
+            let (from, disc) = (eye.point(way), eye.disc(of: token))
             let color = token.side.rim.opacity(0.75)
             YardDrawing.dashes(from: from, to: CGPoint(x: disc.x, y: disc.y), rim: disc.height)
                 .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 6]))

@@ -7,7 +7,7 @@ import Foundation
 public enum Wire {
     /// A `hello` with another version or hash is refused.
     public static let version = 1
-    public static let hash = "c9553934789514b7ec69d1f3090d2604b4d7140f8e28dc79cbb3cc7c5ee2efed"
+    public static let hash = "55c7b634a64c2b9129c24611a4ec9679660299b00715cc33bd4f17efcd87cacf"
     /// The relay wire's, for the app's own relay messages.
     public static let relayVersion = 1
     public static let relayHash = "c06021f20113973cc3e464399744c951a382660ff0b236ba49f49412524cd503"
@@ -1927,7 +1927,8 @@ public enum Wire {
         /// An item was laid at an anchor for the scene (protocol §4.19). Public.
         case itemPlaced(ItemPlacedBody)
         /// Something is heard or seen at a place of the scene now (protocol §4.24). Public: it says
-        /// what it pretends to be, never whose it is or that it is an illusion.
+        /// what it pretends to be, never whose it is or that it is an illusion. For a mark that is there
+        /// already it says where that went.
         case markLaid(MarkLaidBody)
         /// Who notices a mark changed (protocol §4.24). Public.
         case markNoticed(MarkNoticedBody)
@@ -1952,9 +1953,32 @@ public enum Wire {
         case attuned(AttunedBody)
         /// A creature's attunement to an item ended (protocol §4.21). Its owner and the DM only.
         case attunementEnded(AttunementEndedBody)
-        /// A magic item is gone for good: its last charge destroyed it, or its own use does (protocol
-        /// §4.21). It has left whoever held it. Public.
+        /// An item is gone for good: its last charge destroyed it, or its own use does (protocol
+        /// §4.21), or slime or rust ate through it (§4.25). It has left whoever held it. Public.
         case itemDestroyed(ItemDestroyedBody)
+        /// A creature left for where nothing here can reach it, such as the Ethereal Plane (protocol
+        /// §4.27). It keeps its turn, and no player view says where it is. Public.
+        case wentAway(WentAwayBody)
+        /// A creature that was away is here again (protocol §4.27). Public.
+        case cameBack(CameBackBody)
+        /// Magic made things, and they are in the creature's pack (protocol §4.29): the berries of
+        /// Goodberry, what a patch of the Robe of Useful Items became. Public.
+        case itemsMade(ItemsMadeBody)
+        /// Things made by magic are gone with the magic (protocol §4.29): uneaten berries a day after
+        /// the spell. One entry for each creature that had some, and one for what lay on the ground.
+        /// Public.
+        case itemsVanished(ItemsVanishedBody)
+        /// Slime or rust wore a weapon or a suit of armour down a step, and it is still whole enough
+        /// to use (protocol §4.25). How many steps it has left is on its owner's sheet. Public.
+        case itemWorn(ItemWornBody)
+        /// How much more a thing that was just worn down can take (protocol §4.25), for its owner's
+        /// line: it follows their `item_worn`. Owner and DM.
+        case wearLeft(WearLeftBody)
+        /// A worn weapon or suit of armour is whole again (protocol §4.25). Public.
+        case itemMended(ItemMendedBody)
+        /// A creature split into two of its kind, each a size smaller and with half its Hit Points
+        /// (protocol §4.26). It has left the scene, and nobody has defeated it. Public.
+        case split(SplitBody)
         /// Coin or items changed hands: one entry of the ledger (`nat20-ledger`). Public, except a
         /// theft, which only the thief and the DM see.
         case ledger(LedgerBody)
@@ -2008,6 +2032,9 @@ public enum Wire {
         /// A character changed the spells they have ready after a night (`prepare_spells`). Owner and
         /// DM: what a companion has ready is on that companion's own sheet only.
         case spellsPrepared(SpellsPreparedBody)
+        /// A Druid changed one of the beasts they can become for another after a night
+        /// (`prepare_spells`, protocol §4.23). Owner and DM: the others see a form when it is taken.
+        case knownFormChanged(KnownFormChangedBody)
         /// A road card cost the party time: the clock moved on and the day's travel shrank.
         /// Public.
         case timeLost(TimeLostBody)
@@ -2593,7 +2620,8 @@ public enum Wire {
         }
 
         /// Something is heard or seen at a place of the scene now (protocol §4.24). Public: it says
-        /// what it pretends to be, never whose it is or that it is an illusion.
+        /// what it pretends to be, never whose it is or that it is an illusion. For a mark that is there
+        /// already it says where that went.
         public struct MarkLaidBody: Equatable, Sendable, Codable {
             /// The mark's handle.
             public let mark: Handle
@@ -2760,17 +2788,162 @@ public enum Wire {
             }
         }
 
-        /// A magic item is gone for good: its last charge destroyed it, or its own use does (protocol
-        /// §4.21). It has left whoever held it. Public.
+        /// An item is gone for good: its last charge destroyed it, or its own use does (protocol
+        /// §4.21), or slime or rust ate through it (§4.25). It has left whoever held it. Public.
         public struct ItemDestroyedBody: Equatable, Sendable, Codable {
             /// Who held it.
             public let actor: Handle
-            /// The item's id, as on the sheet (`wand_of_magic_missiles`).
+            /// The item's id, as on the sheet (`wand_of_magic_missiles`); for a worn one, the id of
+            /// the item it was made from.
+            public let item: String
+            /// Slime or rust ate through it. Left out when it was something else.
+            public let wornThrough: Bool?
+
+            public init(actor: Handle, item: String, wornThrough: Bool? = nil) {
+                self.actor = actor
+                self.item = item
+                self.wornThrough = wornThrough
+            }
+
+            private enum CodingKeys: String, CodingKey {
+                case actor
+                case item
+                case wornThrough = "worn_through"
+            }
+        }
+
+        /// A creature left for where nothing here can reach it, such as the Ethereal Plane (protocol
+        /// §4.27). It keeps its turn, and no player view says where it is. Public.
+        public struct WentAwayBody: Equatable, Sendable, Codable {
+            /// The creature.
+            public let actor: Handle
+
+            public init(actor: Handle) {
+                self.actor = actor
+            }
+        }
+
+        /// A creature that was away is here again (protocol §4.27). Public.
+        public struct CameBackBody: Equatable, Sendable, Codable {
+            /// The creature.
+            public let actor: Handle
+            /// Where it stands now.
+            public let positionFt: PointFt
+
+            public init(actor: Handle, positionFt: PointFt) {
+                self.actor = actor
+                self.positionFt = positionFt
+            }
+
+            private enum CodingKeys: String, CodingKey {
+                case actor
+                case positionFt = "position_ft"
+            }
+        }
+
+        /// Magic made things, and they are in the creature's pack (protocol §4.29): the berries of
+        /// Goodberry, what a patch of the Robe of Useful Items became. Public.
+        public struct ItemsMadeBody: Equatable, Sendable, Codable {
+            /// Whose pack they are in.
+            public let actor: Handle
+            /// How many.
+            public let count: Int
+            /// The item's id, as on the sheet (`goodberry_1`).
+            public let item: String
+
+            public init(actor: Handle, count: Int, item: String) {
+                self.actor = actor
+                self.count = count
+                self.item = item
+            }
+        }
+
+        /// Things made by magic are gone with the magic (protocol §4.29): uneaten berries a day after
+        /// the spell. One entry for each creature that had some, and one for what lay on the ground.
+        /// Public.
+        public struct ItemsVanishedBody: Equatable, Sendable, Codable {
+            /// Who had them; left out for what lay on the ground.
+            public let actor: Handle?
+            /// How many.
+            public let count: Int
+            /// The item's id, as on the sheet.
+            public let item: String
+
+            public init(actor: Handle? = nil, count: Int, item: String) {
+                self.actor = actor
+                self.count = count
+                self.item = item
+            }
+        }
+
+        /// Slime or rust wore a weapon or a suit of armour down a step, and it is still whole enough
+        /// to use (protocol §4.25). How many steps it has left is on its owner's sheet. Public.
+        public struct ItemWornBody: Equatable, Sendable, Codable {
+            /// Who wields, wears or carries it.
+            public let actor: Handle
+            /// The creature that did it: the slime struck with the blade, or the one whose touch
+            /// landed on the armour. Left out when no blow or touch came before it.
+            public let by: Handle?
+            /// What wore it.
+            public let how: WearKind?
+            /// The id of the item it was made from (`longsword`).
+            public let item: String
+
+            public init(actor: Handle, by: Handle? = nil, how: WearKind? = nil, item: String) {
+                self.actor = actor
+                self.by = by
+                self.how = how
+                self.item = item
+            }
+        }
+
+        /// How much more a thing that was just worn down can take (protocol §4.25), for its owner's
+        /// line: it follows their `item_worn`. Owner and DM.
+        public struct WearLeftBody: Equatable, Sendable, Codable {
+            /// Whose thing it is.
+            public let actor: Handle
+            /// What wore it.
+            public let how: WearKind?
+            /// The id of the item it was made from (`longsword`).
+            public let item: String
+            /// The steps left, the last of which destroys it.
+            public let left: Int
+            /// Who on the owner's side can make it whole with the Mending spell, the owner first.
+            public let mender: Handle?
+
+            public init(actor: Handle, how: WearKind? = nil, item: String, left: Int, mender: Handle? = nil) {
+                self.actor = actor
+                self.how = how
+                self.item = item
+                self.left = left
+                self.mender = mender
+            }
+        }
+
+        /// A worn weapon or suit of armour is whole again (protocol §4.25). Public.
+        public struct ItemMendedBody: Equatable, Sendable, Codable {
+            /// Whose it is.
+            public let actor: Handle
+            /// The item's id, as on the sheet again (`longsword`).
             public let item: String
 
             public init(actor: Handle, item: String) {
                 self.actor = actor
                 self.item = item
+            }
+        }
+
+        /// A creature split into two of its kind, each a size smaller and with half its Hit Points
+        /// (protocol §4.26). It has left the scene, and nobody has defeated it. Public.
+        public struct SplitBody: Equatable, Sendable, Codable {
+            /// The creature that split.
+            public let from: Handle
+            /// The two it split into: the first stands where it stood.
+            public let into: [Handle]
+
+            public init(from: Handle, into: [Handle]) {
+                self.from = from
+                self.into = into
             }
         }
 
@@ -3109,6 +3282,29 @@ public enum Wire {
             }
         }
 
+        /// A Druid changed one of the beasts they can become for another after a night
+        /// (`prepare_spells`, protocol §4.23). Owner and DM: the others see a form when it is taken.
+        public struct KnownFormChangedBody: Equatable, Sendable, Codable {
+            /// The Druid.
+            public let actor: Handle
+            /// The beast they can become now, by its option's id (`wolf`).
+            public let form: String
+            /// The beast they gave up for it.
+            public let insteadOf: String
+
+            public init(actor: Handle, form: String, insteadOf: String) {
+                self.actor = actor
+                self.form = form
+                self.insteadOf = insteadOf
+            }
+
+            private enum CodingKeys: String, CodingKey {
+                case actor
+                case form
+                case insteadOf = "instead_of"
+            }
+        }
+
         /// A road card cost the party time: the clock moved on and the day's travel shrank.
         /// Public.
         public struct TimeLostBody: Equatable, Sendable, Codable {
@@ -3443,6 +3639,14 @@ public enum Wire {
             case "attuned": self = .attuned(try AttunedBody(from: decoder))
             case "attunement_ended": self = .attunementEnded(try AttunementEndedBody(from: decoder))
             case "item_destroyed": self = .itemDestroyed(try ItemDestroyedBody(from: decoder))
+            case "went_away": self = .wentAway(try WentAwayBody(from: decoder))
+            case "came_back": self = .cameBack(try CameBackBody(from: decoder))
+            case "items_made": self = .itemsMade(try ItemsMadeBody(from: decoder))
+            case "items_vanished": self = .itemsVanished(try ItemsVanishedBody(from: decoder))
+            case "item_worn": self = .itemWorn(try ItemWornBody(from: decoder))
+            case "wear_left": self = .wearLeft(try WearLeftBody(from: decoder))
+            case "item_mended": self = .itemMended(try ItemMendedBody(from: decoder))
+            case "split": self = .split(try SplitBody(from: decoder))
             case "ledger": self = .ledger(try LedgerBody(from: decoder))
             case "theft_noticed": self = .theftNoticed(try TheftNoticedBody(from: decoder))
             case "life_state": self = .lifeState(try LifeStateBody(from: decoder))
@@ -3461,6 +3665,7 @@ public enum Wire {
             case "xp_awarded": self = .xpAwarded(try XpAwardedBody(from: decoder))
             case "leveled_up": self = .leveledUp(try LeveledUpBody(from: decoder))
             case "spells_prepared": self = .spellsPrepared(try SpellsPreparedBody(from: decoder))
+            case "known_form_changed": self = .knownFormChanged(try KnownFormChangedBody(from: decoder))
             case "time_lost": self = .timeLost(try TimeLostBody(from: decoder))
             case "time_passed": self = .timePassed(try TimePassedBody(from: decoder))
             case "scene_ended": self = .sceneEnded(try SceneEndedBody(from: decoder))
@@ -3605,6 +3810,30 @@ public enum Wire {
             case .itemDestroyed(let body):
                 try container.encode("item_destroyed", forKey: .kind)
                 try body.encode(to: encoder)
+            case .wentAway(let body):
+                try container.encode("went_away", forKey: .kind)
+                try body.encode(to: encoder)
+            case .cameBack(let body):
+                try container.encode("came_back", forKey: .kind)
+                try body.encode(to: encoder)
+            case .itemsMade(let body):
+                try container.encode("items_made", forKey: .kind)
+                try body.encode(to: encoder)
+            case .itemsVanished(let body):
+                try container.encode("items_vanished", forKey: .kind)
+                try body.encode(to: encoder)
+            case .itemWorn(let body):
+                try container.encode("item_worn", forKey: .kind)
+                try body.encode(to: encoder)
+            case .wearLeft(let body):
+                try container.encode("wear_left", forKey: .kind)
+                try body.encode(to: encoder)
+            case .itemMended(let body):
+                try container.encode("item_mended", forKey: .kind)
+                try body.encode(to: encoder)
+            case .split(let body):
+                try container.encode("split", forKey: .kind)
+                try body.encode(to: encoder)
             case .ledger(let body):
                 try container.encode("ledger", forKey: .kind)
                 try body.encode(to: encoder)
@@ -3658,6 +3887,9 @@ public enum Wire {
                 try body.encode(to: encoder)
             case .spellsPrepared(let body):
                 try container.encode("spells_prepared", forKey: .kind)
+                try body.encode(to: encoder)
+            case .knownFormChanged(let body):
+                try container.encode("known_form_changed", forKey: .kind)
                 try body.encode(to: encoder)
             case .timeLost(let body):
                 try container.encode("time_lost", forKey: .kind)
@@ -4282,8 +4514,10 @@ public enum Wire {
         public let name: String
         /// How many.
         public let quantity: Int
+        /// How far slime or rust has worn it down (protocol §4.25). Left out for a whole thing.
+        public let wear: ItemWear?
 
-        public init(attunement: Attunement? = nil, charges: ItemCharges? = nil, equipped: Bool, id: String, mastery: FeatureLine? = nil, name: String, quantity: Int) {
+        public init(attunement: Attunement? = nil, charges: ItemCharges? = nil, equipped: Bool, id: String, mastery: FeatureLine? = nil, name: String, quantity: Int, wear: ItemWear? = nil) {
             self.attunement = attunement
             self.charges = charges
             self.equipped = equipped
@@ -4291,6 +4525,23 @@ public enum Wire {
             self.mastery = mastery
             self.name = name
             self.quantity = quantity
+            self.wear = wear
+        }
+    }
+
+    /// How far slime or rust has worn a weapon or a suit of armour down (protocol §4.25).
+    public struct ItemWear: Equatable, Sendable, Codable {
+        /// How many more steps it can take; the last of them destroys it.
+        public let left: Int
+        /// Who on the owner's side can make it whole with the Mending spell, the owner first.
+        public let mender: Handle?
+        /// The steps it has taken: each is 1 off a weapon's attack rolls or off the armour's AC.
+        public let steps: Int
+
+        public init(left: Int, mender: Handle? = nil, steps: Int) {
+            self.left = left
+            self.mender = mender
+            self.steps = steps
         }
     }
 
@@ -5252,6 +5503,25 @@ public enum Wire {
         }
     }
 
+    /// What a caster's Phantasmal Force has put in one creature's mind (protocol §4.30). No one but
+    /// that creature perceives it, so it has no mark.
+    public struct Phantasm: Equatable, Sendable, Codable {
+        /// The middle of the 10-foot Cube it fills, on the ground, in feet. It does not move.
+        public let positionFt: PointFt
+        /// Whose mind it is in.
+        public let target: Handle
+
+        public init(positionFt: PointFt, target: Handle) {
+            self.positionFt = positionFt
+            self.target = target
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case positionFt = "position_ft"
+            case target
+        }
+    }
+
     /// What the human sends at an open ask (`PlayerIntent`, `game/src/table/types.ts`).
     public enum PlayerIntent: Equatable, Sendable, Codable {
         /// Words the human wrote: 1 to 2000 characters.
@@ -5730,11 +6000,16 @@ public enum Wire {
         case healing
         /// A death saving throw.
         case deathSave
-        /// A roll on a world table, such as a road card draw. Its roller is `world`.
+        /// A roll on a table: a road card draw, whose roller is `world`, or what a thing's own table
+        /// gives (the Robe of Useful Items' patches, protocol §4.29), whose roller is whoever used
+        /// it. The `label` of the second names the row.
         case table
         /// The dice an item rolls at dawn for the charges it regains (SRD 5.2.1, Charges). Its roller
         /// is `world`. DM only; the owner reads the charges on the sheet.
         case itemRecharge
+        /// The dice that say how many uses a thing came with (the patches on a Robe of Useful Items,
+        /// the cards missing from a Deck of Illusions), rolled at its first use. DM only.
+        case itemStart
         /// The d20 rolled when an item's last charge is spent, where the item says it may be destroyed
         /// (SRD 5.2.1, Charges): a `failure` destroys it. Public.
         case lastCharge
@@ -5765,6 +6040,7 @@ public enum Wire {
             case .deathSave: "death_save"
             case .table: "table"
             case .itemRecharge: "item_recharge"
+            case .itemStart: "item_start"
             case .lastCharge: "last_charge"
             case .mirrorImage: "mirror_image"
             case .damageReduction: "damage_reduction"
@@ -5786,6 +6062,7 @@ public enum Wire {
             case "death_save": self = .deathSave
             case "table": self = .table
             case "item_recharge": self = .itemRecharge
+            case "item_start": self = .itemStart
             case "last_charge": self = .lastCharge
             case "mirror_image": self = .mirrorImage
             case "damage_reduction": self = .damageReduction
@@ -6029,6 +6306,27 @@ public enum Wire {
         }
     }
 
+    /// A creature of the scene that is away (protocol §4.27). It has no position, by design: nobody
+    /// here knows where it is.
+    public struct SeatAway: Equatable, Sendable, Codable {
+        /// Its handle.
+        public let handle: String
+        /// The engine's English name, which a picture is found by.
+        public let kind: String
+        /// What a window says of it, the name in it, in the run's language: «Фазовый паук исчез, может
+        /// вернуться» / "Phase spider vanished, may come back".
+        public let line: String
+        /// Its side.
+        public let side: Side
+
+        public init(handle: String, kind: String, line: String, side: Side) {
+            self.handle = handle
+            self.kind = kind
+            self.line = line
+            self.side = side
+        }
+    }
+
     /// A road card as the human's world view has it.
     public struct SeatCard: Equatable, Sendable, Codable {
         /// The choices.
@@ -6129,6 +6427,24 @@ public enum Wire {
         public init(name: String, who: Handle) {
             self.name = name
             self.who = who
+        }
+    }
+
+    /// What everyone sees has become of somebody on the map (CON-163).
+    public struct SeatChange: Equatable, Sendable, Codable {
+        /// The handle of whoever it is inside of, so that it can be drawn there.
+        public let inside: String?
+        /// The size magic gave it, so that it can be drawn larger or smaller. Absent when it is its own
+        /// size.
+        public let size: SeatSize?
+        /// The words that stand after the name, in the run's language: «внутри куба» / "inside the
+        /// cube".
+        public let word: String
+
+        public init(inside: String? = nil, size: SeatSize? = nil, word: String) {
+            self.inside = inside
+            self.size = size
+            self.word = word
         }
     }
 
@@ -6847,6 +7163,14 @@ public enum Wire {
     public struct SeatPositions: Equatable, Sendable, Codable {
         /// The scene's named landmarks.
         public let anchors: [SeatAnchor]
+        /// Who of the scene is away (protocol §4.27): neither dead nor fled, seen by nobody and out of
+        /// everyone's reach. They have no place, so the map shows none of them and a window lists them
+        /// beside it. Empty, and left out, when nobody is.
+        public let away: [SeatAway]?
+        /// What everyone sees has become of somebody on the map, by handle, the human's own character
+        /// too (CON-163): made larger or smaller, or inside another. Empty, and left out, when nobody
+        /// is.
+        public let changed: [String: SeatChange]?
         /// Every other creature the human perceives, by handle.
         public let creatures: [String: PointFt]
         /// What is heard or seen at a place of the scene (protocol §4.24), as it pretends to be.
@@ -6855,8 +7179,10 @@ public enum Wire {
         /// The human's own character.
         public let me: PointFt
 
-        public init(anchors: [SeatAnchor], creatures: [String: PointFt], marks: [SeatMark]? = nil, me: PointFt) {
+        public init(anchors: [SeatAnchor], away: [SeatAway]? = nil, changed: [String: SeatChange]? = nil, creatures: [String: PointFt], marks: [SeatMark]? = nil, me: PointFt) {
             self.anchors = anchors
+            self.away = away
+            self.changed = changed
             self.creatures = creatures
             self.marks = marks
             self.me = me
@@ -7004,6 +7330,43 @@ public enum Wire {
             self.shown = shown
             self.things = things
             self.told = told
+        }
+    }
+
+    /// The size magic gave somebody, against their own (CON-163).
+    public enum SeatSize: Hashable, Sendable, Codable {
+        /// Twice their own.
+        case larger
+        /// Half their own.
+        case smaller
+        /// A value this build does not know: kept as sent, never made here.
+        case unknown(String)
+
+        /// The value as the wire spells it.
+        public var rawValue: String {
+            switch self {
+            case .larger: "larger"
+            case .smaller: "smaller"
+            case .unknown(let raw): raw
+            }
+        }
+
+        /// The value from its wire spelling.
+        public init(rawValue: String) {
+            switch rawValue {
+            case "larger": self = .larger
+            case "smaller": self = .smaller
+            default: self = .unknown(rawValue)
+            }
+        }
+
+        public init(from decoder: Decoder) throws {
+            self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(rawValue)
         }
     }
 
@@ -7242,8 +7605,12 @@ public enum Wire {
         /// it will work, whether the owner has learned the tool. Absent when there is nothing to say
         /// (CON-117).
         public let state: String?
+        /// One word for the closed row of a thing that slime or rust has worn (protocol §4.25), in the
+        /// run's language and agreeing with its name: «повреждён» / "damaged". `state` says the rest.
+        /// Absent for a whole thing (CON-163).
+        public let worn: String?
 
-        public init(from: String? = nil, give: String? = nil, group: SeatThingGroup, id: String, kind: SeatThingKind, line: String? = nil, moves: [SeatThingMove]? = nil, name: String, quantity: Int, state: String? = nil) {
+        public init(from: String? = nil, give: String? = nil, group: SeatThingGroup, id: String, kind: SeatThingKind, line: String? = nil, moves: [SeatThingMove]? = nil, name: String, quantity: Int, state: String? = nil, worn: String? = nil) {
             self.from = from
             self.give = give
             self.group = group
@@ -7254,6 +7621,7 @@ public enum Wire {
             self.name = name
             self.quantity = quantity
             self.state = state
+            self.worn = worn
         }
     }
 
@@ -7403,7 +7771,7 @@ public enum Wire {
         /// Armor Class.
         public let ac: Int
         /// Whether `prepare_spells` is open to it now: it finished a Long Rest that lets its class
-        /// change ready spells, and the party has not travelled or fought since. Left out when not.
+        /// change ready spells (a Druid's known form with them), and the party has not travelled or fought since. Left out when not.
         public let canChangeSpells: Bool?
         /// Class id, e.g. `fighter`. Absent for monsters.
         public let `class`: String?
@@ -7451,6 +7819,8 @@ public enum Wire {
         /// Passive Perception, as core computes it (SRD 5.2.1): 10 plus the Perception bonus, plus 5
         /// with Advantage on Perception checks or minus 5 with Disadvantage.
         public let passivePerception: Int
+        /// The phantasm it holds in another's mind, if any, and where that stands.
+        public let phantasm: Phantasm?
         /// Proficiency Bonus.
         public let proficiencyBonus: Int
         /// The coins it carries.
@@ -7488,7 +7858,7 @@ public enum Wire {
         /// Experience Points and whether the next level is due. Absent for monsters.
         public let xp: Experience?
 
-        public init(abilities: [AbilityLine], ac: Int, canChangeSpells: Bool? = nil, `class`: String? = nil, concentration: SheetConcentration? = nil, conditionSources: [ConditionSource]? = nil, conditions: [Condition], deathSaves: DeathSaves, effects: [EffectLine], equipment: [ItemLine], exhaustion: Int, features: [FeatureLine], form: Form? = nil, handle: Handle, hitDice: [HitDicePool], hp: Int, hpMax: Int, initiativeBonus: Int, level: Int? = nil, lifeState: LifeState, name: String, passivePerception: Int, proficiencyBonus: Int, purse: Purse, resources: [ResourcePool], revealed: [Revealed]? = nil, side: Side, skills: [SkillLine], species: String, speedFt: Int, spellSlots: [SpellSlots], spellcasting: [SpellcastingLine], spells: [SpellLine], subclass: String? = nil, tempHp: Int, tools: [ToolLine]? = nil, xp: Experience? = nil) {
+        public init(abilities: [AbilityLine], ac: Int, canChangeSpells: Bool? = nil, `class`: String? = nil, concentration: SheetConcentration? = nil, conditionSources: [ConditionSource]? = nil, conditions: [Condition], deathSaves: DeathSaves, effects: [EffectLine], equipment: [ItemLine], exhaustion: Int, features: [FeatureLine], form: Form? = nil, handle: Handle, hitDice: [HitDicePool], hp: Int, hpMax: Int, initiativeBonus: Int, level: Int? = nil, lifeState: LifeState, name: String, passivePerception: Int, phantasm: Phantasm? = nil, proficiencyBonus: Int, purse: Purse, resources: [ResourcePool], revealed: [Revealed]? = nil, side: Side, skills: [SkillLine], species: String, speedFt: Int, spellSlots: [SpellSlots], spellcasting: [SpellcastingLine], spells: [SpellLine], subclass: String? = nil, tempHp: Int, tools: [ToolLine]? = nil, xp: Experience? = nil) {
             self.abilities = abilities
             self.ac = ac
             self.canChangeSpells = canChangeSpells
@@ -7511,6 +7881,7 @@ public enum Wire {
             self.lifeState = lifeState
             self.name = name
             self.passivePerception = passivePerception
+            self.phantasm = phantasm
             self.proficiencyBonus = proficiencyBonus
             self.purse = purse
             self.resources = resources
@@ -7551,6 +7922,7 @@ public enum Wire {
             case lifeState = "life_state"
             case name
             case passivePerception = "passive_perception"
+            case phantasm
             case proficiencyBonus = "proficiency_bonus"
             case purse
             case resources
@@ -8735,6 +9107,43 @@ public enum Wire {
             case "afternoon": self = .afternoon
             case "evening": self = .evening
             case "night": self = .night
+            default: self = .unknown(rawValue)
+            }
+        }
+
+        public init(from decoder: Decoder) throws {
+            self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(rawValue)
+        }
+    }
+
+    /// What wore a thing down.
+    public enum WearKind: Hashable, Sendable, Codable {
+        /// Slime that eats into it.
+        case slime
+        /// Rust, at the touch of a Rust Monster's feelers.
+        case rust
+        /// A value this build does not know: kept as sent, never made here.
+        case unknown(String)
+
+        /// The value as the wire spells it.
+        public var rawValue: String {
+            switch self {
+            case .slime: "slime"
+            case .rust: "rust"
+            case .unknown(let raw): raw
+            }
+        }
+
+        /// The value from its wire spelling.
+        public init(rawValue: String) {
+            switch rawValue {
+            case "slime": self = .slime
+            case "rust": self = .rust
             default: self = .unknown(rawValue)
             }
         }

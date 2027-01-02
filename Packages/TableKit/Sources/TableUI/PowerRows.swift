@@ -47,6 +47,7 @@ struct SheetHeading: View {
 struct OpeningRow<Details: View>: View {
     let name: String
     var side: String?
+    var sideColor = Theme.ink2
     let words: BagWords
     let identifier: String
     @ViewBuilder let details: () -> Details
@@ -57,7 +58,7 @@ struct OpeningRow<Details: View>: View {
             withAnimation(.easeOut(duration: 0.2)) { open.toggle() }
         } label: {
             HStack(spacing: 8) {
-                RowName(name: name, side: side)
+                RowName(name: name, side: side, sideColor: sideColor)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Theme.ink3)
                     .rotationEffect(.degrees(open ? 90 : 0))
             }
@@ -74,12 +75,13 @@ struct OpeningRow<Details: View>: View {
 struct RowName: View {
     let name: String
     let side: String?
+    var sideColor = Theme.ink2
 
     var body: some View {
         HStack(spacing: 8) {
             Text(name).font(.callout).multilineTextAlignment(.leading)
             Spacer(minLength: 8)
-            if let side { Text(side).font(.footnote).foregroundStyle(Theme.ink2) }
+            if let side { Text(side).font(.footnote).foregroundStyle(sideColor) }
         }
         .frame(maxWidth: .infinity, minHeight: 44)
     }

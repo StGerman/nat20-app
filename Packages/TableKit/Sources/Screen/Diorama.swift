@@ -24,6 +24,8 @@ public struct Diorama: Equatable, Sendable, Encodable {
         public var heed: GroundSpot?
         /// The way it took to a mark: where it set out from.
         public var way: GroundSpot?
+        /// Made larger or smaller, or inside another.
+        public var changed: Changed?
 
         public var standing: Bool { !down && !gone }
     }
@@ -68,13 +70,13 @@ extension PageView {
         }
         let all = [yard.me] + yard.who
         let stands = all.map { spot($0.x, $0.y) }
-        let tokens = zip(all, zip(stands, stepApart(stands))).map { one, at in
+        let tokens = zip(all, zip(stands, lying(all, stands))).map { one, at in
             let was = one.cls.contains("gone") ? met[one.handle] : nil
             return Diorama.Token(
                 handle: one.handle, name: was?.name ?? one.name, kind: one.kind ?? was?.kind, side: Diorama.Side(one.cls),
                 down: one.cls.contains("down"), gone: one.cls.contains("gone"), stands: at.0, lies: at.1,
                 feet: Int(at.0.apart(stands[0]).rounded()), heed: one.heed.map { GroundSpot(east: $0.dx, north: -$0.dy) },
-                way: one.way.map { spot($0.x, $0.y) })
+                way: one.way.map { spot($0.x, $0.y) }, changed: one.changed)
         }
         let marks = (yard.marks ?? []).map {
             Diorama.Sign(id: $0.handle, name: $0.name, at: spot($0.x, $0.y), kind: $0.heard ? .heard : .seen)
@@ -82,10 +84,41 @@ extension PageView {
         let place = situation?.body["place"]
         let model = place?["model"].flatMap(Wire.SeatModel.init)
         return Diorama(
-            tokens: tokens.enumerated().sorted { ($1.element.lies.north, $1.offset) < ($0.element.lies.north, $0.offset) }.map(\.element),
+            tokens: tokens.enumerated().sorted { one, other in
+                let (near, far) = (other.element, one.element)
+                return (near.lies.north, near.under, other.offset) < (far.lies.north, far.under, one.offset)
+            }.map(\.element),
             signs: marks + yard.anchors.map { .init(id: $0.id, name: $0.name, at: spot($0.x, $0.y)) }, walk: yard.walk,
             frame: GroundFrame(model?.frameFt) ?? GroundFrame(yard, spot), hour: place?["hour"]?.string.map(Wire.SeatHour.init) ?? .day,
             model: model)
+    }
+}
+
+/// Where everyone's disc lies: apart from each other, and whoever is inside another in the middle of theirs,
+/// two or more of them side by side.
+private func lying(_ all: [YardToken], _ stands: [GroundSpot]) -> [GroundSpot] {
+    let free = all.indices.filter { all[$0].host(among: all) == nil }
+    var lies = stands
+    for (at, lie) in zip(free, stepApart(free.map { stands[$0] })) { lies[at] = lie }
+    for (host, inside) in Dictionary(grouping: all.indices, by: { all[$0].host(among: all) }) {
+        guard let host else { continue }
+        for (at, one) in inside.enumerated() {
+            let aside = Double(2 * at - inside.count + 1)
+            lies[one] = GroundSpot(east: lies[host].east + aside, north: lies[host].north)
+        }
+    }
+    return lies
+}
+
+extension Diorama.Token {
+    /// Of two at one spot, whoever is inside the other lies over them.
+    fileprivate var under: Int { changed?.inside == nil ? 1 : 0 }
+}
+
+extension YardToken {
+    /// Whoever it is inside of, when they are on the map.
+    fileprivate func host(among all: [YardToken]) -> Int? {
+        changed?.inside.flatMap { host in all.firstIndex { $0.handle == host && $0.handle != handle } }
     }
 }
 

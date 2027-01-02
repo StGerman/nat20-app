@@ -55,7 +55,7 @@ struct PlaceScene: View, Animatable {
     }
 
     private func token(_ token: Diorama.Token) -> some View {
-        let disc = eye.disc(token.lies)
+        let disc = eye.disc(of: token)
         return PlaceToken(
             token: token, disc: disc, thick: 0.42 * cos(eye.pitch) * eye.scale,
             heed: yard.who.first { $0.handle == token.handle }?.heed, art: art
@@ -119,7 +119,7 @@ struct PlaceScene: View, Animatable {
     /// Who was tapped: the name, and how far and which way they are.
     @ViewBuilder private var card: some View {
         if let token = diorama.tokens.first(where: { $0.handle == picked }) {
-            let disc = eye.disc(token.lies)
+            let disc = eye.disc(of: token)
             VStack(alignment: .leading, spacing: 2) {
                 Text(words.name(token)).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 if let said = said[token.handle], !said.isEmpty { Text(said).font(.footnote).foregroundStyle(Theme.ink2) }

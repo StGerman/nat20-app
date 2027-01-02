@@ -132,6 +132,8 @@ targets:
     platform: iOS
     sources:
       - path: UITests
+      - path: ../../Packages/TableKit/Tests/Goldens/changed-tape.jsonl
+        buildPhase: resources
       - path: ../../Packages/TableKit/Tests/Goldens/marks-tape.jsonl
         buildPhase: resources
       - path: ../../Packages/TableKit/Tests/Goldens/model-tape.jsonl

@@ -49,7 +49,7 @@ extension Diorama {
     }
 
     /// Whether a token is whole between the bars.
-    func whole(_ token: Token, from eye: Eye) -> Bool { eye.disc(token.lies).inside(eye.clear) }
+    func whole(_ token: Token, from eye: Eye) -> Bool { eye.disc(of: token).inside(eye.clear) }
 }
 
 extension Diorama {
@@ -80,7 +80,7 @@ extension Diorama {
     /// the button's.
     public func names(from eye: Eye, _ lettering: Lettering, taken: [CGRect] = []) -> [Name] {
         let seen = tokens.filter { !$0.gone }.sorted { ($0.down ? 1 : 0, $0.feet, $0.handle) < ($1.down ? 1 : 0, $1.feet, $1.handle) }
-        let people = seen.map { NameAsk(id: $0.handle, words: lettering.words($0), disc: eye.disc($0.lies), first: $0.standing) }
+        let people = seen.map { NameAsk(id: $0.handle, words: lettering.words($0), disc: eye.disc(of: host($0) ?? $0), first: $0.standing) }
         let places = signs.map { sign in
             let at = eye.point(sign.at)
             return NameAsk(id: sign.id, words: sign.name, disc: Oval(x: at.x, y: at.y, width: 5, height: 5), first: false)
@@ -97,9 +97,12 @@ extension Diorama {
         return best.names
     }
 
+    /// Whoever this one is inside of: its name stands outside their disc too.
+    private func host(_ token: Token) -> Token? { token.changed?.inside.flatMap { host in tokens.first { $0.handle == host } } }
+
     /// Each name in turn at its first free spot.
     private func write(_ asks: [NameAsk], from eye: Eye, _ lettering: Lettering, _ taken: [CGRect]) -> [Name] {
-        let discs = tokens.map { (id: $0.handle, disc: eye.disc($0.lies)) }
+        let discs = tokens.map { (id: $0.handle, disc: eye.disc(of: $0)) }
         return asks.reduce(into: []) { names, ask in
             let size = CGSize(width: lettering.width(ask.words), height: lettering.size * 1.25)
             let free = ask.spots(size).first { box in
@@ -114,7 +117,7 @@ extension Diorama {
     /// stretch nearest the player's feet first. Nil with no ring, or when none of it is free.
     public func ringWords(from eye: Eye, size: CGSize, names: [Name]) -> CGPoint? {
         guard walk > 0, let you else { return nil }
-        let discs = tokens.map { eye.disc($0.lies) }
+        let discs = tokens.map { eye.disc(of: $0) }
         for turn in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 9, -9, 10, -10, 11, -11, 12] {
             let angle = Double(turn) * .pi / 12
             let at = eye.point(GroundSpot(east: you.lies.east + sin(angle) * walk, north: you.lies.north - cos(angle) * walk))
