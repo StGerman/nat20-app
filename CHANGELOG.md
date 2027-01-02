@@ -4,6 +4,42 @@ Fine Print, the iPhone app. Semver, 0.x until v1; how and when a version changes
 Each release lists the PRs merged since the one before. Settings, Version, shows `0.X.Y (build)`, where
 the build is the commit count of the build's commit.
 
+## 0.5.0 (2027-01-02)
+
+In the cloud, with no Mac:
+
+- Signing in with ChatGPT also signs you up, New story asks who you play and which story, and your stories wait there until you come back (#198)
+- The app gets a table it can talk to, also after the cloud has moved on (#205)
+- The table is found on a mobile network whose name server stays silent (#209, #216)
+- New story keeps what is picked while its story opens (#211), the app asks again for a story whose answer was lost (#213), and says in under a minute that nothing gets through (#215)
+
+At the table:
+
+- Your stories, the page a player comes back to (#183), says when one is opening, did not open or only stopped (#186)
+- Who's where is drawn by our own renderer (#195), shows a place as a model (#201, #202, #204, #206 to #208), keeps a fallen foe's name and face (#214), and shows an illusion and who noticed it (#181)
+- The title page follows a game that goes on to the next adventure (#193)
+- Choose who tells the story and how long the companions think (#176)
+- The die is thrown for every roll of the hero's (#173), turns on the dock's glass (#163) and tears off the dock (#196)
+- Sounds: a few notes of double bass open a chapter (#170, #197), and the Narrator's pen scratches once it is turned on (#171)
+- Every button answers a finger (#160), five vibrations have one switch (#166), and the hero's health drains and fills instead of jumping (#162)
+- The arrivals book strikes, waits and signs by hand (#165)
+- Things tell what happened (#168), a move says what is left of the pool it spends (#158), and a strike's line says that the foe lies unconscious (#194)
+- "End turn" lights up when the dock has nothing left (#164)
+- The page stays where the reader left it (#151), and his own words bring it back (#152)
+- A roll's sheet in a Russian game has no English line (#174)
+- The developer's screen says why a table was not reached (#155)
+
+Fine Print Table, the Mac's menu bar:
+
+- The code for a table reached from any network is as coarse as a home one (#154)
+
+Under the hood:
+
+- A script sends a build to TestFlight (#199), and the build brings the sounds from their private repository (#184)
+- Goldens and the phone's library from nat20-table (#156, #157, #169, #175, #178, #180, #182, #185, #187 to #190, #192, #200)
+- CI builds the iPhone app in Release (#136) and starts its simulator once (#148); UI tests wait for a slow machine (#116, #144); a clean Codex review opens the gate for docs (#153)
+- Designs: small answers to the player's hand (#159), sounds and things (#161), the model of Who's where (#191, #212), and lines for it and for the ChatGPT model (#177, #179)
+
 ## 0.4.0 (2026-12-27)
 
 At the table:
