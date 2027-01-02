@@ -6,7 +6,7 @@ import Testing
 /// The mill's yard in small, as the table would send it: a house, a hedge that runs to the edge, a wood
 /// pile, a gate's leaf and a cut-out, with a road and a race that run off.
 enum Yards {
-    static func small(_ land: String = "meadow") throws -> Wire.SeatModel {
+    static func small(_ land: String = "meadow", road: String = "south") throws -> Wire.SeatModel {
         let text = """
             {"frame_ft":{"west_ft":-55,"east_ft":52.5,"south_ft":-18,"north_ft":62.5},"ground":"ground/w/yard.webp",
              "solids":[
@@ -20,7 +20,7 @@ enum Yards {
               "hedge":{"art":"skins/w/hedge.webp","span_ft":17,"cut":true},"planks":{"art":"skins/w/planks.webp","span_ft":3,"cut":false},
               "wheel":{"art":"skins/w/wheel.webp","cut":true}},
              "lamps":[{"at_ft":{"x_ft":0,"y_ft":43,"z_ft":7},"reach_ft":30}],
-             "around":{"land":"\(land)","runs":[{"kind":"road","edge":"south","from_ft":-5,"to_ft":5},
+             "around":{"land":"\(land)","runs":[{"kind":"road","edge":"\(road)","from_ft":-5,"to_ft":5},
               {"kind":"water","edge":"north","from_ft":-45,"to_ft":-37}]}}
             """
         return try JSONDecoder().decode(Wire.SeatModel.self, from: Data(text.utf8))

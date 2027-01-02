@@ -46,8 +46,10 @@ struct Land {
 
     /// A road or a water going on from where it crosses the edge; its picture is twice as long as wide.
     private func run(_ run: Wire.SeatRun, into mesh: inout Mesh) {
+        // The picture runs from south to north.
+        let turned = run.edge == .east || run.edge == .west
         let brush = Mesh.Brush(
-            picture: .own(run.kind == .water ? .creek : .road), mode: .strip, casts: false, shade: .none, flat: true)
+            picture: .own(run.kind == .water ? .creek : .road), mode: .strip, casts: false, shade: .none, flat: true, turned: turned)
         let wide = max(run.toFt - run.fromFt, 1)
         // The picture's soft sides lie outside the road, so that they meet the grass.
         let (low, high) = (run.fromFt - wide * 0.08, run.toFt + wide * 0.08)

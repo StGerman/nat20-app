@@ -34,14 +34,10 @@
             return try Painter(Place(model, tall: tall), pictures: pictures, tools: tools)
         }
 
-        /// Off the main thread: a large picture takes a tenth of a second the first time.
-        private static func packed(_ data: Data, by packing: Packing) async throws -> any MTLTexture {
-            try await Task.detached(priority: .userInitiated) { Packed(texture: try packing.texture(data)) }.value.texture
+        /// Off the main thread: a large picture takes a tenth of a second the first time. Nothing else holds the
+        /// texture when it is handed over.
+        @concurrent private nonisolated static func packed(_ data: Data, by packing: Packing) async throws -> sending any MTLTexture {
+            try packing.texture(data)
         }
-
-        /// A texture handed over once, filled before and only read after.
-        private struct Packed: @unchecked Sendable { let texture: any MTLTexture }
     }
-
-    extension Packing: @unchecked Sendable {}
 #endif

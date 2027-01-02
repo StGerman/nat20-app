@@ -100,6 +100,19 @@ import Testing
         #expect(mesh.pieces.last?.mode == .mist)
     }
 
+    /// Its soft sides lie along the road, whichever edge it crosses.
+    @Test(arguments: ["north", "south", "east", "west"]) func aRoadGoesOnLengthwise(_ edge: String) throws {
+        let mesh = try Place(Yards.small(road: edge), tall: [:]).mesh
+        let road = corners(mesh) { $0.picture == .own(.road) }
+        let sideways = edge == "east" || edge == "west"
+        #expect(road.count == 6)
+        for corner in road {
+            let across = sideways ? -corner.at.z : corner.at.x
+            #expect(corner.over.x == (across < 0 ? 0 : 1))
+        }
+        #expect(times(road).y > 1)
+    }
+
     @Test func aRoomHasNothingAroundIt() throws {
         let mesh = try place("indoors").mesh
         #expect(mesh.corners.count / Mesh.stride < 150)
