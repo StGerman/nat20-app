@@ -32,7 +32,7 @@ public struct LobbyClient: Sendable {
     private static let opening: [TimeInterval] = [20, 40, 60]
 
     /// `trouble` hears why an answer did not come, for the developer's screen. `configuration` and `pause`, the time
-    /// before an asking is repeated, are for tests.
+    /// before the lobby is asked whether it is there, are for tests.
     public init(
         _ base: URL, configuration: URLSessionConfiguration? = nil, pause: Duration = .seconds(3),
         trouble: @escaping @Sendable (String) -> Void = { _ in }
@@ -105,9 +105,10 @@ public struct LobbyClient: Sendable {
         return request
     }
 
-    /// Sends `request`, and once more for each further one of `waits` while its answer is lost on the way.
+    /// Sends `request`, and once more for each further one of `waits` while its answer is lost on the way and the lobby
+    /// can still be reached.
     private func send(_ request: URLRequest, waits: [TimeInterval] = []) async throws -> (Data, Int) {
-        var (request, waits, lost) = (request, waits[...], false)
+        var (request, waits) = (request, waits[...])
         while true {
             if let wait = waits.popFirst() { request.timeoutInterval = wait }
             do {
@@ -117,11 +118,22 @@ public struct LobbyClient: Sendable {
                 let code = (error as? URLError)?.code
                 guard code != .cancelled, !Task.isCancelled else { throw LobbyFailure.unreachable }
                 trouble("\(Self.name(request)): \(error.localizedDescription) (\(code?.rawValue ?? 0))")
-                // With no network from the start the player hears so at once; in the middle it may be changing.
-                lost = lost || code == .timedOut || code == .networkConnectionLost
-                guard lost, !waits.isEmpty, (try? await Task.sleep(for: pause)) != nil else { throw LobbyFailure.unreachable }
+                let lost = code == .timedOut || code == .networkConnectionLost
+                guard lost, !waits.isEmpty, await answers() else { throw LobbyFailure.unreachable }
             }
         }
+    }
+
+    /// Whether the lobby can be reached at all: a long answer that is lost looks the same as a network that lets nothing
+    /// through. Three short questions, for a phone in the middle of changing its network.
+    private func answers() async -> Bool {
+        guard var question = try? request("GET", "nonce", token: nil) else { return false }
+        question.timeoutInterval = 5
+        for _ in 0..<3 {
+            guard (try? await Task.sleep(for: pause)) != nil else { return false }
+            if (try? await session.data(for: question)) != nil { return true }
+        }
+        return false
     }
 
     private func failure(_ data: Data, status: Int, of name: String) -> LobbyFailure {
