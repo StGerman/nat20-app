@@ -69,15 +69,11 @@ struct Hour: Equatable {
     /// The colour past the last mist as the screen stores it, in the light and in the dark theme.
     func backdrop(darkTheme: Bool) -> Light {
         let plain = Self.light(darkTheme ? (dark ? 0x0B0F18 : 0x0F131A) : 0xF4F2ED)
-<<<<<<< HEAD
-        let light = darkTheme ? plain : dark ? plain + (paper - plain) * 0.93 : plain + (paper * plain - plain) * 0.6
-=======
         let light =
             // Round a room is its own dark in either theme: a wash of paper over it turns grey.
             if self == .room { paper } else if darkTheme { plain } else if dark { plain + (paper - plain) * 0.93 } else {
                 plain + (paper * plain - plain) * 0.6
             }
->>>>>>> app/rooms-in-their-own-dark
         func one(_ value: Float) -> Float { value <= 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1 / 2.4) - 0.055 }
         return [one(light.x), one(light.y), one(light.z)]
     }

@@ -8,11 +8,7 @@
 
     /// Pictures as the graphics chip reads them without unpacking (ASTC, one byte a point in place of four),
     /// made once from each picture and kept beside the app's other copies.
-<<<<<<< HEAD
-    struct Packing {
-=======
     struct Packing: Sendable {
->>>>>>> app/rooms-in-their-own-dark
         let device: any MTLDevice
         let queue: any MTLCommandQueue
         /// Where the packed copies lie; the system may clear it, and they are made again.

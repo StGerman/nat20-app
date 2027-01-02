@@ -26,8 +26,6 @@ struct Solids {
 
     static func spot(_ pair: [Double]) -> Spot? { pair.count == 2 ? (pair[0], pair[1]) : nil }
 
-<<<<<<< HEAD
-=======
     /// Whether the spot lies in the outline or that near one of its sides.
     static func near(_ spot: Spot, _ outline: [Spot], within feet: Double) -> Bool {
         var inside = false
@@ -42,7 +40,6 @@ struct Solids {
         return inside
     }
 
->>>>>>> app/rooms-in-their-own-dark
     /// A skin and how it is laid on.
     private struct Skinned {
         var brush: Mesh.Brush

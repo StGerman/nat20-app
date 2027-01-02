@@ -100,8 +100,6 @@ import Testing
         #expect(mesh.pieces.last?.mode == .mist)
     }
 
-<<<<<<< HEAD
-=======
     /// Its soft sides lie along the road, whichever edge it crosses.
     @Test(arguments: ["north", "south", "east", "west"]) func aRoadGoesOnLengthwise(_ edge: String) throws {
         let mesh = try Place(Yards.small(road: edge), tall: [:]).mesh
@@ -115,14 +113,11 @@ import Testing
         #expect(times(road).y > 1)
     }
 
->>>>>>> app/rooms-in-their-own-dark
     @Test func aRoomHasNothingAroundIt() throws {
         let mesh = try place("indoors").mesh
         #expect(mesh.corners.count / Mesh.stride < 150)
         #expect(mesh.pieces.allSatisfy { if case .art = $0.picture { true } else { false } })
         #expect(Hour.of(.day, in: .indoors) == .room && Hour.of(.night, in: .meadow) == .night)
-<<<<<<< HEAD
-=======
         // Its sheet is clear past the walls: the dark behind it is one colour, in both themes.
         #expect(mesh.pieces.last?.mode == .strip)
         let dark = Hour.room.backdrop(darkTheme: false)
@@ -135,7 +130,6 @@ import Testing
         let stone: [Solids.Spot] = [(0, 0), (2, 0), (2, 1), (0, 1)]
         #expect(Solids.near((1, 0.5), stone, within: 0.3) && Solids.near((2.2, 1), stone, within: 0.3))
         #expect(!Solids.near((3, 1), stone, within: 0.3) && !Solids.near((-0.5, 2), stone, within: 0.3))
->>>>>>> app/rooms-in-their-own-dark
     }
 
     @Test func thePlaceIsTheSameEveryTimeItOpens() throws {
