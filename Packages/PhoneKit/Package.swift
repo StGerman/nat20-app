@@ -13,8 +13,8 @@ let package = Package(
         // Both lines are written by ci/pull-phone.sh.
         .binaryTarget(
             name: "Nat20PhoneFFI",
-            url: "https://github.com/StGerman/nat20-table/releases/download/phone-af91fed5cef3/Nat20Phone.xcframework.zip",
-            checksum: "fee71821bef6cb82bd0d758145fa7b7a3c16d6295d9a1a7eb644c93fa09150e6"),
+            url: "https://github.com/StGerman/nat20-table/releases/download/phone-bfbc64d136fd/Nat20Phone.xcframework.zip",
+            checksum: "60e1e7b6078504adbff40e0d6c6cb0d291d8e9e2524bc7f85e88ff45e565b617"),
         .target(
             name: "PhoneLine",
             dependencies: [

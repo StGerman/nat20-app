@@ -75,10 +75,10 @@ custom_rules:
   # The screen is a pure function of what the table sent (picture-book system design §8, N2): held
   # by the gate, not by review.
   screen_pure_imports:
-    name: "Screen imports Foundation and Seat only"
+    name: "Screen imports Foundation, Seat and CoreGraphics' shapes only"
     included: "Packages/TableKit/Sources/Screen/.*\\.swift"
-    regex: "^\\s*import\\s+(?!Foundation\\b|Seat\\b)\\w+"
-    message: "Screen is pure: import only Foundation and Seat."
+    regex: "^\\s*import\\s+(?!Foundation\\b|Seat\\b|CoreGraphics\\b)\\w+"
+    message: "Screen is pure: import only Foundation, Seat, and CoreGraphics for its points and boxes."
     severity: warning
   screen_no_world:
     name: "Screen reads no clock, chance, network or thread"
