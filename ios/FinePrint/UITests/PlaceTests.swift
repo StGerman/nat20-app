@@ -38,11 +38,16 @@ final class PlaceTests: AppTestCase {
     /// The yard of the marks' tape as far as the wolves' run, its place with the model.
     private func yard() throws -> [String] {
         let (marks, model) = (try lines("marks-tape"), try lines("model-tape"))
-        let place = try XCTUnwrap(try object(model[0])["event"] as? [String: Any])["place"] as? [String: Any]
+        func place(_ line: String) throws -> [String: Any] {
+            try XCTUnwrap(try XCTUnwrap(try object(line)["event"] as? [String: Any])["place"] as? [String: Any])
+        }
+        let modelled = try place(model[0])
+        var here = try place(marks[0])
+        (here["model"], here["hour"]) = (modelled["model"], modelled["hour"])
         return try marks.prefix(3).map { line in
             var line = try object(line)
-            guard var event = line["event"] as? [String: Any], var here = event["place"] as? [String: Any] else { return line }
-            (here["model"], here["hour"]) = (place?["model"], place?["hour"])
+            // A table names the place with every situation; the tape only with its first.
+            guard var event = line["event"] as? [String: Any], event["positions"] != nil else { return line }
             event["place"] = here
             line["event"] = event
             return line
